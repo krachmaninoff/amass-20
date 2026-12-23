@@ -1,6 +1,7 @@
 {
   "what": "AMASS-20 turns the FM-1 into a semi-modular mono synth. Mix two oscillators, sweep two resonant filters and trace the cables in 48 patches. Hold a note on Glass Dice and pull the FREQ cable to steady the pitch while the filter keeps stepping.",
   "author": "krachmaninoff",
+  "verify": "hub-64db1180",
   "kinds": ["synth"],
   "devices": ["m-vave-fm-1"],
   "image": "docs/card.png",
