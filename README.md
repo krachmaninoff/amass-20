@@ -43,11 +43,13 @@ All 15 patch inputs can be connected at once. One output can feed several inputs
 
 ## Installation
 
-**Development source. Hardware testing is incomplete. Wait for a hardware-tested release before installing.** The current development identifier is `FM-1_43000`. The simulator and offline update planner do not verify physical installation, USB identity or recovery.
+**[AMASS-20 v1.0](https://github.com/krachmaninoff/amass-20/releases/tag/v1.0) is a prerelease for the M-VAVE FM-1.** The maker tested this exact package on one FM-1, including installation from stock V15 and a custom firmware, USB identity and switching back to custom firmware. The package retains the tested product identifier `FM-1_43000`.
+
+Download `AMASS-20-v1.0.fwsc` and `SHA256SUMS` from the release. On Windows, run `Get-FileHash .\AMASS-20-v1.0.fwsc -Algorithm SHA256` and compare the entire digest with the entry in `SHA256SUMS` before proceeding.
 
 Switching firmware can erase projects. AMASS-20 does not import projects or sample banks from other firmware. Back up your own unit and verify a recovery path with [M-Flasher](https://github.com/jvitkauskas/m-flasher) before changing firmware. Keep backups private. Use the normal firmware update procedure with a verified release for your device. Never select **Flash Bootloader**. Stop on any model, flash or verification error. Returning to stock does not restore user data.
 
-The application and updater recognize the 1 MiB Puya P25Q80 and UC25HQ80 flash parts. Physical validation on both revisions remains open, including installation from V15 and another firmware, saving across power cycles, sustained audio load and switching back out.
+The application and updater recognize the 1 MiB Puya P25Q80 and UC25HQ80 flash parts. Both paths passed simulated flash checks. The tested unit's flash revision was not recorded. Physical coverage of both revisions, sustained audio and MIDI load, cold-boot saves, upgrades and recovery remains incomplete.
 
 ## Build from source
 
@@ -73,7 +75,7 @@ python -B tools/firmware.py --candidate --fetch
 python -B tools/firmware.py --candidate
 ```
 
-The second build checks byte identity. Find `AMASS-20-dev.fwsc`, `manifest.json` and `SHA256SUMS` under `build/candidates/<commit-prefix>/`. The builder checks the application and loader against the package. No device connection is required.
+The second build checks byte identity. Find `AMASS-20-dev.fwsc`, `manifest.json` and `SHA256SUMS` under `build/candidates/<commit-prefix>/`. The builder checks the application and loader against the package. No device connection is required. For v1.0, the local `.fwsc` was renamed for distribution without modifying its contents. The Windows build was verified locally; the GitHub workflow runs source checks only.
 
 ### Tests
 
@@ -93,6 +95,6 @@ After building Patch Desk, run `node tests/companion.mjs`. For the offline insta
 
 ## Credits and licence
 
-AMASS-20 by **krachmaninoff**. Original code, panel artwork and synthesized presets are available under the [Mozilla Public License 2.0](LICENSE). Built on [fm1-base](https://github.com/charlesvestal/fm1-base) and the [Felucca BSP](https://github.com/hugelton/felucca-bsp). See [third-party notices](THIRD_PARTY.md) for the platform, fonts and SDK. SDK binaries are not included in this repository. Redistribution of packages containing them awaits confirmation.
+AMASS-20 by **krachmaninoff**. Original code, panel artwork and synthesized presets are available under the [Mozilla Public License 2.0](LICENSE). Built on [fm1-base](https://github.com/charlesvestal/fm1-base) and the [Felucca BSP](https://github.com/hugelton/felucca-bsp). See [third-party notices](THIRD_PARTY.md) for the platform, fonts and SDK. SDK binaries are fetched separately at build time. Keep the notices archive with the firmware when sharing it.
 
 Independent project. No affiliation with Korg or M-VAVE.
