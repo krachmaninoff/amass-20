@@ -1,0 +1,17 @@
+/build/
+/presets/
+/.venv/
+__pycache__/
+*.pyc
+*.fwsc
+*.am20
+*.am20bank
+*.bundle
+*.bin
+*.wav
+*.env
+/NUL
+/docs/amass20/
+/*.md
+!/README.md
+!/THIRD_PARTY.md

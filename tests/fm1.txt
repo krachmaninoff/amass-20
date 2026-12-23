@@ -1,0 +1,127 @@
+# Exercise actual upstream host panel events and reboot semantics.
+wait 400
+expect intro 1
+shot boot-mid.png
+wait 540
+shot boot-end.png
+wait 550
+expect intro 0
+shot field.png
+key 7 down
+wait 100
+expect note 60
+turn PRESET 7
+wait 250
+expect open 1
+expect patches 0
+shot library.png
+turn ALGO 1
+wait 200
+expect preset 17
+shot bass.png
+turn ALGO 1
+wait 200
+expect preset 29
+turn ALGO 1
+wait 200
+expect preset 37
+turn PRESET -30
+wait 200
+expect preset 7
+tap SEQ
+wait 260
+expect preview 1
+expect patches 0
+shot preview.png
+turn SELECT 1
+wait 240
+shot preview-next.png
+tap LFO
+wait 260
+expect isolated 1
+shot preview-solo.png
+expect patches 0
+tap SEL
+wait 300
+expect open 0
+expect isolated 0
+expect focus 6
+expect preset 7
+expect patches 4
+shot glass.png
+turn K2 1
+expect focus 11
+turn K2 -1
+expect focus 6
+wav glass.wav
+wait 1200
+wavstop
+key 7 up
+wait 600
+expect note -1
+tap HOME
+turn K3 4
+wait 250
+expect dirty 1
+shot filters.png
+tap EDIT
+expect module 0
+tap EDIT
+expect module 1
+tap ENV
+expect module 4
+tap ENV
+expect module 5
+tap LFO
+expect module 6
+tap LFO
+expect module 7
+tap SAVE
+wait 250
+shot save.png
+tap SEL
+wait 250
+expect open 0
+expect store_writes 1
+expect dirty 0
+reboot
+wait 600
+expect preset 0
+expect patches 0
+turn PRESET 48
+wait 100
+expect intro 0
+expect preset 48
+tap SEL
+wait 250
+expect preset 48
+expect patches 4
+expect open 0
+midi 90 45 60
+wait 100
+expect note 69
+tap PLAY
+wait 100
+expect note -1
+tap GLO
+wait 300
+shot setup.png
+tap FX
+tap SEL
+turn K4 1
+wait 350
+shot analog.png
+tap SEL
+tap FX
+tap GLO
+turn K4 3
+turn SELECT 2
+tap EDIT
+wait 350
+shot midi-learn.png
+tap EDIT
+tap SEL
+wait 350
+shot midi-clock.png
+tap SEL
+tap HOME

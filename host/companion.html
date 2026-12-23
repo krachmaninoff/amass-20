@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMASS-20 · Patch desk</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+* {box-sizing:border-box} :root {color-scheme:dark;--amber:#ffb64a;--mint:#66ecd0;--edge:#374145}
+body {margin:0 auto;padding:24px 18px;max-width:976px;background:#101416;color:#f1ece0;font:15px/1.5 system-ui,sans-serif}
+header,.row,.keys,.tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header {padding:0 0 16px;border-bottom:1px solid var(--edge);margin-bottom:20px}
+h1 {margin:0 auto 0 0;font:900 29px monospace;letter-spacing:-.05em;color:var(--amber)}
+h1 small {font:12px monospace;color:#94aaa9;letter-spacing:1px}
+main {display:grid;grid-template-columns: minmax(0,480px) minmax(310px,1fr);gap:24px}
+section {min-width:0} h2 {font:700 12px monospace;text-transform:uppercase;letter-spacing:2px;color:var(--amber);margin:0 0 12px}
+article {background:#191f22;border:1px solid var(--edge);padding:16px;border-radius:8px;margin-bottom:12px}
+button,input,select {background:#242d31;color:inherit;border:1px solid #48565c;border-radius:5px;font:600 14px monospace;padding:9px;min-width:0}
+button,select {cursor:pointer} button:hover,button:focus-visible,select:hover {border-color:var(--mint)}
+button:active,.on {background:var(--mint);color:#101416} button:disabled {opacity:.55;cursor:default}
+#start {background:var(--amber);color:#141618} #panic {color:#ff998b} #volume {width:86px}
+canvas {background:#191f22;display:block;width:100%;image-rendering:pixelated;touch-action:none;cursor:crosshair;outline:1px solid #475358}
+input[type=range] {accent-color:var(--mint);padding:0}.row {margin-top:9px}.row select,.row input {flex:1}
+.tools {margin:12px 0}.tools select {flex:1}.keys {gap:3px;flex-wrap:nowrap;touch-action:none;user-select:none}
+.keys button {background:#e8e1d3;color:#171c1f;height:82px;padding:46px 0 0;border:none;flex:1}
+.keys .black {background:#334046;color:white;height:57px;align-self:start;padding-top:22px}
+.keys .on {background:var(--amber);color:#171c1f}p,summary,#message {font-size:13px;color:#b8c5c6;margin:9px 0}
+#message {color:var(--mint);min-height:21px} summary {cursor:pointer} #knobs div {display:grid;grid-template-columns:26px 1fr auto 36px 36px;gap:5px;align-items:center;margin-top:8px;font:14px monospace}
+#knobs span {color:var(--mint);font-size:12px} #knobs b {color:#a5b2b5} #knobs output {margin-right:5px}
+#routes {display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#routes button {font-size:12px;padding:5px;color:var(--mint)}
+#analog .row label {min-width:110px;font:13px monospace}#analog output {width:40px;text-align:right;font:14px monospace;color:var(--mint)}
+#analog h2 {margin:0 auto 0 0} #analog .tools {margin-top:0} #analog button[aria-pressed=true] {background:var(--mint);color:#101416}
+@media(max-width:780px){main{grid-template-columns:1fr}body{max-width:540px;padding:15px 12px}h1{width:100%}article{padding:12px}}
+</style>
+<body>
+<header><h1>AMASS-20 <small> / PATCH DESK</small></h1>
+<label>Level <input type="range" id="volume" min="0" max="100" value="18"></label>
+<button id="start" disabled>Enable audio</button><button id="panic">Panic</button></header>
+<main><section>
+<canvas id="face" width="240" height="240" aria-label="FM-1 display. Drag between jacks to patch."></canvas>
+<div class="tools"><select id="page" aria-label="Display page"></select><button id="patch">Patch</button><button id="undo">Undo</button><button id="solo">Isolate</button></div>
+<div class="keys" id="keys"></div>
+<div class="row"><button id="lower">− Oct</button><b id="oct">C3</b><button id="higher">+ Oct</button><input id="wheel" aria-label="Wheel" type="range" min="-100" max="100" value="0"><button id="sw">Switch</button></div>
+<p>Play using the letter keys. Drag a cable between jacks, or click each end. Right-click an input to pull. Escape cancels a connection. Space holds the switch.</p>
+<div id="routes"></div>
+</section><section>
+<article><h2>01 / Sound</h2><div class="row"><select id="preset" aria-label="Sound"></select><button id="load">Load</button></div>
+<div role="status" id="message">Starting instrument…</div></article>
+<article><h2>02 / Panel controls</h2><div id="knobs"></div><p>Click ± or scroll a row. Hold Shift for fine steps. Patch view controls the filters.</p></article>
+<article id="analog"><div class="tools"><h2>03 / Analog</h2><button id="color" aria-pressed="false">Enable</button></div>
+<div class="row"><label for="shape">Shape / PWM</label><input id="shape" type="range" value="65"><output for="shape">65</output></div>
+<div class="row"><label for="drive">Filter drive</label><input id="drive" type="range" value="40"><output for="drive">40</output></div>
+<div class="row"><label for="drift">Pitch drift</label><input id="drift" type="range" value="55"><output for="drift">55</output></div>
+<div class="row"><label><input id="travel" type="checkbox"> Pot travel</label><button id="revision">Filter: Early</button></div>
+<p>Session controls. Hold a note and toggle Enable / Bypass to compare.</p></article>
+<article><h2>04 / User bank</h2><div class="row"><select id="slot" aria-label="Save slot"></select><input id="name" maxlength="15" placeholder="Name" aria-label="New name"><button id="save">Store</button></div>
+<div class="row"><button id="single">Export patch</button><button id="backup">Export bank</button><button id="restore">Import</button><input type="file" hidden id="file" accept=".am20bank,.am20"></div>
+<p>Store captures the current patch in memory. Export the bank to keep your sounds before closing.</p></article>
+<details><summary>MIDI input · Controller learn</summary><div class="row"><button id="midi">List inputs</button><select id="port" aria-label="MIDI input"><option value="">Off</option></select></div>
+<div class="row"><label for="learn">Learn</label><select id="learn"><option value="-1">Off</option><option value="0">K1</option><option value="1">K2</option><option value="2">K3</option><option value="3">K4</option></select></div>
+<p>Enable audio, select one MIDI input and choose a knob on the current page. Move CC 16–31, 75–79, 81–83 or 85–90 twice to bind and adjust. Mappings last until reload.</p></details>
+<details><summary>About this instrument · Diagnostics</summary><p>Offline development companion. Audio uses the AMASS-20 C voice. For installation and recovery see the repository README.</p><button id="report">Export diagnostics</button></details>
+</section></main>
+<script id="wasm" type="application/octet-stream">@@MODULE@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), msg=s=>$('message').textContent=s;
+const decoder=new TextDecoder(),face=$('face'), ctx=face.getContext('2d'),image=ctx.createImageData(240,240);
+let w,ac,node,gain,audible=false,dirtyBank=false,octave=3,heldSwitch=false,drag=0;
+const keys='awsedftgyhujkolp', active=new Set();
+function bytes(p,n){return new Uint8Array(w.memory.buffer,p,n)}
+function text(p){if(!p)return ''; const a=bytes(p,Math.min(96,w.memory.buffer.byteLength-p)); return decoder.decode(a.subarray(0,a.indexOf(0)))}
+function screen(){
+  const p=new Uint16Array(w.memory.buffer,w.web_view(),57600),d=image.data;
+  for(let i=0,j=0;i<p.length;i++,j+=4){const x=p[i];d[j]=(x>>11)*255/31;d[j+1]=((x>>5)&63)*255/63;d[j+2]=(x&31)*255/31;d[j+3]=255}
+  ctx.putImageData(image,0,0);
+}
+function refresh(){
+  screen();
+  $('revision').textContent='Filter: '+(w.web_model()?'Late':'Early');
+  for(const [k,row] of [...$('knobs').children].entries()){
+    row.children[1].textContent=text(w.web_knob(k,0));row.children[2].textContent=text(w.web_knob(k,1));
+  }
+  $('routes').replaceChildren();
+  for(let i=1;i<=15;i++){
+    const from=w.web_from(i);if(!from)continue;
+    const b=document.createElement('button');b.textContent=text(w.web_tag(from))+' → '+text(w.web_tag(i))+' ×';
+    b.title='Pull this cable';b.onclick=()=>{show(0);w.web_pull(i);refresh()};$('routes').append(b);
+  }
+}
+function show(n){$('learn').value=-1;$('page').value=n;w.web_page(+n);refresh()}
+function programs(selected){
+  $('preset').replaceChildren();
+  for(let i=0;i<64;i++){
+    const title=text(w.web_name(i));if(!title)continue;
+    const tag=(i<48?'F':'U')+String(i<48?i+1:i-47).padStart(2,'0');
+    $('preset').add(new Option(tag+'  '+title,i));
+  }
+  $('preset').value=selected;
+}
+function stop(){
+  audible=false;w.panic();active.clear();heldSwitch=false;$('wheel').value=0;
+  for(const b of document.querySelectorAll('.on'))b.classList.remove('on');
+  if(gain)gain.gain.value=0;screen();
+}
+function sound(){audible=true;gain.gain.value=+$('volume').value/100}
+function play(i,on){
+  if(on){if(!node||ac.state!=='running'){msg('Enable audio before playing.');return}sound();active.add(i)}
+  else if(!active.delete(i))return;
+  w.note(i,on?(octave+1)*12+i:-1);$('keys').children[i].classList.toggle('on',on);screen();
+}
+function manual(pressed){heldSwitch=pressed;w.manual(+$('wheel').value,+pressed);$('sw').classList.toggle('on',pressed)}
+function button(b,fn){
+  b.onpointerdown=e=>{if(e.button)return;b.setPointerCapture(e.pointerId);fn(true)};
+  b.onlostpointercapture=()=>fn(false);
+}
+function download(data,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function hit(e){
+  const r=face.getBoundingClientRect();return w.point(Math.floor(240*(e.clientX-r.left)/r.width),Math.floor(240*(e.clientY-r.top)/r.height));
+}
+function connect(){
+  let enabled=false;
+  function applyColor(){
+    const levels=['shape','drive','drift'].map(id=>{
+      const el=$(id);el.nextElementSibling.value=el.value;return enabled?Number(el.value):0;
+    });
+    w.analog_settings(...levels,+$('travel').checked);
+    $('color').textContent=enabled?'Bypass':'Enable';$('color').setAttribute('aria-pressed',String(enabled));
+  }
+  $('color').onclick=()=>{enabled=!enabled;applyColor()};
+  for(const id of ['shape','drive','drift'])$(id).oninput=()=>{enabled=true;applyColor()};
+  $('travel').onchange=applyColor;
+  $('revision').onclick=()=>{w.action(7);refresh()};applyColor();
+  let access,port;
+  function disconnect(){if(port){port.onmidimessage=null;port.close();port=null;stop()}$('learn').value=-1}
+  $('midi').onclick=async()=>{
+    if(!navigator.requestMIDIAccess){msg('Web MIDI is unavailable in this browser.');return}
+    try{
+      disconnect();access=await navigator.requestMIDIAccess({sysex:false});
+      $('port').replaceChildren(new Option('Off',''));
+      for(const input of access.inputs.values())$('port').add(new Option(input.name,input.id));
+      access.onstatechange=()=>{if(port&&port.state!=='connected'){disconnect();$('port').value='';msg('MIDI disconnected.')}};
+      msg('Select an input to listen.');
+    }catch{msg('MIDI access unavailable.')}
+  };
+  $('port').onchange=()=>{
+    disconnect();port=access?.inputs.get($('port').value);if(!port)return;
+    port.onmidimessage=e=>{
+      if(e.target!==port||e.data.length!==3||!document.hasFocus())return;
+      const [s,a,b]=e.data,action=w.web_midi(s,a,b,+$('learn').value);
+      if(s>>4===11&&a===120){stop();return}
+      if(action===1&&ac?.state==='running')sound();
+      if(action===3){msg('CC '+a+' assigned to K'+(1+Number($('learn').value)));$('learn').value=-1}
+      if(action===4)refresh();
+    };
+  };
+  face.oncontextmenu=e=>e.preventDefault();
+  face.onpointerdown=e=>{if(!e.isPrimary)return;drag=hit(e);if(!drag)return;
+    if(e.button===2){w.action(1);drag=0;refresh();return}face.setPointerCapture(e.pointerId);screen()};
+  face.onpointercancel=()=>{drag=0;w.action(2);screen()};
+  face.onpointerup=e=>{if(!drag||!e.isPrimary)return;const end=hit(e);
+    if(end===drag)w.action(0);else if(!end)w.action(2);else w.web_pair(drag,end);
+    drag=0;if(w.web_confirm())w.action(confirm('Replace the existing cable?')?0:2);refresh()};
+  $('undo').onclick=()=>{show(0);w.action(3);refresh()};$('solo').onclick=()=>{show(0);w.action(6);refresh()};
+  $('page').onchange=e=>show(e.target.value);$('patch').onclick=()=>show(0);
+  $('panic').onclick=()=>{stop();msg('Muted. Play a note to resume.')};
+  $('start').onclick=async()=>{
+    try{
+      if(!ac){ac=new AudioContext({sampleRate:44100});gain=ac.createGain();gain.gain.value=0;
+        node=ac.createScriptProcessor(1024,0,1);
+        node.onaudioprocess=e=>{const out=e.outputBuffer.getChannelData(0);if(!audible){out.fill(0);return}
+          const a=new Int16Array(w.memory.buffer,w.web_audio(out.length),out.length);
+          for(let i=0;i<a.length;i++)out[i]=a[i]/32768};
+        node.connect(gain);gain.connect(ac.destination);
+      }
+      await ac.resume();$('start').textContent='Audio enabled';msg('Ready. Hold A to play C'+octave+'.');
+    }catch(e){msg('Audio unavailable: '+e.message)}
+  };
+  $('volume').oninput=()=>{if(audible)sound()};$('wheel').oninput=()=>manual(heldSwitch);button($('sw'),manual);
+  for(const [id,d] of [['lower',-1],['higher',1]])$(id).onclick=()=>{octave=Math.min(8,Math.max(0,octave+d));$('oct').textContent='C'+octave};
+  for(let i=0;i<keys.length;i++){
+    const key=document.createElement('button');key.textContent=keys[i].toUpperCase();
+    if([1,3,6,8,10,13,15].includes(i))key.className='black';button(key,on=>play(i,on));$('keys').append(key);
+  }
+  for(const event of ['keydown','keyup'])window.addEventListener(event,e=>{
+    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+    const down=e.type==='keydown';if(down&&e.target.matches('input[type=text],input:not([type]),select'))return;
+    const i=keys.indexOf(e.key.toLowerCase());
+    if(i>=0)play(i,down);else if(e.key===' '){e.preventDefault();manual(down)}
+    else if(down&&e.key==='Escape'){w.action(2);refresh()}
+  });
+  window.addEventListener('blur',stop);
+  window.addEventListener('beforeunload',e=>{if(dirtyBank||w.desk_dirty()){e.preventDefault();e.returnValue=true}});
+  $('load').onclick=()=>{
+    if(w.desk_dirty()&&!confirm('Discard current patch edits?'))return;
+    const id=+$('preset').value;if(!w.web_load(id))return;
+    $('name').value=text(w.web_name(id));show(0);msg('Loaded '+$('name').value);
+  };
+  $('save').onclick=()=>{
+    const name=$('name').value.trim(),slot=+$('slot').value;
+    if(!/^[ -~]{1,15}$/.test(name)){msg('Use 1–15 printable ASCII characters.');return}
+    if(w.web_name(48+slot)&&!confirm('Overwrite '+text(w.web_name(48+slot))+'?'))return;
+    bytes(w.web_title(),16).set(new TextEncoder().encode(name));
+    if(!w.web_save(slot,name.length)){msg('Store failed.');return}
+    dirtyBank=true;programs(48+slot);msg('Stored in this tab. Export to keep the bank.');
+  };
+  $('backup').onclick=()=>{
+    if(!w.web_backup()){msg('Bank validation failed.');return}
+    download(bytes(w.web_bytes(),w.desk_bytes()).slice(),'AMASS-20.am20bank');dirtyBank=false;msg('Download requested. Check the file before closing.');
+  };
+  $('single').onclick=()=>{
+    const n=w.web_patch(0);if(n)download(bytes(w.web_bytes(),n).slice(),'AMASS-20.am20');
+  };
+  $('restore').onclick=()=>$('file').click();
+  $('file').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{
+      if(f.size!==w.desk_bytes()&&f.size!==168)throw Error('Incorrect bank or patch size.');
+      const data=new Uint8Array(await f.arrayBuffer());if(data.length!==f.size)throw Error('Truncated file.');
+      if(data.length===168){
+        if(w.desk_dirty()&&!confirm('Discard current patch edits?'))return;
+        bytes(w.web_bytes(),168).set(data);
+        if(!w.web_patch(168))throw Error('Invalid patch. Previous sound kept.');
+        show(0);msg('Patch imported. Name and store it to add it to your bank.');return;
+      }
+      if(!confirm('Replace the 16 slots in this tab with the imported bank?'))return;
+      bytes(w.web_bytes(),data.length).set(data);
+      if(!w.web_restore(data.length))throw Error('Invalid bank. Previous slots kept.');
+      dirtyBank=false;programs(0);msg('Bank imported. Select a sound and load it.');
+    }catch(err){msg(err.message)}
+  };
+  $('report').onclick=()=>download(JSON.stringify({version:1,sampleRate:ac?.sampleRate,slots:Array.from({length:16},(_,i)=>!!w.web_name(i+48)),routes:Array.from({length:15},(_,i)=>w.web_from(i+1))},null,2),'AMASS-20-diagnostics.json');
+}
+async function init(){
+  const wasm=Uint8Array.from(atob($('wasm').textContent),c=>c.charCodeAt(0));
+  w=(await WebAssembly.instantiate(wasm,{})).instance.exports;w._initialize?.();w.web_init(44100);
+  for(let i=0;i<10;i++)$('page').add(new Option(text(w.web_page_name(i)),i));
+  for(let i=0;i<16;i++)$('slot').add(new Option('U'+String(i+1).padStart(2,'0'),i));
+  for(let i=1;i<=4;i++){
+    const row=document.createElement('div');row.innerHTML='<b>K'+i+'</b><span></span><output></output><button aria-label="Decrease K'+i+'">−</button><button aria-label="Increase K'+i+'">+</button>';
+    const turn=(e,d)=>{w.turn(i,d,+e.shiftKey);refresh()};row.children[3].onclick=e=>turn(e,-1);row.children[4].onclick=e=>turn(e,1);
+    row.onwheel=e=>{e.preventDefault();turn(e,-Math.sign(e.deltaY))};$('knobs').append(row);
+  }
+  programs(0);connect();refresh();$('start').disabled=false;msg('Initial patch · enable audio to play.');
+  setInterval(()=>{if(audible&&+$('page').value>=2)screen()},50);
+}
+init().catch(e=>msg('Instrument unavailable: '+e.message));
+</script>
+</body>
+</html>

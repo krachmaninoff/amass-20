@@ -1,0 +1,103 @@
+#include "patch.h"
+
+/* Nominal virtual volts. Unknown ESP AC levels use prototype +/-1. */
+const JackInfo jack[JACK_COUNT] = {
+    [BOTH_HZ]={"osc.pitch_both_hz","VCO12","KEY CV",HZ_V,0,8},
+    [TWO_HZ]={"osc2.pitch_hz","VCO2","VCO12",HZ_V,0,8},
+    [FREQ]={"osc.pitch_oct","FREQ","EG1",OCT_V,-5,5},
+    [AUDIO_IN]={"filter.audio_in","EXT","ADD TO MIX",SOUND,-1.5f,1.5f},
+    [HP_CV]={"hpf.cutoff_cv","HPF","EG2",CUTOFF,-5,5},
+    [LP_CV]={"lpf.cutoff_cv","LPF","EG2",CUTOFF,-5,5},
+    [TOTAL]={"mod.total_ext","TOTAL","MG TRI",BIPOLAR,-5,5},
+    [INITIAL]={"amp.initial_cv","GAIN","ADD TO EG2",POSITIVE,0,5},
+    [TRIG]={"eg.trigger_both","TRIG","KEY GATE",CONTACT,0,5},
+    [TRIG1]={"eg1.trigger","TRG1","TRIG",CONTACT,0,5},
+    [CLOCK_IN]={"sh.clock","CLOCK","OPEN",CONTACT,0,5},
+    [SAMPLE_IN]={"sh.sample","SAMP","0 V",BIPOLAR,-2.5f,2.5f},
+    [MOD_GAIN]={"mvca.cv","CTRL","EG1",POSITIVE,0,5},
+    [MOD_IN]={"mvca.signal","SIG","0 V",BIPOLAR,-5,5},
+    [ESP_IN]={"esp.input","INPUT","SILENT",SOUND,-1,1},
+    [KEY_CV]={"key.pitch","KEY",0,HZ_V,0,8},
+    [KEY_GATE]={"key.gate","GATE",0,CONTACT,0,5},
+    [EG1]={"eg1.normal","EG1",0,NEGATIVE,-5,0},
+    [INV1]={"eg1.inverse","REV1",0,POSITIVE,0,5},
+    [INV2]={"eg2.inverse","REV2",0,POSITIVE,0,5},
+    [RAMP]={"mg.ramp_tri","TRI",0,BIPOLAR,-2.5f,2.5f},
+    [PULSE]={"mg.variable_pulse","PULS",0,POSITIVE,0,5},
+    [WHITE]={"noise.white","WHITE",0,SOUND,-2.5f,2.5f},
+    [PINK]={"noise.pink","PINK",0,SOUND,-2.5f,2.5f},
+    [HOLD]={"sh.output","HOLD",0,BIPOLAR,-2.5f,2.5f},
+    [MOD_OUT]={"mvca.output","VCA",0,BIPOLAR,-5,5},
+    [WHEEL]={"manual.wheel","WHEEL",0,BIPOLAR,-5,5},
+    [SWITCH]={"manual.switch","SW",0,CONTACT,0,5},
+    [AMP]={"esp.amp","AMP",0,SOUND,-1,1},
+    [BAND]={"esp.band","BAND",0,SOUND,-1,1},
+    [PITCH]={"esp.pitch","CV",0,HZ_V,0,8.4f},
+    [FOLLOW]={"esp.env","ENV",0,POSITIVE,0,5},
+    [DETECT]={"esp.trigger","TRIG",0,CONTACT,0,5},
+    [AUDIO_OUT]={"main.audio_out","OUT",0,SOUND,-1,1}
+};
+
+bool patch_valid(const Patch *p)
+{
+    if (!p || p->from[0]) return false;
+    for (int i=1; i<KEY_CV; ++i)
+        if (p->from[i] && !outlet(p->from[i])) return false;
+    return true;
+}
+
+bool patch_set(Patch *p, int input, int output, bool replace)
+{
+    if (!p || !inlet(input) || (output && !outlet(output))) return false;
+    if (p->from[input]==output || (p->from[input] && !replace)) return false;
+    p->from[input]=(uint8_t)output;
+    return true;
+}
+
+void focus_jack(Cursor *c, int j)
+{
+    if ((inlet(j) || outlet(j)) && j!=c->focus) {
+        c->focus=j;
+        c->confirm=0;
+    }
+}
+
+bool operate(Cursor *c, Patch *p, enum Action action)
+{
+    Patch before=*p;
+    int j=c->focus;
+    if (action==CANCEL) {
+        c->start=c->confirm=0;
+        return false;
+    }
+    if (action==CLEAR || (action==SELECT_JACK && c->confirm==-1)) {
+        if (c->confirm!=-1) {
+            c->start=0;
+            c->confirm=-1;
+            return false;
+        }
+        *p=(Patch){0};
+    } else if (action==UNDO && c->undo) {
+        *p=c->previous;
+    } else if (action==PULL && inlet(j)) {
+        if (!patch_set(p,j,NORMAL,true)) return false;
+    } else if (action==SELECT_JACK && (inlet(j) || outlet(j))) {
+        if (!c->start) {
+            c->start=j;
+            c->confirm=0;
+            return false;
+        }
+        if (inlet(j)==inlet(c->start)) return false;
+        int in=inlet(j)?j:c->start, out=outlet(j)?j:c->start;
+        if (p->from[in]==out) return false;
+        if (p->from[in] && c->confirm!=in) {
+            c->confirm=in;
+            return false;
+        }
+        if (!patch_set(p,in,out,true)) return false;
+    } else return false;
+    c->start=c->confirm=0;
+    c->previous=before;
+    c->undo=true;
+    return true;
+}

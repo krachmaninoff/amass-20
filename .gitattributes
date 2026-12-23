@@ -1,0 +1,8 @@
+# Keep the upstream notice blobs byte-identical on Windows checkouts.
+/licensing-notices/*.txt -text -whitespace
+/LICENSE -text -whitespace
+*.png binary
+*.c text eol=crlf
+*.h text eol=crlf
+*.py text eol=lf
+*.yml text eol=lf

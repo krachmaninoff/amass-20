@@ -1,0 +1,50 @@
+#ifndef AMASS20_VOICE_H
+#define AMASS20_VOICE_H
+#include "patch.h"
+#include "filter.h"
+#include "esp.h"
+#include "panel.h"
+
+typedef struct {
+    Patch cables;
+    PanelFilter filters;
+    int wave1, range1, wave2, range2; /* detents 0..3, long feet first */
+    float width, cents, interval, glide, mix1, mix2;
+    float pitch_mg, pitch_eg, hp_mg, hp_eg, lp_mg, lp_eg;
+    float delay, attack1, release1, hold, attack2, decay, sustain, release2;
+    float mg_hz, shape, gain, low_cut, high_cut, threshold, cv_adjust;
+} Sound;
+
+typedef struct { bool gate; unsigned wait; float value; int stage; float decay_carry; } Envelope;
+typedef struct {
+    uint32_t seed;
+    float phase,from[2],to[2],character,drive,drift,width;
+} AnalogState;
+typedef struct {
+    Sound sound;
+    AmEsp esp;
+    AmFilter hp,lp;
+    Envelope a,b;
+    float rate, volts[JACK_COUNT], input[KEY_CV], offset[KEY_CV];
+    unsigned fade[KEY_CV];
+    float key_hz, target_hz, freq1, freq2, last, dc;
+    uint32_t phase1,phase2,mg; /* wrapping Q0.32 cycles */
+    uint32_t seed;
+    int32_t pink[12],pink_sum; /* signed Q23; sum of twelve fits int32 */
+    unsigned count;
+    bool clock, gate;
+    float glide_carry;
+    Analog analog;
+    AnalogState color;
+} Voice;
+Sound initial_sound(void);
+void voice_init(Voice *v, float rate, uint32_t seed);
+/* Single owner: call between render blocks with UI-validated parameter ranges. */
+bool voice_patch(Voice *v, Patch cables);
+void voice_note(Voice *v, int note);
+float voice_sample(Voice *v, float wheel_volts, bool pressed, float external);
+float saw(float phase, float step);
+/* Oscillator measurements use the actual mixer taps. Phases [0,1), steps
+   [0,.45], duty (0,.5]. */
+float ring_tap(float p,float q,float dp,float dq,float duty);
+#endif

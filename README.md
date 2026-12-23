@@ -1,0 +1,98 @@
+# AMASS-20 for M-VAVE FM-1
+
+<img align="right" src="docs/card.png" width="240" alt="Glass Dice on the FM-1 simulator: the sample-and-hold output feeds both pitch and low-pass cutoff">
+
+**[Play on a computer](#play-on-a-computer) · [Controls](#controls) · [Installation](#installation) · [Build from source](#build-from-source)**
+
+AMASS-20 is a semi-modular monophonic synthesizer inspired by the Korg MS-20. Mix two oscillators, push a resonant high-pass filter into a low-pass filter, and change the signal path with virtual patch cables.
+
+Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noise into sample-and-hold. Each new value changes both pitch and brightness. Remove the cable from **FREQ** and the pitch settles while the filter keeps stepping. Undo to bring the melody back.
+
+<br clear="right">
+
+## Play on a computer
+
+The offline **Patch Desk** runs the C synth and display in WebAssembly. With Python 3, [uv](https://docs.astral.sh/uv/) and Git installed, run these commands from a clone of this repository:
+
+```sh
+uv run --no-project --with ziglang==0.14.1 python -m ziglang version
+python -B tools/companion.py
+```
+
+Open `build/AMASS-20.html` in a desktop browser, start at low volume and click **Enable audio**. Hold **A** to play. Drag between jacks to patch, right-click an input to disconnect, and use **Isolate** to follow a route. Store captures a sound in tab memory. **Export bank** before closing the tab. MIDI input is optional and requires selecting a port.
+
+For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 python tools/play.py`. Use **F6** to browse, **Tab** for the map, **F2** to isolate, **Enter** to load and **F12** to mute. Back up `presets/user.am20bank` and its `.bak` copy. Neither program writes to an FM-1.
+
+## Controls
+
+| FM-1 control | Action |
+| --- | --- |
+| PRESET / ALGO | Browse 48 factory sounds and 16 user slots / jump between groups. |
+| SELECT / SEQ / LFO while browsing | Inspect routes / show wiring / isolate one cable. SEL loads the sound with that input selected. |
+| HOME | Cancel a pending operation or return to filters. K1–4 control HP cutoff, HP peak, LP cutoff and LP peak. Hold FX for fine adjustment. |
+| EDIT / ENV / LFO from filters | Open oscillators, envelopes or modulation and external signal processor pages. ALGO cycles all eight edit pages. |
+| SEQ from filters | Open the patch field. SELECT and K1 move between jacks. SEL picks either end, then confirms the other. K2 steps through connected inputs. |
+| EDIT / FX / LFO in the patch field | Pull the selected input / undo / isolate. SEQ in this view requests a full clear; HOME cancels. |
+| K4 / REC in the patch field | Manual wheel / momentary trigger. |
+| SAVE | Choose a user slot with PRESET. Name it with K1 and K2. SEL saves; confirm again before overwriting. Stop playing and wait for silence first. |
+| GLO → FX | Analog response: SEL toggles it. K1 adjusts waveform shape, K2 drive, K3 drift and K4 knob travel. |
+| GLO twice | MIDI channel, clock source, tempo and modulation sync. SELECT chooses a learn target, EDIT arms it and LFO clears it. |
+| PLAY | Panic. Play a new note to resume. |
+
+All 15 patch inputs can be connected at once. One output can feed several inputs. The filter models are approximations; see [filter design](docs/FILTERS.md) and [calibration](docs/CALIBRATION.md). The firmware supports USB device or host mode and TRS MIDI input. Use external power for bus-powered controllers in host mode. USB audio input to the signal processor is available in device mode only.
+
+## Installation
+
+**Development source. Hardware testing is incomplete. Wait for a hardware-tested release before installing.** The current development identifier is `FM-1_43000`. The simulator and offline update planner do not verify physical installation, USB identity or recovery.
+
+Switching firmware can erase projects. AMASS-20 does not import projects or sample banks from other firmware. Back up your own unit and verify a recovery path with [M-Flasher](https://github.com/jvitkauskas/m-flasher) before changing firmware. Keep backups private. Use the normal firmware update procedure with a verified release for your device. Never select **Flash Bootloader**. Stop on any model, flash or verification error. Returning to stock does not restore user data.
+
+The application and updater recognize the 1 MiB Puya P25Q80 and UC25HQ80 flash parts. Physical validation on both revisions remains open, including installation from V15 and another firmware, saving across power cycles, sustained audio load and switching back out.
+
+## Build from source
+
+The device build uses Windows x64, standard CPython 3.14, Git with `clone --revision`, and a short NTFS path. The source and tool pins are in [tools/baseline.py](tools/baseline.py). Use a clean checkout. For the board simulator:
+
+```powershell
+git clone --revision=f5a9d4f89765a285c2d32b9acdf99bae33dc76ec https://github.com/charlesvestal/fm1-base.git build/fm1-base
+git -C build/fm1-base submodule update --init bsp
+python -B tools/firmware.py --host --fetch
+```
+
+For a development package, retrieve the three SDK inputs separately. The two revisions printed below must both be `d179b4484759423312073f5fbb232501aa491047`. The builder verifies the file hashes and fetches the pinned Pi32v2 LLVM toolchain on the first run.
+
+```powershell
+git clone --filter=blob:none --no-checkout --no-recurse-submodules --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git build/baseline-sdk
+git -C build/baseline-sdk rev-parse HEAD 'refs/tags/AC79NN_SDK_V1.2.1_2023-12-13^{}'
+git -C build/baseline-sdk cat-file -s HEAD:cpu/wl82/tools/cfg/eq_cfg_hw.bin
+git -C build/baseline-sdk cat-file -s HEAD:cpu/wl82/tools/uboot.boot
+git -C build/baseline-sdk cat-file -s HEAD:cpu/wl82/tools/cfg_tool.bin
+git -C build/baseline-sdk restore --source=d179b4484759423312073f5fbb232501aa491047 --worktree -- cpu/wl82/tools/uboot.boot cpu/wl82/tools/cfg_tool.bin cpu/wl82/tools/cfg/eq_cfg_hw.bin
+python -B tools/baseline.py check
+python -B tools/firmware.py --candidate --fetch
+python -B tools/firmware.py --candidate
+```
+
+The second build checks byte identity. Find `AMASS-20-dev.fwsc`, `manifest.json` and `SHA256SUMS` under `build/candidates/<commit-prefix>/`. The builder checks the application and loader against the package. No device connection is required.
+
+### Tests
+
+With the base checkout above, uv and Node.js 26:
+
+```powershell
+python tools/check.py
+python tools/check.py fm1
+python -B tests/staging.py
+python -B tests/loader.py
+python -B tests/pot_fit.py -v
+python tools/play.py --test
+uv run --no-project --with pillow==13.0.0 python -B tools/card.py --check
+```
+
+After building Patch Desk, run `node tests/companion.mjs`. For the offline installation plan, check out [M-Flasher](https://github.com/jvitkauskas/m-flasher) at `018e3de02f7395f576a5b49f183102e045d09535` and run `node tests/mflasher.mjs <path-to-fwsc> <m-flasher-checkout>`. `tests/package.py` uses the unmodified upstream USB template generated by `python -B tools/baseline.py target --fetch`; that template is not AMASS-20.
+
+## Credits and licence
+
+AMASS-20 by **krachmaninoff**. Original code, panel artwork and synthesized presets are available under the [Mozilla Public License 2.0](LICENSE). Built on [fm1-base](https://github.com/charlesvestal/fm1-base) and the [Felucca BSP](https://github.com/hugelton/felucca-bsp). See [third-party notices](THIRD_PARTY.md) for the platform, fonts and SDK. SDK binaries are not included in this repository. Redistribution of packages containing them awaits confirmation.
+
+Independent project. No affiliation with Korg or M-VAVE.

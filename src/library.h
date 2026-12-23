@@ -1,0 +1,42 @@
+#ifndef AMASS20_LIBRARY_H
+#define AMASS20_LIBRARY_H
+
+#include "bank.h"
+#include "factory.h"
+
+enum { LIBRARY_COUNT = FACTORY_COUNT + BANK_SLOTS };
+typedef enum {
+    LIB_READY, LIB_DISCARD, LIB_OVERWRITE, LIB_SAVE_FAILED, LIB_READ_FAILED, LIB_NEEDS_NAME
+} LibraryStatus;
+
+/* Zero-init once; bank_decode into bank before use. One UI owner. Set dirty
+   on sound edits. index is the current program (highlight while open):
+   factories first, then FACTORY_COUNT + zero-based user slot. */
+typedef struct {
+    Bank bank;
+    bool dirty, open, saving, wiring, isolate;
+    int route;
+    unsigned index;
+    unsigned origin, cursor;
+    char name[BANK_NAME_MAX+1];
+    LibraryStatus status;
+} Library;
+
+void library_open(Library *l, bool save);
+void library_browse(Library *l, int delta);
+void library_group(Library *l,int delta);
+void library_trace(Library *l,int delta,bool toggle);
+void library_isolate(Library *l);
+/* Selected destination, in the same order as the route counter. Zero if absent. */
+int library_input(const Library *l,const Patch *patch);
+bool library_preview(const Library *l,Sound *out);
+void library_name(Library *l, int cursor_delta, int char_delta);
+void library_cancel(Library *l);
+
+/* One SEL edge. 0: still pending/no change; 1: sound loaded; 2: saved.
+   Synchronous, non-reentrant. persist borrows bytes for this call only;
+   return true only after durable verification. Never run on the audio path. */
+int library_confirm(Library *l, Sound *sound, bool (*persist)(const uint8_t bytes[BANK_BYTES]));
+void library_draw(uint16_t *pixels, const Library *l); /* 240x240 native RGB565 */
+
+#endif

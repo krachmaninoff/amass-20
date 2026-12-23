@@ -1,0 +1,383 @@
+/* Exercise the exact unity callback implementation with the pinned plat.h
+   and memory-only I/O doubles. No hardware addresses are dereferenced. */
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "../platform/fm1/app.h"
+#include "../build/fm1-base/device/storage.c"
+#define MQ 64u
+#define AM_TEST_RINGS 1
+#define FM1B_TRS 1
+static uint32_t mi_w,mi_r,midi_in_overflow;
+static struct { uint32_t drops; } um;
+static void lcd_sync(void);
+static void lcd_blit(uint32_t,uint32_t,uint32_t,uint32_t,const uint16_t *);
+#include "../platform/fm1/app.c"
+
+static uint32_t buttons,keys,ticks,packet,tx[256],writes,tx_count,room=MQ,link_id;
+static struct { uint32_t packet,delay; int port; } rx[256];
+static uint32_t delay;
+static int turns[NE],source,host,loss,depth,blits,usb_route,fail;
+static uint8_t flash[8192];
+static int32_t output[512],playback[512];
+static uint16_t displayed[240*240];
+static bool alive=true,inject_edit,inject_save,inject_validation,inject_tick,read_error,stale;
+static void block(void);
+
+static void queue(int port,uint32_t p,uint32_t dt) {
+    assert(mi_w-mi_r<256);
+    rx[mi_w%256].packet=p; rx[mi_w%256].port=port; rx[mi_w%256].delay=dt;
+    ++mi_w;
+}
+
+uint32_t plat_lock(void) { return depth++; }
+void plat_unlock(uint32_t f) { assert(--depth==(int)f); }
+void plat_log(const char *text) { (void)text; }
+uint32_t plat_ms(void) { return ticks/24000; }
+uint32_t plat_ticks24(void) { return ticks; }
+uint32_t plat_keys(void) { return keys; }
+uint32_t plat_buttons(void) { return buttons; }
+int32_t plat_enc(int i) {
+    if (inject_edit) { inject_edit=false; assert(!depth); block(); }
+    int d=turns[i]; turns[i]=0; return d;
+}
+int plat_midi_in(uint32_t *p,int *port) {
+    if (inject_tick) { /* TIMER5 nests after audio takes its private scan batch */
+        inject_tick=false; assert(!depth);
+        keys=0; app_tick(); keys=4; app_tick();
+    }
+    if (mi_r!=mi_w) {
+        unsigned i=mi_r++%256;
+        *p=rx[i].packet; *port=rx[i].port; delay=rx[i].delay;
+        return 1;
+    }
+    delay=0;
+    *p=packet; *port=source; packet=0; return *p!=0;
+}
+uint32_t plat_midi_in_t24(void) { return ticks-544u*256+delay; }
+uint32_t plat_midi_out_room(uint32_t to) { assert(to==TO_USB); return room; }
+uint32_t plat_midi_out_link(void) { return link_id; }
+int plat_usb_alive(void) { return alive; }
+void plat_midi_send(uint32_t p,uint32_t to) {
+    assert(to==TO_USB && tx_count<256 && room && !depth); --room; tx[tx_count++]=p;
+}
+void plat_usb_host(int on) { assert(!depth && room==MQ); host=on; loss=1; }
+int plat_usb_host_state(void) { return host?USBH_CONNECTED:USBH_OFF; }
+int plat_usb_lost(void) { int x=loss; loss=0; return x; }
+void plat_usb_audio_route(int on) { usb_route=on; }
+const int32_t *plat_usb_audio_in(void) { assert(usb_route && !host); return playback; }
+const uint8_t *plat_data(uint32_t off) {
+    assert(!depth && off>=AM_BANK_BASE && off<AM_BANK_BASE+sizeof flash);
+    if (inject_validation) {
+        inject_validation=false;
+        queue(PORT_TRS,0x40509009u,0); block();
+    }
+    return flash+off-AM_BANK_BASE;
+}
+/* Pinned A/B implementation, including its commit-last order, over RAM. */
+static int st_read(uint32_t off,void *dst,uint32_t len) {
+    assert(!depth && off>=AM_BANK_BASE && off+len<=AM_BANK_BASE+sizeof flash);
+    if (read_error) return -1;
+    memcpy(dst,flash+(off-AM_BANK_BASE),len);
+    if (stale && len==4096) ((uint8_t*)dst)[4095]^=1;
+    return 0;
+}
+static int st_erase(uint32_t off) {
+    assert(!depth && am_bus.saving && (off==AM_BANK_BASE || off==AM_BANK_BASE+4096));
+    memset(flash+(off-AM_BANK_BASE),255,4096);
+    return 0;
+}
+static int st_prog(uint32_t off,const void *src,uint32_t len) {
+    assert(!depth && am_bus.saving && off>=AM_BANK_BASE && off+len<=AM_BANK_BASE+sizeof flash);
+    uint8_t *p=flash+(off-AM_BANK_BASE);
+    for (unsigned i=0;i<len;++i) assert(p[i]==255);
+    memcpy(p,src,len);
+    return 0;
+}
+int plat_store_size(uint32_t obj) {
+    assert(obj==OBJ_BANK && !depth);
+    return fail==3?BANK_BYTES+1:st_size(obj);
+}
+int plat_store_load(uint32_t obj,void *dst,uint32_t max) {
+    assert(obj==OBJ_BANK && max==BANK_BYTES && !depth);
+    int len=st_load(obj,dst,max);
+    if (fail==2 && am_bus.saving && len>100) ((uint8_t*)dst)[100]^=1;
+    return len;
+}
+int plat_store_save(uint32_t obj,const void *src,uint32_t len) {
+    assert(obj==OBJ_BANK && len==BANK_BYTES && !depth && am_bus.saving);
+    ++writes;
+    if (fail==1) return -9;
+    if (inject_save) {
+        keys=1; app_tick();
+        queue(PORT_USB,0x40579009u,0); block();
+        for (unsigned i=0;i<512;++i) assert(!output[i]);
+        assert(am_audio.note==-1);
+        queue(PORT_TRS,0x40579009u,0);
+    }
+    return st_save(obj,src,len);
+}
+static void lcd_sync(void) { assert(!depth); }
+static void lcd_blit(uint32_t x,uint32_t y,uint32_t w,uint32_t h,const uint16_t *data) {
+    assert(!depth && !x && w==240 && y+h<=240 && h==8);
+    for (unsigned i=0;i<w*h;++i) displayed[y*w+i]=(uint16_t)(data[i]<<8|data[i]>>8);
+    ++blits;
+}
+static void block(void) {
+    ticks+=544u*256;
+    app_render(output,256,4096);
+    for (int i=0;i<512;i+=2) assert(output[i]==output[i+1] && output[i]<=8388607 && output[i]>=-8388608);
+}
+static void tap(int button) {
+    buttons=1u<<button; app_input_only(); buttons=0; app_input_only();
+}
+static void rotate(int encoder,int delta) {
+    turns[encoder]=delta; app_input_only();
+}
+static void boot(void) {
+    keys=buttons=0; room=MQ; host=loss=0; alive=true;
+    app_init(); app_ui_init();
+    assert(!am_lib.index && !am_lib.open && !am_ui.octave && !am_held);
+    for (int i=0;i<9;++i) app_frame();
+    assert(blits && !memcmp(displayed,am_frame,sizeof displayed));
+}
+static void select_jack(int j) {
+    for (int r=0;r<6;++r) {
+        for (int c=0;c<6;++c) {
+            if (am_cursor.focus==j) { tap(B_SEL); return; }
+            rotate(EN_SELECT,1);
+        }
+        rotate(EN_K1,1);
+    }
+    assert(0 && "unreachable jack");
+}
+
+static void scans(void)
+{
+    boot(); tx_count=0;
+    /* No UI pass during this entire gesture, including octave changes. */
+    keys=1; app_tick(); buttons=1u<<B_OCTUP; app_tick(); buttons=0; app_tick();
+    block(); assert(am_audio.note==53 && tx[0]==0x40359009u);
+    keys=3; app_tick(); block(); assert(am_audio.note==66);
+    keys=1; app_tick(); block(); assert(am_audio.note==53 && tx[2]==0x00428008u);
+    keys=0; app_tick(); block(); assert(am_audio.note==-1 && tx[3]==0x00358008u);
+    app_panic(); block();
+    keys=1; app_input_only(); keys=0; app_input_only(); block();
+    assert(!am_audio.muted && am_audio.note==-1 && am_audio.voice.b.value>0);
+    assert(tx_count==6 && tx[4]==0x40419009u && tx[5]==0x00418008u);
+    bool sounded=false;
+    for (unsigned i=0;i<512;++i) sounded|=output[i]!=0;
+    assert(sounded);
+    keys=2; app_tick(); app_panic(); app_tick(); block();
+    assert(am_audio.muted && tx_count==6); /* held at panic cannot re-arm */
+    keys=0; app_tick(); keys=2; app_tick(); block(); assert(am_audio.note==66);
+    for (unsigned i=0;i<AM_SCANS+1;++i) { keys^=2; app_tick(); }
+    block(); assert(am_audio.muted && !am_stream.outstanding && am_bus.scan_overflows==1);
+    keys=1; app_tick(); block(); assert(am_audio.note==65);
+    keys=0; app_tick(); block(); assert(am_audio.note==-1);
+    uint32_t sent=tx_count;
+    ticks=0xffff0000u;
+    keys=1; app_tick(); tap(B_OCTDN); keys|=1u<<12; app_tick(); block();
+    assert(am_audio.note==65 && tx_count==sent+1);
+    keys=1u<<12; app_tick(); inject_tick=true; block();
+    assert(am_audio.note==65 && tx_count==sent+1);
+    block(); assert(am_audio.note==55 && tx_count==sent+3 && tx[sent+1]==0x00418008u);
+    app_panic(); block(); assert(!am_stream.outstanding);
+}
+
+static void sessions(void)
+{
+    boot(); tx_count=0;
+    queue(PORT_TRS,0x40399009u,0); queue(PORT_USB,0x40429009u,0); block();
+    assert(am_audio.note==66);
+    for (unsigned i=0;i<130;++i) queue(PORT_USB,0x40509009u,0);
+    queue(PORT_TRS,0x403a9009u,0);
+    loss=1; block(); assert(am_audio.note==57 && mi_w-mi_r==67);
+    block(); block(); assert(am_audio.note==58 && mi_w==mi_r);
+    queue(PORT_USB,0x40609009u,544*256); block(); assert(am_audio.count==1);
+    ++link_id; block(); assert(!am_audio.count && am_audio.note==58);
+    queue(PORT_USB,0x40609009u,0); block(); assert(am_audio.note==96);
+    alive=false; block(); assert(am_audio.note==58);
+    alive=true; queue(PORT_USB,0x40609009u,0); block(); assert(am_audio.note==96);
+    midi_in_overflow=1; block(); assert(!midi_in_overflow && am_audio.note==58);
+    ++um.drops; block(); assert(am_audio.note==-1 && am_stream.faults==2);
+    for (unsigned i=0;i<140;++i) queue(i%2?PORT_USB:PORT_TRS,0x404a9009u,0);
+    tap(B_PLAY); block(); block(); block(); assert(am_audio.muted && am_audio.note==-1);
+    /* Future-stamped packets already own scheduler slots. Leave the rest in HAL. */
+    for (unsigned i=0;i<ENGINE_PACKETS;++i) queue(PORT_USB,0x40409009u,544*256);
+    block(); assert(am_audio.count==ENGINE_PACKETS);
+    queue(PORT_USB,0x00408008u,0); block(); assert(am_audio.note==64 && mi_w!=mi_r);
+    block(); assert(am_audio.note==-1 && !am_audio.overflows);
+    tap(B_GLO); room=2; keys=3; app_tick(); block();
+    assert(tx_count==1 && am_audio.note==54); /* reserve room for owed off */
+    tap(B_SEL); assert(!host);
+    room=0; keys=0; app_tick(); block(); tap(B_SEL); assert(!host && tx_count==1);
+    room=1; block(); assert(tx_count==2 && tx[1]==0x00358008u);
+    tap(B_SEL); assert(!host);
+    room=MQ; block(); block();
+    queue(PORT_USB,0x40509009u,0); tap(B_SEL); loss=0; block();
+    assert(host && am_audio.note==-1); /* old role even without explicit loss */
+    keys=1; app_tick(); block(); assert(tx_count==3);
+    ++link_id; keys=0; app_tick(); block(); assert(tx_count==3); /* no off to replacement */
+}
+
+static void edits_and_save(void)
+{
+    memset(flash,255,sizeof flash); boot();
+    tap(B_HOME);
+    float old_peak=am_edit.filters.lp_peak;
+    queue(PORT_USB,0x7f4ab00bu,0); inject_edit=true; rotate(EN_K4,3); block();
+    assert(am_audio.target.filters.lp_hz==15000 && am_edit.filters.lp_hz==15000);
+    assert(am_edit.filters.lp_peak!=old_peak && am_audio.target.filters.lp_peak==am_edit.filters.lp_peak);
+    queue(PORT_USB,0x0047b00bu,0); inject_edit=true; rotate(EN_K4,3); block();
+    assert(am_audio.target.filters.lp_peak==0 && am_edit.filters.lp_peak==0);
+    uint32_t before=writes;
+    tap(B_SAVE);
+    keys=1; app_tick(); keys=0; app_tick(); tap(B_SEL); assert(writes==before);
+    app_panic(); block();
+    queue(PORT_USB,0x40419009u,544*256); tap(B_SEL); assert(writes==before);
+    block(); tap(B_SEL); assert(am_audio.count && writes==before);
+    app_panic(); block();
+    queue(PORT_USB,0x7f47b00bu,0); inject_edit=true; tap(B_SEL);
+    assert(writes==before && am_edit.filters.lp_peak==1 && am_lib.dirty);
+    inject_validation=true; tap(B_SEL);
+    assert(am_audio.note==80 && writes==before && am_lib.open && am_lib.dirty);
+    app_panic(); block();
+    inject_save=true; tap(B_SEL); inject_save=false;
+    assert(writes==before+1 && !am_bus.saving && !am_lib.open && !am_lib.dirty);
+    block(); assert(am_audio.note==-1 && !am_stream.outstanding);
+    keys=0; app_tick(); keys=1; app_tick(); block(); assert(am_audio.note==53);
+    boot(); assert(!am_ui.blocked && bank_name(&am_lib.bank,0));
+}
+
+static void ownership(void)
+{
+    /* A valid winning bank alone cannot authorize erasing its neighbour. */
+    uint32_t before=writes;
+    static uint8_t prior[8192];
+    memcpy(prior,flash,sizeof prior);
+    const unsigned offsets[]={0,4,6,8,12,16,20,27,28,32,255,256,256+BANK_BYTES,4095};
+    for (unsigned i=0;i<sizeof offsets/sizeof offsets[0];++i) {
+        memcpy(flash,prior,sizeof flash);
+        unsigned off=offsets[i];
+        flash[off]^=1;
+        if (off<28) { /* include structurally foreign but CRC-valid records */
+            uint32_t crc=st_crc32(flash,28); memcpy(flash+28,&crc,sizeof crc);
+        }
+        boot(); assert(am_ui.blocked);
+        tap(B_SAVE); tap(B_SEL); tap(B_SEL); assert(writes==before);
+    }
+    memcpy(flash,prior,sizeof flash);
+    memset(flash,255,256); boot(); assert(am_ui.blocked); /* valid payload, torn commit */
+    memcpy(flash,prior,sizeof flash);
+    read_error=true; boot(); assert(am_ui.blocked); read_error=false;
+    fail=3; boot(); assert(am_ui.blocked); fail=0;
+    boot(); assert(!am_ui.blocked);
+    flash[125]=0; tap(B_SAVE); tap(B_SEL);
+    assert(am_ui.blocked && writes==before && flash[125]==0);
+    memset(flash,255,sizeof flash); flash[8191]=0;
+    boot(); assert(am_ui.blocked);
+    stale=true; boot(); assert(am_ui.blocked); stale=false;
+}
+
+static void performance(void)
+{
+    boot();
+    tap(B_GLO); tap(B_FX); assert(am_ui.page==AM_ANALOG);
+    tap(B_SEL); rotate(EN_K2,20); rotate(EN_K4,1); block(); block();
+    assert(am_audio.voice.analog.drive==100 && am_ui.travel && !am_lib.dirty);
+    tap(B_PLAY); block(); assert(am_audio.voice.analog.character==65);
+    tap(B_SEL); block(); assert(!am_audio.voice.analog.drive);
+    tap(B_HOME); rotate(EN_K1,-200); rotate(EN_K1,50); block();
+    assert(am_audio.target.filters.hp_hz==500);
+    boot();
+    assert(!am_ui.travel && !am_ui.colored);
+    tap(B_GLO); tap(B_GLO);
+    assert(am_ui.page==AM_MIDI);
+    rotate(EN_K1,2); tap(B_FX); block();
+    queue(PORT_USB,0x0007c00c,0); block(); app_input_only();
+    assert(!am_lib.index);
+    queue(PORT_USB,0x0007c10c,0); block(); app_input_only(); block();
+    assert(am_lib.index==7 && am_ui.page==AM_MIDI && !am_lib.dirty);
+    queue(PORT_USB,0x0100b10b,0); queue(PORT_USB,0x000fc10c,0); block(); app_input_only();
+    assert(am_lib.index==7 && !am_lib.open); /* empty user slot */
+    rotate(EN_SELECT,WIDTH); tap(B_EDIT);
+    queue(PORT_TRS,0x7f40b10b,0); block(); assert(am_bus.midi.learning);
+    queue(PORT_TRS,0x7f11b10b,0); block(); assert(!am_bus.midi.learning && !am_lib.dirty);
+    queue(PORT_TRS,0x7f11b10b,0); block(); app_input_only(); block();
+    assert(am_lib.dirty && am_audio.target.width==1);
+    queue(PORT_TRS,0x0002c10c,0); block(); app_input_only(); assert(am_lib.index==7);
+    tap(B_LFO); assert(!am_bus.mapping[WIDTH]);
+    queue(PORT_USB,0x40459109,0); block(); assert(am_audio.note==69);
+    rotate(EN_K1,1); block(); assert(am_audio.note==-1);
+    rotate(EN_K4,3); tap(B_ENV);
+    unsigned sent=tx_count;
+    tap(B_SEL); block();
+    assert(am_bus.midi.running && am_audio.mg_ticks==24 && am_audio.sync_hz==2);
+    assert(tx_count==sent+2 && tx[sent]==0xfa0f && tx[sent+1]==0xf80f);
+    room=0; tap(B_SEL); block(); assert(am_stream.clock_tx);
+    room=MQ; block(); assert(!am_stream.clock_tx && tx[tx_count-1]==0xfc0f);
+    uint32_t hold=am_audio.voice.mg;
+    block(); assert(am_audio.voice.mg==hold);
+    rotate(EN_K2,1); block(); sent=tx_count;
+    queue(PORT_USB,0xfa0f,0); block(); assert(!am_bus.midi.running);
+    queue(PORT_TRS,0x0002f203,0); queue(PORT_TRS,0xfb0f,0); queue(PORT_TRS,0xf80f,0);
+    block(); assert(am_audio.midi.clock.position==13 && am_audio.voice.mg==0x80000000u);
+    for (int i=0;i<50;++i) block();
+    assert(am_bus.midi.lost && !am_bus.midi.running && tx_count==sent);
+    rotate(EN_K2,1); block(); queue(PORT_USB,0xfa0f,0); queue(PORT_USB,0xf80f,0);
+    block(); assert(am_bus.midi.running && am_audio.midi.clock.position==1);
+    loss=1; block(); assert(!am_bus.midi.running && am_bus.midi.lost);
+    tap(B_HOME); assert(am_ui.page==AM_FILTER);
+    puts("MIDI routing, protected program recall, learn, clock TX, SPP, sync and loss passed");
+}
+
+int main(void)
+{
+    (void)st_pooled; (void)st_load_head; (void)st_load_at; (void)st_load_prev;
+    memset(flash,255,sizeof flash);
+    app_splash();
+    boot();
+    assert(!am_ui.blocked && usb_route && am_ui.intro);
+    keys=1; app_input_only(); block();
+    assert(!am_ui.intro && am_audio.note==53 && tx_count==1 && tx[0]==0x40359009u);
+    tap(B_OCTUP); tap(B_HOME); tap(B_SEQ);
+    assert(!am_cursor.confirm && am_audio.note==53);
+    /* Every input reachable purely by detents. Fan out one output to all. */
+    for (int j=1;j<KEY_CV;++j) { select_jack(WHEEL); select_jack(j); }
+    block();
+    for (int j=1;j<KEY_CV;++j) assert(am_audio.target.cables.from[j]==WHEEL);
+    tap(B_SAVE); tap(B_SEL);
+    assert(!writes && am_lib.open && am_lib.status==LIB_SAVE_FAILED);
+    keys=0; app_input_only(); tap(B_PLAY); block();
+    assert(tx_count==2 && tx[1]==0x00358008u);
+    fail=1; tap(B_SEL); assert(writes==1 && am_lib.open && am_lib.dirty);
+    fail=2; tap(B_SEL); assert(writes==2 && am_lib.open && !bank_name(&am_lib.bank,0));
+    fail=0; tap(B_SEL); assert(writes==3 && !am_lib.open && !am_lib.dirty);
+    boot();
+    rotate(EN_PRESET,FACTORY_COUNT); tap(B_SEL); block();
+    for (int j=1;j<KEY_CV;++j) assert(am_audio.target.cables.from[j]==WHEEL);
+    for (int i=0;i<FACTORY_COUNT;++i) {
+        rotate(EN_PRESET,i?(int)1:-(int)FACTORY_COUNT); tap(B_SEL); block();
+        assert(am_lib.index==(unsigned)i && !am_lib.open);
+    }
+    tap(B_GLO); tap(B_SEL); block();
+    assert(host && am_audio.midi.usb_role==MIDI_USB_HOST);
+    source=PORT_TRS; packet=0x40409009u; block();
+    source=PORT_USB; packet=0x40459009u; block();
+    assert(am_audio.note==69 && tx_count==2);
+    loss=1; block(); assert(am_audio.note==64);
+    tap(B_PLAY); block(); assert(am_audio.muted && am_audio.note==-1);
+    tap(B_SEL); block(); tap(B_EDIT);
+    assert(!host && am_bus.esp);
+    for (int i=0;i<512;++i) playback[i]=3000000;
+    block(); assert(am_audio.midi.usb_role==MIDI_USB_DEVICE);
+    ownership();
+    flash[4096+99]=0; boot(); assert(am_ui.blocked);
+    tap(B_SAVE); tap(B_SEL); tap(B_SEL); assert(writes==3 && am_lib.status==LIB_SAVE_FAILED);
+    memset(flash,255,sizeof flash);
+    scans(); sessions(); edits_and_save();
+    performance();
+    assert(!depth);
+    puts("FM-1 callback simulation passed: 15 cables, verified A/B reboot, 48 programs, scans, MIDI, CC, save races and refusal paths");
+}
