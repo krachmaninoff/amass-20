@@ -128,6 +128,8 @@ API void turn(int knob,int detents,int fine)
 }
 
 API void intro(uint16_t *pixels,unsigned ms) { startup_draw(pixels,ms); }
+API int intro_duration(void) { return STARTUP_MS; }
+API int intro_interval(void) { return STARTUP_FRAME_MS; }
 
 API void screen(uint16_t *pixels)
 {

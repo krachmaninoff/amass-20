@@ -1,10 +1,17 @@
 # Exercise actual upstream host panel events and reboot semantics.
-wait 400
+splashshot boot-start.png
+wait 48
+expect intro 1
+shot boot-first.png
+wait 352
 expect intro 1
 shot boot-mid.png
-wait 540
+wait 176
+shot boot-insert.png
+wait 224
+expect intro 1
 shot boot-end.png
-wait 550
+wait 350
 expect intro 0
 shot field.png
 key 7 down

@@ -331,46 +331,132 @@ static void plug(Tile t,Point p,Cord c)
     rect(t,x-1,y+2,3,4,c.body);
 }
 
-/* The boot illustration is deliberately independent of the live patch. */
+/* A miniature instrument, independent of the live patch. Only the foreground
+   lead and the scope move, so the LCD can keep most of its first frame. */
+static void boot_knob(Tile t,int x,int y,int setting)
+{
+    static const int8_t arc[][2]={{-8,11},{-13,6},{-14,-1},{-12,-7},{-7,-12},
+                                 {0,-14},{7,-12},{12,-7},{14,-1},{13,6},{8,11}};
+    for (int i=0;i<11;++i) {
+        int dx=arc[i][0],dy=arc[i][1];
+        dot(t,x+dx,y+dy,i<=setting?BONE:STEEL);
+        if (!(i&1)) dot(t,x+dx*9/10,y+dy*9/10,SILVER);
+    }
+    disc(t,x+1,y+2,11,BLACK);
+    disc(t,x,y,10,SILVER); disc(t,x,y+1,10,STEEL);
+    disc(t,x,y+1,9,BLACK); disc(t,x,y,8,RGB(0x374245));
+    disc(t,x,y+1,7,RGB(0x151b20));
+    for (int j=2;j<=10;++j)
+        rect(t,x+arc[setting][0]*j/14,y+arc[setting][1]*j/14,2,2,BONE);
+}
+
+static void boot_scope(Tile t,int ms)
+{
+    rect(t,80,61,80,43,STEEL); rect(t,81,62,78,40,BLACK);
+    rect(t,84,65,72,34,RGB(0x092221));
+    for (int y=66;y<99;y+=4) for (int x=85;x<156;x+=4)
+        dot(t,x,y,RGB(0x24504c));
+    int sweep=ms*72/STARTUP_MS;
+    int last=0;
+    for (int i=0;i<72;++i) {
+        int wave=(i+9)&31;
+        if (wave>16) wave=32-wave;
+        int amp=ms<STARTUP_SEAT_MS?5:5+(ms-STARTUP_SEAT_MS)/32;
+        int y=82+(wave-8)*amp/8;
+        Ink ink=i<sweep?MINT:RGB(0x39716a);
+        if (!i) last=y;
+        rect(t,84+i,y<last?y:last,1,1+(y<last?last-y:y-last),ink);
+        last=y;
+    }
+    if (sweep<72) rect(t,84+sweep,66,1,32,RGB(0x7ad5b1));
+}
+
+/* A continuous bow, even for short patch leads. */
+static void boot_lead(Tile t,Point a,Point tip,int sag,Cord c)
+{
+    Ink ink[]={BLACK,c.shade,c.body,c.glint};
+    int step=tip.x-a.x>64?1:4;
+    for (int layer=0;layer<4;++layer) for (int i=0;i<=256;i+=step) {
+        int x=a.x+((tip.x-a.x)*i+128)/256;
+        int y=a.y+((tip.y-a.y)*i*256+4*sag*i*(256-i)+32768)/65536;
+        disc(t,x+(layer==0),y+2-layer,3-layer,ink[layer]);
+    }
+    plug(t,a,c);
+    int exposed=tip.y-a.y;
+    if (exposed>12) exposed=12;
+    if (exposed>0) {
+        rect(t,tip.x-3,tip.y-exposed-5,7,exposed+4,BLACK);
+        rect(t,tip.x-2,tip.y-exposed-4,5,exposed+3,STEEL);
+        rect(t,tip.x-1,tip.y-exposed-4,2,exposed+2,BONE);
+        rect(t,tip.x-2,tip.y-exposed-2,5,2,BLACK);
+    }
+    plug(t,tip,c);
+}
+
 void startup_draw(uint16_t *pixels,uint32_t elapsed)
 {
+    int ms=elapsed>STARTUP_MS?STARTUP_MS:(int)elapsed;
     Tile t={pixels,0,0,240,240};
     rect(t,0,0,240,240,BLACK);
-    rect(t,5,5,230,230,STEEL);
-    rect(t,6,6,228,228,COAL);
+    rect(t,4,4,232,232,STEEL);
+    rect(t,5,5,230,230,COAL);
+    rect(t,6,6,228,49,RGB(0x131a1d));
+    wordmark(t,28,14,3,BONE,HONEY);
+    center(t,120,42,"SEMI-MODULAR SYNTHESIZER",1,SILVER);
+    for (int i=0;i<2;++i) rect(t,14+182*i,45,30,1,STEEL);
+    rect(t,6,55,228,1,STEEL);
+    static const char *const dials[]={"VCO 1","VCO 2","CUTOFF","PEAK"};
+    static const int angles[]={3,6,7,4};
+    for (int i=0;i<4;++i) {
+        int x=25+i*36+(i>=2?82:0);
+        boot_knob(t,x,78,angles[i]);
+        center(t,x,96,dials[i],1,SILVER);
+    }
+    boot_scope(t,ms);
+    rect(t,8,110,224,107,BLACK);
+    rect(t,9,111,222,103,RGB(0x192125));
+    static const char *const legends[]={"MG","KEY","VCO","GATE","TRIG","LPF",
+                                        "ENV","PULS","CLK","WHITE","SAMP","HOLD"};
+    Point sockets[12];
+    for (int i=0;i<12;++i) {
+        int x=30+(i%6)*36,y=i<6?137:196;
+        bool output=i==0 || i==1 || i==3 || i==6 || i==7 || i==9 || i==11;
+        sockets[i]=(Point){x,y};
+        if (output) rect(t,x-15,y-22,31,10,i?SILVER:MINT);
+        center(t,x,y-20,legends[i],1,output?BLACK:i==5?HONEY:BONE);
+        socket_draw(t,sockets[i],false,false,false);
+    }
+    const Cord ivory={RGB(0x64594e),RGB(0xa4987e),RGB(0xddd0ac)};
+    const Cord amber={RGB(0x753b21),RGB(0xc56a24),RGB(0xf1ae49)};
+    const Cord red={RGB(0x642e2d),RGB(0xb54331),RGB(0xf68161)};
+    boot_lead(t,sockets[1],sockets[2],10,ivory);
+    boot_lead(t,sockets[3],sockets[4],12,amber);
+    boot_lead(t,sockets[7],sockets[8],12,amber);
+    boot_lead(t,sockets[9],sockets[10],10,red);
+    /* A nonzero starting velocity, then a soft brake above LPF. The last
+       96 ms are the actual insertion, with the metal tip retracting. */
+    int u=ms<544?ms*1024/544:1024;
+    int travel=u+(u*u*(1024-u)+524288)/1048576;
+    int seat=ms<544?0:ms<STARTUP_SEAT_MS?ms-544:96;
+    int lift=seat*seat*(288-2*seat);
+    Point tip={51+(159*travel+512)/1024,
+               152+(7*4*u*(1024-u)+524288)/1048576-(15*lift+442368)/884736};
+    int sag=10+travel*9/1024;
+    if (ms>=STARTUP_SEAT_MS) {
+        int age=ms-STARTUP_SEAT_MS;
+        sag+=age<80?age/16:age<180?(180-age)/20:0;
+        disc(t,210,137,11,HONEY);
+        socket_draw(t,sockets[5],false,false,false);
+    }
+    boot_lead(t,sockets[0],tip,sag,cords[0]);
+    rect(t,16,224,208,1,STEEL);
+    rect(t,84,217,72,15,COAL);
+    center(t,120,221,"FM-1  /  V1.1",1,BONE);
     for (int i=0;i<4;++i) {
         int x=(i&1)?225:14, y=i<2?14:225;
         disc(t,x,y,4,BLACK); disc(t,x,y-1,3,SILVER);
         for (int j=-2;j<=2;++j) dot(t,x+j,y-j-1,STEEL);
     }
-    center(t,120,21,"SEMI-MODULAR SYNTHESIZER",1,SILVER);
-    wordmark(t,28,40,3,BONE,HONEY);
-    rect(t,22,75,196,1,STEEL);
-    for (int i=0;i<=32;++i) rect(t,24+6*i,76,1,i%4?3:6,SILVER);
-    Point a={37,120}, b={202,120};
-    rect(t,19,92,37,12,BONE);
-    center(t,37,95,"MG",1,BLACK); center(t,202,95,"LPF",1,BONE);
-    socket_draw(t,a,false,false,false); socket_draw(t,b,false,false,false);
-    int m=elapsed>800?800:(int)elapsed;
-    /* Smoothstep with a downward bow; settle into the right-hand nut. */
-    int s=(m*m/800)*(2400-2*m)/800;
-    Point tip={63+139*s/800,145-25*s/800+s*(800-s)/5000};
-    if (m>=800) tip=b;
-    cord(t,a,tip,cords[0],false);
-    plug(t,a,cords[0]);
-    if (m<800) {
-        rect(t,tip.x-2,tip.y-12,5,12,STEEL);
-        rect(t,tip.x-1,tip.y-12,2,12,BONE);
-        rect(t,tip.x-2,tip.y-9,5,2,BLACK);
-    } else {
-        disc(t,b.x,b.y,10,HONEY);
-        socket_draw(t,b,false,false,false);
-        if (elapsed<960) for (int sign=-1;sign<=1;sign+=2)
-            rect(t,b.x+sign*16-2,b.y,5,2,HONEY);
-    }
-    plug(t,tip,cords[0]);
-    rect(t,22,201,196,1,STEEL);
-    center(t,120,214,"HOME FILTER   SEQ PATCH   ARP BANK",1,BONE);
 }
 
 static void caption(Tile t,const Cursor *c,const Patch *p)

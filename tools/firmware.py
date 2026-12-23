@@ -27,6 +27,14 @@ def stage(tree, adapter, package=False):
     baseline.export(tree)
     guard_loader.stage(tree)
     guard_store.stage(tree)
+    # Keep both startup key checks and the 400 ms deadline. Draw during the
+    # existing wait, in the main thread, only in the pinned private export.
+    name = 'device/main_fm1.c'
+    path = tree / name
+    main = guard_loader.pinned(path, guard_loader.BLOBS[name])
+    main = guard_loader.once(main, '    fm1_delay_ms(400);',
+                             '    am_boot_wait(400u); /* AMASS-20: animate during settling */')
+    path.write_text(main, encoding='utf-8', newline='\n')
     if not package:
         loader = tree / guard_loader.LOADER
         text = guard_loader.once(loader.read_text(encoding='utf-8'),

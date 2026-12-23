@@ -38,6 +38,7 @@ these changes before compilation:
 
 | Source relative to fm1-base | AMASS-20 change |
 |---|---|
+| `device/main_fm1.c` | Animate the splash during the 400 ms startup wait after boot chord handling. |
 | `device/panel.c` | Validate stored controls and keep calibration changes session-only. |
 | `device/storage.c` | Require authorization before writing a store sector. |
 | `bsp/chip/ota.c` | Check ownership before OTA staging or cleanup. |

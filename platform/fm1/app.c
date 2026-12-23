@@ -9,6 +9,10 @@ enum { AM_STRIP=8, AM_ROWS=240/AM_STRIP };
 static PLAT_POOL Engine am_audio;
 static PLAT_POOL Library am_lib;
 static PLAT_POOL uint16_t am_frame[240*240], am_sent[240*240];
+/* A narrow LCD window needs tightly packed, byte-swapped rows. */
+enum { AM_BOOT_ROWS=4, AM_BOOT_TICKS=1000u*PLAT_TICKS_PER_US };
+static PLAT_POOL uint16_t am_window[240*AM_BOOT_ROWS];
+static uint32_t am_splash_at;
 static PLAT_POOL uint8_t am_verify[BANK_BYTES];
 static PLAT_POOL Bank am_check;
 static Sound am_edit;
@@ -19,7 +23,7 @@ static struct {
     bool redraw, host, esp, blocked, trace_gate, intro, boot_pending;
     Analog analog;
     bool colored,travel;
-    uint32_t started;
+    uint32_t started, intro_frame;
 } am_ui;
 
 enum { AM_SCANS=16, AM_BATCH=8, AM_ROOM=64, AM_HZ=1, AM_PEAK=2 };
@@ -539,7 +543,7 @@ void app_init(void)
     memset(&am_ui,0,sizeof am_ui);
     am_ui.analog=(Analog){65,40,55};
     memset(&am_lib,0,sizeof am_lib);
-    memset(am_sent,0,sizeof am_sent);
+    /* The device still displays app_splash. Keep its transfer shadow. */
     am_held=0;
     engine_init(&am_audio,24000000.f/544);
     am_audio.performance=am_perform;
@@ -739,8 +743,7 @@ void app_input_only(void)
 
 static void am_draw(void)
 {
-    if (am_ui.intro) startup_draw(am_frame,plat_ms()-am_ui.started);
-    else if (am_lib.open) library_draw(am_frame,&am_lib);
+    if (am_lib.open) library_draw(am_frame,&am_lib);
     else if (am_ui.page==AM_PATCH) bay_draw(am_frame,0,0,240,240,&am_cursor,&am_edit.cables,am_bus.gate);
     else if (am_ui.page==AM_FILTER) panel_draw(am_frame,0,0,240,240,PANEL_BENCH,&am_edit.filters);
     else if (am_ui.page==AM_ANALOG)
@@ -773,13 +776,51 @@ static void am_draw(void)
     am_ui.last_draw=plat_ms();
 }
 
+static uint16_t am_wire(uint16_t word)
+{
+    return (uint16_t)((word>>8)|(word<<8));
+}
+
+/* One dirty rectangle per four scanlines. The sweep and moving lead can be
+   far apart vertically; never stream the static faceplate between them. */
+static void am_intro_frame(uint32_t elapsed)
+{
+    unsigned frame=elapsed/STARTUP_FRAME_MS;
+    if (frame==am_ui.intro_frame) return;
+    am_ui.intro_frame=frame;
+    startup_draw(am_frame,elapsed);
+    for (unsigned y=0;y<240;y+=AM_BOOT_ROWS) {
+        unsigned left=240,right=0;
+        for (unsigned j=0;j<AM_BOOT_ROWS;++j) {
+            unsigned at=(y+j)*240;
+            for (unsigned x=0;x<240;++x) {
+                if (am_wire(am_frame[at+x])==am_sent[at+x]) continue;
+                if (x<left) left=x;
+                if (x>=right) right=x+1;
+            }
+        }
+        if (!right) continue;
+        /* Even widths keep the DMA rows word aligned. */
+        left&=~1u;
+        right=(right+1u)&~1u;
+        lcd_sync();
+        unsigned n=0;
+        for (unsigned j=0;j<AM_BOOT_ROWS;++j) {
+            unsigned at=(y+j)*240;
+            for (unsigned x=left;x<right;++x)
+                am_window[n++]=am_sent[at+x]=am_wire(am_frame[at+x]);
+        }
+        lcd_blit(left,y,right-left,AM_BOOT_ROWS,am_window);
+    }
+}
+
 void app_frame(void)
 {
     app_input_only();
     if (am_ui.intro) {
-        uint32_t now=plat_ms();
-        if (am_bus.gate || now-am_ui.started>=STARTUP_MS) am_skip_intro();
-        else if (now-am_ui.last_draw>=40) am_ui.redraw=true;
+        uint32_t elapsed=plat_ms()-am_ui.started;
+        if (am_bus.gate || elapsed>=STARTUP_MS) am_skip_intro();
+        else { am_intro_frame(elapsed); return; }
     }
     if (!am_ui.strips && (am_ui.redraw || am_bus.gate!=am_ui.trace_gate ||
         (am_ui.page>=AM_MODULE && !am_lib.open && plat_ms()-am_ui.last_draw>=100))) {
@@ -795,15 +836,12 @@ void app_frame(void)
         unsigned at=row*AM_STRIP*240;
         bool different=false;
         for (unsigned i=at;i<at+AM_STRIP*240;++i) {
-            uint16_t word=am_frame[i];
-            uint16_t swapped=(uint16_t)((word>>8)|(word<<8));
-            if (am_sent[i]!=swapped) { different=true; break; }
+            if (am_sent[i]!=am_wire(am_frame[i])) { different=true; break; }
         }
         if (!different) continue;
         lcd_sync();
         for (unsigned i=at;i<at+AM_STRIP*240;++i) {
-            uint16_t word=am_frame[i];
-            am_sent[i]=(uint16_t)((word>>8)|(word<<8));
+            am_sent[i]=am_wire(am_frame[i]);
         }
         lcd_blit(0,row*AM_STRIP,240,AM_STRIP,am_sent+at);
         ++sent;
@@ -812,25 +850,59 @@ void app_frame(void)
 
 void app_splash(void)
 {
-    /* Platform splash precedes app_init and the input/audio interrupts.
-       Paint the first frame once, continue motion only in the normal UI loop. */
+    /* Initial paint precedes the millisecond interrupt. TIMER4 is live. */
     startup_draw(am_frame,0);
     for (unsigned y=0;y<240;y+=AM_STRIP) {
         unsigned off=y*240;
         for (unsigned i=off;i<off+AM_STRIP*240;++i) {
-            uint16_t w=am_frame[i];
-            am_sent[i]=(uint16_t)((w>>8)|(w<<8));
+            am_sent[i]=am_wire(am_frame[i]);
         }
         lcd_blit(0,y,240,AM_STRIP,am_sent+off);
     }
     lcd_sync();
+    am_splash_at=plat_ticks24();
 }
+
+#if !defined(PLAT_HOST) || defined(AM_TEST_RINGS)
+/* Called on the main thread in the platform's existing 400 ms settling
+   interval, after the boot chords. Keep the deadline and interrupt work
+   independent of drawing. Do not consume any encoder or button actions. */
+static void am_boot_wait(uint32_t ms)
+{
+    uint32_t start=plat_ticks24(), age=(start-am_splash_at)/AM_BOOT_TICKS;
+    am_ui.started=plat_ms()-age;
+    /* An intervening calibration or crash screen invalidates the shadow. */
+    if (age>=STARTUP_MS) am_ui.boot_pending=false;
+    uint32_t dt;
+    while ((dt=plat_ticks24()-start)<ms*AM_BOOT_TICKS) {
+        if (!am_ui.boot_pending) continue;
+        uint32_t elapsed=age+dt/AM_BOOT_TICKS;
+        if (am_bus.keys || am_bus.gate || am_bus.buttons || elapsed>=STARTUP_MS) {
+            am_ui.boot_pending=false;
+            continue;
+        }
+        am_intro_frame(elapsed);
+    }
+    lcd_sync();
+}
+#endif
 
 void app_ui_init(void)
 {
-    am_ui.started=plat_ms();
     am_ui.intro=am_ui.boot_pending && !am_bus.gate && !am_bus.keys;
+#ifdef PLAT_HOST
+    /* plat_host clears the LCD after app_init and has no hardware wait. */
+    if (am_ui.intro && !am_ui.intro_frame) {
+        app_splash();
+        am_ui.started=plat_ms();
+    }
+#endif
+    if (!am_ui.intro) {
+        lcd_sync();
+        memset(am_sent,0,sizeof am_sent);
+    }
     am_ui.boot_pending=false;
+    am_ui.strips=0;
     am_ui.redraw=true;
     app_frame();
 }

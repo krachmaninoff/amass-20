@@ -172,6 +172,9 @@ def play(directory,smoke=False):
     knob=3
     dirty=True
     started=pg.time.get_ticks()
+    intro_ms=lib.intro_duration()
+    frame_ms=lib.intro_interval()
+    last_intro=-frame_ms
     intro=not smoke
     clock=pg.time.Clock()
     frames=0
@@ -318,12 +321,13 @@ def play(directory,smoke=False):
         if not muted and channel.get_queue() is None:
             channel.queue(pg.mixer.Sound(buffer=block()))
         elapsed=pg.time.get_ticks()-started
-        if intro and elapsed>=1120:
+        if intro and elapsed>=intro_ms:
             intro=False
             dirty=True
-        if dirty or ((intro or (filters and not lib.desk_mode())) and frames%8==0):
+        if dirty or (intro and elapsed-last_intro>=frame_ms) or (filters and not lib.desk_mode() and frames%8==0):
             if intro:
                 lib.intro(pixels,elapsed)
+                last_intro=elapsed
             else:
                 lib.screen(pixels)
             ct.memmove(surface._pixels_address,pixels,ct.sizeof(pixels))

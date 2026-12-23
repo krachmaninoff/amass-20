@@ -21,6 +21,9 @@ static int turns[NE],source,host,loss,depth,blits,usb_route,fail;
 static uint8_t flash[8192];
 static int32_t output[512],playback[512];
 static uint16_t displayed[240*240];
+static uint32_t clock_origin,clock_step,boot_bytes,boot_max,boot_frame,boot_frames;
+static bool window_busy;
+static uint16_t window_copy[240*AM_BOOT_ROWS];
 static bool alive=true,inject_edit,inject_save,inject_validation,inject_tick,read_error,stale;
 static void block(void);
 
@@ -33,8 +36,9 @@ static void queue(int port,uint32_t p,uint32_t dt) {
 uint32_t plat_lock(void) { return depth++; }
 void plat_unlock(uint32_t f) { assert(--depth==(int)f); }
 void plat_log(const char *text) { (void)text; }
-uint32_t plat_ms(void) { return ticks/24000; }
-uint32_t plat_ticks24(void) { return ticks; }
+/* The board accumulates tick differences: a TIMER4 wrap does not reset ms. */
+uint32_t plat_ms(void) { return (ticks-clock_origin)/AM_BOOT_TICKS; }
+uint32_t plat_ticks24(void) { ticks+=clock_step; return ticks; }
 uint32_t plat_keys(void) { return keys; }
 uint32_t plat_buttons(void) { return buttons; }
 int32_t plat_enc(int i) {
@@ -117,10 +121,29 @@ int plat_store_save(uint32_t obj,const void *src,uint32_t len) {
     }
     return st_save(obj,src,len);
 }
-static void lcd_sync(void) { assert(!depth); }
+static void lcd_sync(void) {
+    assert(!depth);
+    if (window_busy) assert(!memcmp(window_copy,am_window,sizeof window_copy));
+    window_busy=false;
+}
 static void lcd_blit(uint32_t x,uint32_t y,uint32_t w,uint32_t h,const uint16_t *data) {
-    assert(!depth && !x && w==240 && y+h<=240 && h==8);
-    for (unsigned i=0;i<w*h;++i) displayed[y*w+i]=(uint16_t)(data[i]<<8|data[i]>>8);
+    assert(!depth && !window_busy && w && x+w<=240 && y+h<=240);
+    if (data==am_window) {
+        assert(h==AM_BOOT_ROWS && !(x&1) && !(w&1));
+        memcpy(window_copy,data,sizeof window_copy);
+        window_busy=true;
+        if (boot_frame!=am_ui.intro_frame) {
+            boot_frame=am_ui.intro_frame;
+            ++boot_frames;
+            boot_bytes=0;
+        }
+        boot_bytes+=w*h*2+11; /* two address windows and RAMWR */
+        if (boot_bytes>boot_max) boot_max=boot_bytes;
+    } else assert(!x && w==240 && h==AM_STRIP);
+    for (unsigned j=0;j<h;++j) for (unsigned i=0;i<w;++i) {
+        uint16_t p=data[j*w+i];
+        displayed[(y+j)*240+x+i]=(uint16_t)(p<<8|p>>8);
+    }
     ++blits;
 }
 static void block(void) {
@@ -140,6 +163,50 @@ static void boot(void) {
     assert(!am_lib.index && !am_lib.open && !am_ui.octave && !am_held);
     for (int i=0;i<9;++i) app_frame();
     assert(blits && !memcmp(displayed,am_frame,sizeof displayed));
+}
+
+static void startup_motion(void)
+{
+    static uint16_t expected[240*240];
+    /* TIMER4 wraps during the pre-UI part. Advance it by 1 ms per clock read
+       only while exercising the real device settling loop. */
+    clock_origin=ticks=UINT32_MAX-200*AM_BOOT_TICKS;
+    app_splash(); app_init();
+    ticks+=31*AM_BOOT_TICKS; /* first advancing read lands at 32 ms */
+    clock_step=AM_BOOT_TICKS;
+    am_boot_wait(400);
+    clock_step=0;
+    assert(plat_ms()==432 && boot_frames==25 && !window_busy && am_ui.boot_pending);
+    assert(!memcmp(displayed,am_frame,sizeof displayed));
+    unsigned last=am_ui.intro_frame;
+    app_ui_init();
+    assert(am_ui.intro && am_ui.intro_frame>=last && am_ui.intro_frame<=last+1);
+    for (unsigned ms=448;ms<STARTUP_MS;ms+=STARTUP_FRAME_MS) {
+        ticks=clock_origin+(am_ui.started+ms)*AM_BOOT_TICKS;
+        app_frame();
+        startup_draw(expected,ms);
+        assert(am_ui.intro && !memcmp(displayed,expected,sizeof displayed));
+        int before=blits;
+        app_frame();
+        assert(blits==before);
+    }
+    assert(boot_max<12000); /* <8 ms of wire time at 12 MHz */
+    printf("Boot: %u moving frames, peak %u bytes/frame including window commands\n",boot_frames,boot_max);
+    ticks=clock_origin+(am_ui.started+STARTUP_MS)*AM_BOOT_TICKS;
+    for (int i=0;i<9;++i) app_frame();
+    assert(!am_ui.intro && !memcmp(displayed,am_frame,sizeof displayed));
+    assert(!am_lib.dirty && !writes && !tx_count);
+    for (int j=1;j<KEY_CV;++j) assert(!am_edit.cables.from[j]);
+    /* No replay on returning from platform menus. */
+    app_ui_init(); assert(!am_ui.intro);
+    /* A button during the device wait must cancel, not consume the action. */
+    app_splash(); app_init(); buttons=1u<<B_HOME; app_tick();
+    clock_step=AM_BOOT_TICKS; am_boot_wait(400); clock_step=0;
+    app_ui_init(); assert(!am_ui.intro && am_ui.page==AM_FILTER);
+    buttons=0;
+    boot(); rotate(EN_K1,1); assert(!am_ui.intro);
+    boot(); am_bus.gate=true; app_frame(); assert(!am_ui.intro);
+    clock_origin=ticks=0;
 }
 static void select_jack(int j) {
     for (int r=0;r<6;++r) {
@@ -336,7 +403,7 @@ int main(void)
 {
     (void)st_pooled; (void)st_load_head; (void)st_load_at; (void)st_load_prev;
     memset(flash,255,sizeof flash);
-    app_splash();
+    startup_motion();
     boot();
     assert(!am_ui.blocked && usb_route && am_ui.intro);
     keys=1; app_input_only(); block();
