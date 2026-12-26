@@ -74,7 +74,7 @@ text with the package, preserve applicable notices and prominently identify
 modified files. The repository license alone does not establish file-specific
 provenance or availability of source for these binaries. The SDK inputs are
 fetched separately. The same three components and their notices are used for
-v1.0 and v1.1.1.
+v1.0, v1.1.1 and v1.2.
 
 ## Source and notices
 

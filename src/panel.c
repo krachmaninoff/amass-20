@@ -451,7 +451,7 @@ void startup_draw(uint16_t *pixels,uint32_t elapsed)
     boot_lead(t,sockets[0],tip,sag,cords[0]);
     rect(t,16,224,208,1,STEEL);
     rect(t,84,217,72,15,COAL);
-    center(t,120,221,"FM-1  /  V1.1",1,BONE);
+    center(t,120,221,"FM-1  /  V1.2",1,BONE);
     for (int i=0;i<4;++i) {
         int x=(i&1)?225:14, y=i<2?14:225;
         disc(t,x,y,4,BLACK); disc(t,x,y-1,3,SILVER);
@@ -793,7 +793,6 @@ void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,boo
     rect(t,8,136,224,1,STEEL);
     label(t,10,147,"USB PATCH   EDIT SEND   SEL RECEIVE",1,SILVER);
     label(t,10,166,"SAVE SETTINGS WHEN QUIET",1,BONE);
-    label(t,10,185,"OLD FIRMWARE CANNOT READ NEW SAVES",1,HONEY);
     rect(t,0,208,240,32,BLACK);
     center(t,120,220,notice?notice:"HOME EXIT   PLAY PANIC",1,notice?HONEY:BONE);
 }

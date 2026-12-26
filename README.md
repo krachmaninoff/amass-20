@@ -25,7 +25,7 @@ For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 pyt
 
 ## Controls
 
-**Development build:** [Patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). The published v1.1.1 cheat sheet covers the previous firmware. Back up the device before enabling settings storage: earlier firmware cannot read the extended device bank.
+**New in v1.2:** [Patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Back up the device before saving preferences: earlier firmware cannot read the extended device bank.
 
 | FM-1 control | Action |
 | --- | --- |
@@ -51,7 +51,7 @@ All 15 patch inputs can be connected at once. One output can feed several inputs
 
 Download the `.fwsc`, notices archive and `SHA256SUMS` from [GitHub Releases](https://github.com/krachmaninoff/amass-20/releases). Read the testing notes for your version. The firmware retains the product identifier `FM-1_43000`.
 
-On Windows, run `Get-FileHash .\AMASS-20-v1.1.1.fwsc -Algorithm SHA256` with the filename you downloaded. Compare the entire digest with its entry in `SHA256SUMS`. The paths in automated checksums include the build directory.
+On Windows, run `Get-FileHash .\AMASS-20-v1.2.fwsc -Algorithm SHA256` with the filename you downloaded. Compare the entire digest with its entry in `SHA256SUMS`. The paths in automated checksums include the build directory.
 
 Switching firmware can erase projects. AMASS-20 does not import projects or sample banks from other firmware. Back up your own unit and verify a recovery path with [M-Flasher](https://github.com/jvitkauskas/m-flasher) before changing firmware. Keep backups private. Use the normal firmware update procedure with a verified release for your device. Never select **Flash Bootloader**. Stop on any model, flash or verification error. Returning to stock does not restore user data.
 
@@ -91,7 +91,7 @@ The [release workflow](.github/workflows/release.yml) uses [fm1-build v1](https:
 2. Push to `main`. **Signed firmware** builds twice, tests and attests a preview in Actions. Check that the preview matches the expected package before tagging.
 3. Push the matching version tag at the approved commit. The workflow uploads the firmware, notices and checksums to a draft, verifies the downloaded files and tag-specific provenance, then publishes a prerelease. A new tag must match the release plan. The Firmware Hub follows published releases automatically, including prereleases.
 
-Verify a download with `gh attestation verify AMASS-20-v1.1.1.fwsc --repo krachmaninoff/amass-20 --signer-workflow zvenson/fm1-build/.github/workflows/build.yml --source-ref refs/tags/v1.1.1`. An attestation establishes build provenance, not hardware compatibility.
+Verify a download with `gh attestation verify AMASS-20-v1.2.fwsc --repo krachmaninoff/amass-20 --signer-workflow zvenson/fm1-build/.github/workflows/build.yml --source-ref refs/tags/v1.2`. An attestation establishes build provenance, not hardware compatibility.
 
 ### Tests
 

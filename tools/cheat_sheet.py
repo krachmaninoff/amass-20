@@ -35,7 +35,7 @@ def build():
         for key, action in rows:
             text(x+5, y+9, key, 8.6, 'cobo', TEAL, x+69)
             text(x+70, y+9, action, end=x+265)
-            y += 10.8
+            y += 10.2
         return y+6
 
     bar(24, 19, 547, 43, INK)
@@ -69,6 +69,7 @@ def build():
         ('SELECT', 'Inspect a connected input.'),
         ('LFO', 'Isolate the selected route.'),
         ('SEL', 'Load at that input. Press again to discard edits.'),
+        ('ENV', 'Recipes: K1 browses, SEL loads and focuses.'),
         ('HOME', 'Back out one level.'),
     ])
     b = section(305, b, '04   Store a sound    ·    SAVE opens user slots', [
@@ -81,7 +82,7 @@ def build():
     ])
     y = max(a, b)+2
 
-    def table(columns, rows, height=13):
+    def table(columns, rows, height=11.6):
         nonlocal y
         for i, row in enumerate(rows):
             if not i:
@@ -112,18 +113,20 @@ def build():
         ('SELECT', 'Turn left or right to choose a column.'),
         ('K1', 'Turn to move up or down a row.'),
         ('K2', 'Jump to the next connected input.'),
+        ('K3', 'Cycle Patch, Probe and Routes.'),
         ('K4', 'Set the manual wheel position.'),
         ('SEL', 'Press at each jack to connect the two ends.'),
         ('LFO', 'Isolate the selected route.'),
         ('EDIT', 'Pull the cable from the selected input.'),
-        ('FX', 'Undo the last wiring change.'),
+        ('FX', 'Undo wiring. In Routes, redo (12 steps).'),
         ('SEQ', 'Request clear-all. Confirm with SEL.'),
         ('HOME', 'Cancel the pending operation.'),
     ])
     a = section(24, a, '07   I/O setup    ·    GLO opens setup', [
         ('SEL', 'Switch USB role. Use external power for host.'),
         ('EDIT', 'Feed USB audio to ESP in device mode.'),
-        ('TRS', 'MIDI input only.'),
+        ('LFO', 'ESP: K1 gain, K2 low, K3 high, K4 threshold.'),
+        ('SELECT', 'In ESP: left fast, right smooth tracking.'),
     ])
     a = section(24, a, '08   Analog response    ·    FX from setup', [
         ('SEL', 'Toggle analog response.'),
@@ -159,7 +162,10 @@ def build():
         ('CC 0 = 0', 'PC 0-47: factory. PC 48-63: user.'),
         ('CC 0 = 1', 'PC 0-15: user slots only.'),
     ])
-    y = max(a, b)+2
+    y = max(a, b)
+    text(28, y+7, 'GLO then ENV: K1 priority, K2 sustain, K3 clock loss, K4 boot sound. FX toggles USB CC feedback.', 8.5, 'hebo', TEAL)
+    text(28, y+17, 'EDIT sends a USB patch. SEL arms receive. SAVE twice when quiet to store preferences. Back up first.', 8.5, 'hebo', TEAL)
+    y += 22
     table((29, 157, 356, 573), [
         ('12   Patch jacks', 'Inputs   ·   One source per jack', 'Outputs   ·   Feed multiple inputs'),
         ('Pitch and keyboard', 'VCO12, VCO2, FREQ', 'KEY, GATE'),
@@ -170,11 +176,11 @@ def build():
         ('Sample and hold', 'SAMP, CLOCK', 'HOLD'),
         ('Modulation VCA', 'SIG, CTRL', 'VCA'),
         ('External signal processor', 'INPUT', 'AMP, BAND, CV, ENV, TRIG (detector)'),
-    ], 12)
+    ], 10.7)
     if y > 804:
         raise ValueError(f'Controls overflow the page: {y:.1f}')
     page.draw_line((24, 808), (571, 808), color=TEAL, width=.6)
-    text(24, 822, 'AMASS-20   /   v1.1.1', 9, 'cobo', TEAL)
+    text(24, 822, 'AMASS-20   /   v1.2', 9, 'cobo', TEAL)
     text(375, 822, 'github.com/krachmaninoff/amass-20', 9, 'hebo', TEAL)
     page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(371,810,571,828),
                       'uri':'https://github.com/krachmaninoff/amass-20'})
