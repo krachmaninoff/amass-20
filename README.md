@@ -1,6 +1,6 @@
 # <img src="docs/boot-logo.png" alt="AMASS-20" width="368"> for M-VAVE FM-1
 
-**[Printable cheat sheet](docs/AMASS-20-cheat-sheet.pdf) · [Play on a computer](#play-on-a-computer) · [Controls](#controls) · [Installation](#installation) · [Build from source](#build-from-source)**
+**[Play in your browser](https://krachmaninoff.github.io/amass-20/) · [Printable cheat sheet](docs/AMASS-20-cheat-sheet.pdf) · [Play offline](#play-on-a-computer) · [Controls](#controls) · [Installation](#installation) · [Build from source](#build-from-source)**
 
 AMASS-20 is an independent digital replica of the Korg MS-20 for the M-VAVE FM-1. Mix two oscillators, push a resonant high-pass filter into a low-pass filter, and change the signal path with virtual patch cables.
 
