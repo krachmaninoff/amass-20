@@ -77,9 +77,38 @@ static void verify_edits(PanelView v)
     }
 }
 
+static void check_cable_layers(void)
+{
+    Patch p={0};
+    Cursor c={.focus=TOTAL};
+    /* AMP -> TOTAL crosses the centre of the SIG jack at (139,160). */
+    assert(bay_hit(139,160)==MOD_IN);
+    assert(bay_draw(screen,0,0,N,N,&c,&p,false));
+    assert(patch_set(&p,TOTAL,AMP,false));
+    assert(bay_draw(changed,0,0,N,N,&c,&p,false));
+    assert(screen[160*N+139]!=changed[160*N+139]);
+    /* Stress all label backings with a full patch and a pending lead.
+       Pick a focus whose source highlight doesn't depend on the patch. */
+    c=(Cursor){.focus=FREQ,.start=DETECT};
+    Patch empty={0};
+    assert(bay_draw(screen,0,0,N,N,&c,&empty,false));
+    for (int i=1;i<KEY_CV;++i) assert(patch_set(&p,i,i%2?DETECT:KEY_CV,true));
+    assert(bay_draw(changed,0,0,N,N,&c,&p,false));
+    for (int y=36;y<=191;y+=31) for (int x=22;x<=217;x+=39) {
+        int id=bay_hit(x,y);
+        int label_y=y-(id?18:10);
+        int half=id?(int)(6*strlen(jack[id].tag)-1)/2+2:10;
+        for (int row=label_y;row<label_y+9;++row) {
+            int offset=row*N+x-half;
+            assert(!memcmp(screen+offset,changed+offset,(2*half+1)*sizeof *screen));
+        }
+    }
+}
+
 int main(int argc, char **argv)
 {
     controls();
+    check_cable_layers();
     const PanelFilter cases[]={base, {15000,1,15000,1,PANEL_BUFFERED,4},
         {50,0,50,0,PANEL_LOADED,0}, {9876,.92f,105,.8f,PANEL_BUFFERED,1},
         {50,0,15000,0,PANEL_LOADED,2}};

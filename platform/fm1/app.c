@@ -785,7 +785,9 @@ static uint16_t am_wire(uint16_t word)
    far apart vertically; never stream the static faceplate between them. */
 static void am_intro_frame(uint32_t elapsed)
 {
-    unsigned frame=elapsed/STARTUP_FRAME_MS;
+    /* Draw the settled frame once, then hold it without further LCD work. */
+    unsigned frame=elapsed>=STARTUP_MS ? (STARTUP_MS+STARTUP_FRAME_MS-1)/STARTUP_FRAME_MS
+                                      : elapsed/STARTUP_FRAME_MS;
     if (frame==am_ui.intro_frame) return;
     am_ui.intro_frame=frame;
     startup_draw(am_frame,elapsed);
@@ -819,7 +821,7 @@ void app_frame(void)
     app_input_only();
     if (am_ui.intro) {
         uint32_t elapsed=plat_ms()-am_ui.started;
-        if (am_bus.gate || elapsed>=STARTUP_MS) am_skip_intro();
+        if (am_bus.gate || elapsed>=STARTUP_TOTAL_MS) am_skip_intro();
         else { am_intro_frame(elapsed); return; }
     }
     if (!am_ui.strips && (am_ui.redraw || am_bus.gate!=am_ui.trace_gate ||

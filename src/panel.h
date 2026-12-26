@@ -6,7 +6,8 @@
 #include "patch.h"
 
 enum { PANEL_SIZE = 240 };
-enum { STARTUP_SEAT_MS=640, STARTUP_MS=920, STARTUP_FRAME_MS=16 };
+enum { STARTUP_SEAT_MS=640, STARTUP_MS=920, STARTUP_FRAME_MS=16,
+       STARTUP_TOTAL_MS=STARTUP_MS+1000 };
 void startup_draw(uint16_t *pixels,uint32_t elapsed);
 typedef enum { PANEL_BENCH, PANEL_VERNIER, PANEL_LOCUS } PanelView;
 typedef enum { PANEL_LOADED, PANEL_BUFFERED } PanelModel;

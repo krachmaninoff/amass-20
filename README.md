@@ -2,9 +2,9 @@
 
 <img align="right" src="docs/card.png" width="240" alt="Glass Dice on the FM-1 simulator: the sample-and-hold output feeds both pitch and low-pass cutoff">
 
-**[Play on a computer](#play-on-a-computer) · [Controls](#controls) · [Installation](#installation) · [Build from source](#build-from-source)**
+**[Printable cheat sheet](docs/AMASS-20-cheat-sheet.pdf) · [Play on a computer](#play-on-a-computer) · [Controls](#controls) · [Installation](#installation) · [Build from source](#build-from-source)**
 
-AMASS-20 is a semi-modular monophonic synthesizer inspired by the Korg MS-20. Mix two oscillators, push a resonant high-pass filter into a low-pass filter, and change the signal path with virtual patch cables.
+AMASS-20 is an independent digital replica of the Korg MS-20 for the M-VAVE FM-1. Mix two oscillators, push a resonant high-pass filter into a low-pass filter, and change the signal path with virtual patch cables.
 
 Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noise into sample-and-hold. Each new value changes both pitch and brightness. Remove the cable from **FREQ** and the pitch settles while the filter keeps stepping. Undo to bring the melody back.
 

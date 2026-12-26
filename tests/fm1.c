@@ -193,6 +193,14 @@ static void startup_motion(void)
     assert(boot_max<12000); /* <8 ms of wire time at 12 MHz */
     printf("Boot: %u moving frames, peak %u bytes/frame including window commands\n",boot_frames,boot_max);
     ticks=clock_origin+(am_ui.started+STARTUP_MS)*AM_BOOT_TICKS;
+    app_frame();
+    startup_draw(expected,STARTUP_MS);
+    assert(am_ui.intro && !memcmp(displayed,expected,sizeof displayed));
+    int held_blits=blits;
+    ticks+=999*AM_BOOT_TICKS;
+    app_frame();
+    assert(am_ui.intro && blits==held_blits);
+    ticks+=AM_BOOT_TICKS;
     for (int i=0;i<9;++i) app_frame();
     assert(!am_ui.intro && !memcmp(displayed,am_frame,sizeof displayed));
     assert(!am_lib.dirty && !writes && !tx_count);

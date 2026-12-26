@@ -12,7 +12,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 CARD = ROOT / 'docs/card.png'
 # Decoded RGB, top to bottom. Review the actual simulator shot before changing.
-GLASS = '3060215a247f4cd435c098418de1d75cac58669b60624d0197b75eac2ac53810'
+GLASS = '8ad1d9288a0d4045b2589a1c4a933e6c355435c3116fd6900b85204a9ec12442'
+CHEAT = 'docs/AMASS-20-cheat-sheet.pdf'
 REVIEW = {'.wav', '.aif', '.aiff', '.flac', '.mp3', '.ogg', '.syx', '.sf2', '.sfz',
           '.pcm', '.rom', '.bank', '.am20', '.am20bank', '.bin', '.fwsc'}
 
@@ -44,6 +45,7 @@ def metadata():
             raise ValueError('invalid Hub verification code')
     if data != {'author': 'krachmaninoff', 'kinds': ['synth'], 'devices': ['m-vave-fm-1'],
                 'image': 'docs/card.png', 'color': '#FFB64A',
+                'cheat': 'https://raw.githubusercontent.com/krachmaninoff/amass-20/main/'+CHEAT,
                 'sounds': 'own: 48 original AMASS-20 synthesizer presets'}:
         raise ValueError('unexpected card fields; review fmhub.json')
     if not (isinstance(what, str) and 20 <= len(what) <= 300 and
@@ -87,6 +89,10 @@ def main():
     if len(png) > 300_000:
         raise ValueError('card exceeds 300 KB')
     pixels(png)
+    if not args.source:
+        pdf = (ROOT / CHEAT).read_bytes()
+        if not pdf.startswith(b'%PDF-') or not pdf.rstrip().endswith(b'%%EOF'):
+            raise ValueError('invalid cheat sheet PDF')
     if args.source:
         CARD.write_bytes(png)
     print(f'Development card: {length} characters, 240x240 PNG, {len(png)} bytes, '

@@ -497,7 +497,9 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
         x>240-w || y>240-h) return false;
     Tile t={pixels,x,y,w,h};
     Point pos[JACK_COUNT]={{0}};
-    int plugged[JACK_COUNT]={0};
+    bool plugged[JACK_COUNT]={false};
+    int focus=c->focus;
+    int source=!c->start && inlet(focus)?p->from[focus]:0;
     rect(t,0,0,240,240,COAL);
     rect(t,0,0,240,16,BLACK);
     label(t,6,5,"AMASS-20",1,BONE); label(t,68,5,c->trace?"CABLE TRACE":"PATCH FIELD",1,HONEY);
@@ -511,7 +513,6 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
             int j=field[r][k];
             Point q=socket_at(r,k);
             if (!j) {
-                center(t,q.x,sy-9,r==1?"VCF":"MG",1,SILVER);
                 if (r==1) slope(t,q.x-8,sy+1,true,BONE);
                 else for (int i=0;i<25;++i) dot(t,q.x-12+i,sy+5-(i<=12?i:24-i),BONE);
                 continue;
@@ -522,26 +523,35 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
                 rect(t,q.x-20,sy-18,1,30,SILVER);
             if (inlet(j) && !p->from[j])
                 for (int a=-17;a<=17;a+=4) rect(t,q.x+a,sy,2,1,SILVER);
+            bool target=c->start && inlet(j)!=inlet(c->start);
+            socket_draw(t,q,focus==j,target,j==c->start || j==source);
         }
     }
-    int focus=c->focus;
+    /* Each lead and its plugs sit above the hardware. Draw the focused
+       route last so it also passes over unrelated plug caps. */
     for (int layer=0;layer<2;++layer) for (int i=1;i<KEY_CV;++i) {
         int j=p->from[i];
         if (!j || (focus==i || focus==j)!=layer || (c->trace && !layer)) continue;
-        cord(t,pos[j],pos[i],rubber(j),false);
-        plugged[i]=plugged[j]=j;
+        Cord color=rubber(j);
+        cord(t,pos[j],pos[i],color,false);
+        plug(t,pos[j],color);
+        plug(t,pos[i],color);
+        plugged[i]=plugged[j]=true;
     }
     bool pending=c->start && inlet(focus)!=inlet(c->start);
     if (pending) cord(t,pos[c->start],pos[focus],cords[3],true);
+    if (c->start) plug(t,pos[c->start],cords[3]);
+    /* Keep an opaque backing under every legend, including the two
+       diagram cells crossed by long cables and dashed previews. */
+    for (int r=1;r<=3;r+=2) {
+        Point q=socket_at(r,5);
+        rect(t,q.x-10,q.y-10,21,9,COAL);
+        center(t,q.x,q.y-9,r==1?"VCF":"MG",1,SILVER);
+    }
     for (int i=1;i<JACK_COUNT;++i) {
         Point q=pos[i];
         bool target=c->start && inlet(i)!=inlet(c->start);
-        /* Identify both ends of a cable even when a fan-out crosses other jacks. */
-        bool source=!c->start && inlet(focus) && p->from[focus]==i;
-        socket_draw(t,q,focus==i,target,i==c->start || source);
-        if (plugged[i]) plug(t,q,rubber(plugged[i]));
-        if (i==c->start) plug(t,q,cords[3]);
-        Ink accent=focus==i?HONEY:source || target || (c->trace && plugged[i])?MINT:BONE;
+        Ink accent=focus==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:BONE;
         int half=width(jack[i].tag,1)/2+2;
         rect(t,q.x-half,q.y-18,2*half+1,9,inlet(i)?COAL:accent);
         center(t,q.x,q.y-17,jack[i].tag,1,inlet(i)?accent:BLACK);

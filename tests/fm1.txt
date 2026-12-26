@@ -11,6 +11,8 @@ shot boot-insert.png
 wait 224
 expect intro 1
 shot boot-end.png
+wait 1000
+expect intro 1
 wait 350
 expect intro 0
 shot field.png

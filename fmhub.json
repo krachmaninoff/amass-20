@@ -1,10 +1,11 @@
 {
-  "what": "AMASS-20 turns the FM-1 into a semi-modular mono synth. Mix two oscillators, sweep two resonant filters and trace the cables in 48 patches. Hold a note on Glass Dice and pull the FREQ cable to steady the pitch while the filter keeps stepping.",
+  "what": "AMASS-20 is an independent digital replica of the Korg MS-20 for the FM-1. Mix two oscillators, sweep resonant high-pass and low-pass filters and rewire 48 patches. Try Glass Dice and pull the FREQ cable to steady the pitch while the filter keeps stepping.",
   "author": "krachmaninoff",
   "verify": "hub-64db1180",
   "kinds": ["synth"],
   "devices": ["m-vave-fm-1"],
   "image": "docs/card.png",
+  "cheat": "https://raw.githubusercontent.com/krachmaninoff/amass-20/main/docs/AMASS-20-cheat-sheet.pdf",
   "sounds": "own: 48 original AMASS-20 synthesizer presets",
   "color": "#FFB64A"
 }
