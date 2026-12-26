@@ -36,7 +36,19 @@ typedef struct {
     float glide_carry;
     Analog analog;
     AnalogState color;
+    bool stable_pitch;
+    float tracked_hz;
 } Voice;
+static inline void voice_signals(const Voice *v,PanelSignals *s)
+{
+    for (int j=1;j<JACK_COUNT;++j) s->volts[j]=inlet(j)?v->input[j]:v->volts[j];
+    s->hz=v->tracked_hz;
+    s->confidence=v->esp.confidence;
+    s->threshold=v->sound.threshold<.001f?.001f:v->sound.threshold;
+    s->peak=v->esp.peak;
+    s->gate=v->esp.gate;
+    s->stable=v->stable_pitch;
+}
 Sound initial_sound(void);
 void voice_init(Voice *v, float rate, uint32_t seed);
 /* Single owner: call between render blocks with UI-validated parameter ranges. */

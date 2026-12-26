@@ -6,6 +6,8 @@
 void app_splash(void);
 #define APP_BLOCK 256u
 #define APP_USB_ROUTE
+#define APP_SYSEX
+int app_sysex(const uint8_t *p,uint32_t n);
 #define APP_TICK
 #ifdef PLAT_HOST
 #define APP_HOST_EXPECT

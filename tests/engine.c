@@ -238,6 +238,17 @@ static void clocks(void)
     assert(e.midi.clock.period_t24 == 500000 && e.master_ticks == 28);
     for (int i = 0; i < 48; ++i) render(256);
     assert(e.midi.clock.lost && !e.midi.clock.running);
+    reset();
+    engine_routing(&e,0,MIDI_TRS,120,24);
+    engine_options(&e,false,false,true);
+    send(MIDI_TRS,0xfa,0,0);
+    for (unsigned i=0;i<14;++i) engine_packet(&e,MIDI_TRS,packet(0xf8,0,0),now+i*500000);
+    for (int i=0;i<100;++i) render(256);
+    assert(e.recovering && e.midi.clock.lost && !e.midi.clock.running);
+    uint32_t phase=e.voice.mg;
+    render(256); assert(e.voice.mg!=phase);
+    send(MIDI_TRS,0xfc,0,0); render(256);
+    phase=e.voice.mg; render(256); assert(e.voice.mg==phase && !e.recovering);
 }
 
 static void levels(void)

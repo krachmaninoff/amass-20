@@ -30,7 +30,7 @@ p,summary,#message {font-size:13px;color:#b8c5c6;margin:9px 0}
 </style>
 <body>
 <header><h1 class="identity" aria-label="AMASS-20">AMASS-20</h1><select id="preset" aria-label="Sound"></select><button id="load">Load</button>
-<button id="zoom">Display</button><button id="editor">Editor</button></header>
+<button id="zoom">Display</button><button id="settings">Settings</button></header>
 <main><section class="stage">
 <div class="instrument" id="instrument" aria-label="FM-1 instrument panel">
 <svg class="case" viewBox="0 0 1060 640" aria-hidden="true">
@@ -49,7 +49,7 @@ p,summary,#message {font-size:13px;color:#b8c5c6;margin:9px 0}
 </div>
 <div class="under-panel"><div role="status" id="message">Open build/AMASS-20.html in a browser with JavaScript and WebAssembly enabled.</div><b id="oct"></b></div>
 <p>Play the letter keys shown above. Drag a knob, scroll or use the arrow keys. Display enlarges the live screen.</p>
-</section><details id="desk"><summary>Editor · Sound, bank & MIDI</summary><section>
+</section><details id="desk"><summary>Settings · Sound, bank & MIDI</summary><section>
 <article><label>Master volume<input type="range" id="volume" min="0" max="100" value="18"></label>
 <div class="row"><label for="wheel">Patch wheel</label><input id="wheel" type="range" min="-100" max="100" value="0"><button id="solo">Isolate route</button></div>
 <div id="routes" aria-label="Connected cables"></div>
@@ -214,7 +214,7 @@ function connect(){
     };
   };
   face.oncontextmenu=e=>e.preventDefault();
-  face.onpointerdown=e=>{if(!e.isPrimary)return;drag=hit(e);if(!drag)return;
+  face.onpointerdown=e=>{if(!e.isPrimary||w.web_mode(0))return;drag=hit(e);if(!drag)return;
     if(e.button===2){w.action(1);drag=0;refresh();return}face.setPointerCapture(e.pointerId);screen()};
   face.onpointercancel=()=>{drag=0;w.action(2);screen()};
   face.onpointerup=e=>{if(!drag||!e.isPrimary)return;const end=hit(e);
@@ -300,7 +300,7 @@ async function init(){
   w.web_load(7);current=7;programs(current);$('name').value=text(w.web_name(current));
   msg('Glass Dice ready. Hold A or play a key.');connect();refresh();
   pagePreviews();boot();
-  setInterval(()=>{if(audible&&+$('page').value>=2)screen()},50);
+  setInterval(()=>{if(audible&&(+$('page').value>=2||w.web_mode(0)===1))screen()},50);
 }
 function boot(){
   let frame;

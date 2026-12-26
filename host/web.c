@@ -8,14 +8,40 @@ static char title[BANK_NAME_MAX+1];
 static PanelKnob readout;
 static Bank transfer;
 static uint8_t mapping[PARAMS];
+static int lesson=-1;
 
 void web_init(int hz)
 {
     reset();
+    lesson=-1;
     for (int i=0;i<PARAMS;++i) mapping[i]=0;
     if (hz>=16000 && hz<=96000) voice_init(&voice,hz,1978);
 }
-const uint16_t *web_view(void) { screen(frame); return frame; }
+const uint16_t *web_view(void)
+{
+    if (lesson>=0 && programs.open) recipe_draw(frame,lesson,programs.status==LIB_DISCARD);
+    else if (!programs.open && !page && cursor.view) {
+        PanelSignals signals={0};
+        voice_signals(&voice,&signals);
+        inspect_draw(frame,&cursor,&voice.sound.cables,&signals);
+    } else screen(frame);
+    return frame;
+}
+int web_mode(int delta)
+{
+    if (!programs.open && !page) cursor.view=(cursor.view+PATCH_VIEWS+delta%PATCH_VIEWS)%PATCH_VIEWS;
+    return cursor.view;
+}
+int web_recipe(int delta)
+{
+    if (desk_mode()!=1 || delta==-100) lesson=-1;
+    else if (delta) {
+        if (lesson<0) lesson=0;
+        lesson=(lesson+RECIPE_COUNT+delta%RECIPE_COUNT)%RECIPE_COUNT;
+        desk_disarm();
+    }
+    return lesson;
+}
 const uint16_t *web_intro(unsigned ms) { intro(frame,ms); return frame; }
 int web_model(void) { return target.model; }
 const int16_t *web_audio(unsigned n)
@@ -79,6 +105,7 @@ void web_page(unsigned view)
 {
     if (view>=PAGES+2) return;
     operate(&cursor,&voice.sound.cables,CANCEL);
+    cursor.view=PATCH_GRID;
     page=(int)view;
 }
 const char *web_page_name(unsigned view)
@@ -133,20 +160,21 @@ int web_focus(void) { return cursor.focus; }
 void web_step(int delta)
 {
     if (cursor.start || page || programs.open || !delta) return;
-    int connected[KEY_CV], count=0, at=-1;
-    for (int j=1;j<KEY_CV;j++) if (web_from(j)) {
-        if (j==cursor.focus) at=count;
-        connected[count++]=j;
-    }
-    if (!count) return;
-    if (at<0 && delta<0) at=0;
-    focus_jack(&cursor,connected[(at+count+delta%count)%count]);
+    patch_step(&cursor,&voice.sound.cables,delta);
 }
 static bool memory_save(const uint8_t *data)
 {
     return bank_decode(&transfer,data,BANK_BYTES);
 }
-int web_accept(void) { return desk_confirm(memory_save); }
+int web_accept(void)
+{
+    if (lesson<0 || desk_mode()!=1) return desk_confirm(memory_save);
+    const Recipe *r=&recipes[lesson];
+    desk_browse(r->program-(int)programs.index);
+    int result=desk_confirm(memory_save);
+    if (result==1) { focus_jack(&cursor,r->focus); lesson=-1; }
+    return result;
+}
 void web_pull(int id)
 {
     if (!inlet(id)) return;

@@ -7,17 +7,19 @@ function place(b,x,y,width,height){
 function updateMap(){
   const mode=w.desk_mode(), saving=mode===2, page=+$('page').value, patch=!mode&&!page;
   const view=saving?'Save':mode?(w.web_wiring()?'Wiring preview':'Preset browser'):text(w.web_page_name(page));
-  $('mode').textContent=view;
+  const lesson=w.web_recipe(0)>=0;
+  $('mode').textContent=lesson?'Patch recipes':patch?['Patch field','Probe','Routes'][w.web_mode(0)]:view;
   const knobs={master:'Output volume',select:saving?null:mode?'Inspect a route':patch?'Move across columns':null,
     presets:saving?'Choose a user slot':'Browse sounds',algorithm:saving?null:mode?'Jump sound groups':'Cycle sound pages'};
-  const assignments=saving?['Move name cursor','Change character']:mode?[]:patch?['Move across rows','Next connected input',null,'Manual wheel']:
+  const assignments=lesson?['Browse recipes']:saving?['Move name cursor','Change character']:mode?[]:patch?['Move across rows','Next connected input','Patch · Probe · Routes','Manual wheel']:
     Array.from({length:4},(_,i)=>text(w.web_knob(i,0))+' · '+text(w.web_knob(i,1)));
   for(let k=0;k<4;k++)knobs['k'+k]=assignments[k];
   const buttons={home:mode?(w.web_wiring()?'Back to list':'Cancel'):(w.web_pending()?'Cancel wiring':'Return to filters'),
     sel:saving?'Confirm save':mode?'Load selected sound':patch?(w.web_confirm()?'Confirm change':'Choose cable end'):'Open patch field',
     patch:saving?null:mode?(w.web_wiring()?'Show list':'Preview wiring'):patch?'Request clear all':'Open patch field',
-    undo:mode?null:patch?'Undo wiring':'Hold for fine steps',osc:mode?null:patch?'Pull selected cable':'Oscillator pages',
-    env:mode?null:'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
+    undo:mode?null:patch?(w.web_mode(0)===2?'Redo wiring':'Undo wiring'):'Hold for fine steps',osc:mode?null:patch?'Pull selected cable':'Oscillator pages',
+    env:saving?null:mode?'Patch recipes':'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
+  if(lesson){knobs.select=knobs.algorithm=buttons.patch=buttons.mg=null;knobs.presets='Browse recipes';buttons.env=buttons.home='Back to library'}
   const play={arp:'Open preset browser',store:'Save in this tab',glo:'Open browser settings',panic:'Panic · silence',sw:'Hold switch · Space',lower:'Octave down',higher:'Octave up'};
   for(const [list,entries] of [['dial-map',knobs],['button-map',buttons],['play-map',play]]){
     const dl=$(list);dl.replaceChildren();
@@ -67,11 +69,11 @@ function updateDial(k,name,value){
   }
   b.setAttribute('aria-label',`K${k+1}: ${b.title}`);
 }
-function closeLibrary(){if(w.desk_mode())w.desk_cancel()}
+function closeLibrary(){w.web_recipe(-100);if(w.desk_mode())w.desk_cancel()}
 function panel(){
   document.querySelector('h1').innerHTML=logo();
   $('zoom').onclick=()=>{$('zoom').textContent=$('instrument').classList.toggle('zoom')?'Stage':'Display'};
-  $('editor').onclick=()=>{$('desk').open=true;$('desk').scrollIntoView()};
+  $('settings').onclick=()=>{$('desk').open=true;$('desk').scrollIntoView()};
   for(const [i,b] of [...document.querySelectorAll('.softkeys button,.octaves button')].entries()){
     const oct=i>=12,width=oct?79:51,height=oct?31:43;
     place(b,oct?73+(i-12)*105:608+i%6*64,oct?285:181+68*Math.floor(i/6),width,height);
@@ -79,7 +81,7 @@ function panel(){
     b.innerHTML=svg(width,height,`<rect x="1" y="1" width="${width-2}" height="${height-2}" rx="7"/><circle class="led" cx="${width-8}" cy="8" r="1.9"/><text x="${width/2}" y="${height/2+5}">${b.dataset.label}</text>`);
   }
   const page=()=>+$('page').value;
-  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESETS: slot · K1/K2: name · SELECT: store in tab':'PRESETS: browse · SELECT: load · HOME: cancel')}
+  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESET: slot · K1/K2: name · SEL: store in tab':'PRESET: browse · ENV: recipes · SEL: load · HOME: cancel')}
   function select(){
     if(w.desk_mode()){
       const result=w.web_accept();
@@ -88,38 +90,43 @@ function panel(){
         if(result===1){show(0);msg('Loaded '+$('name').value)}
         else{dirtyBank=true;msg('Stored in this tab. Export the bank to keep it.')}
       }
-    }else if(page())show(0);else w.action(0);
+    }else if(page())show(0);else {w.action(0);if(w.web_pending())w.web_mode(-w.web_mode(0))}
     refresh();
   }
   dial('navigation','master','MASTER',d=>{$('volume').value=+$('volume').value+d;$('volume').oninput()});master();
   $('sel').onclick=select;
-  dial('navigation','select','SELECT',d=>{if(w.desk_mode())w.desk_trace(d);else if(!page())w.move_focus(d,0)});
-  dial('navigation','presets','PRESET',d=>{if(!w.desk_mode())library(false);w.desk_browse(d)});
+  dial('navigation','select','SELECT',d=>{if(w.web_recipe(0)>=0)return;if(w.desk_mode())w.desk_trace(d);else if(!page())w.move_focus(d,0)});
+  dial('navigation','presets','PRESET',d=>{if(w.web_recipe(0)>=0)return w.web_recipe(d);if(!w.desk_mode())library(false);w.desk_browse(d)});
   dial('navigation','algorithm','ALGO',d=>{
+    if(w.web_recipe(0)>=0)return;
     if(w.desk_mode())w.desk_group(d);else show(2+((page()<2?(d>0?-1:0):page()-2)+d%8+8)%8);
   });
   let fine=false;
   for(let k=0;k<4;k++)dial('physical-knobs','k'+k,'K'+(k+1),(d,e)=>{
-    if(w.desk_mode()){if(k<2)w.desk_edit(k?0:d,k?d:0)}
+    if(w.web_recipe(0)>=0){if(!k)w.web_recipe(d)}
+    else if(w.desk_mode()){if(k<2)w.desk_edit(k?0:d,k?d:0)}
     else if(page())w.turn(k+1,d,+(fine||e.shiftKey));
     else if(k===0)w.move_focus(0,d);
     else if(k===1)w.web_step(d);
+    else if(k===2)w.web_mode(d);
     else if(k===3){$('wheel').value=+$('wheel').value+d*5;manual(heldSwitch)}
   });
   $('home').onclick=()=>{
-    if(w.desk_mode()&&w.web_wiring())w.desk_trace(0);
+    if(w.web_recipe(0)>=0)w.web_recipe(-100);
+    else if(w.desk_mode()&&w.web_wiring())w.desk_trace(0);
     else if(w.desk_mode()){w.desk_cancel();msg('Library closed.')}
     else if(w.web_pending())w.action(2);else show(1);refresh();
   };
   $('store').onclick=()=>library(true);$('arp').onclick=()=>library(false);
   $('patch').onclick=()=>{
+    if(w.web_recipe(0)>=0)return;
     if(w.desk_mode())w.desk_trace(0);else if(page())show(0);else if(!w.web_confirm())w.action(4);refresh();
   };
   $('glo').onclick=()=>{$('desk').open=true;$('analog').scrollIntoView({block:'center'});msg('Browser settings · USB roles and clock require hardware.')};
   button($('undo'),held=>{fine=held});
-  $('undo').onclick=()=>{if(!page())w.action(3);refresh()};
+  $('undo').onclick=()=>{if(!page())w.action(w.web_mode(0)===2?12:3);refresh()};
   for(const [id,base] of [['osc',2],['env',6],['mg',8]])$(id).onclick=()=>{
-    if(w.desk_mode()){if(id==='mg')w.desk_isolate()}
+    if(w.desk_mode()){if(id==='env')w.web_recipe(w.web_recipe(0)>=0?-100:10);else if(id==='mg'&&w.web_recipe(0)<0)w.desk_isolate()}
     else if(!page()&&id!=='env')w.action(id==='mg'?6:1);
     else show(page()===base?base+1:base);refresh();
   };

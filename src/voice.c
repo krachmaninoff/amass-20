@@ -283,7 +283,11 @@ float voice_sample(Voice *v,float wheel,bool pressed,float external)
     o[PINK]=limit((v->pink_sum*0x1p-23f+random_bipolar(v))*.38f,-2.5f,2.5f);
     am_esp(&v->esp,esp,r,s->gain,s->low_cut,s->high_cut,s->threshold);
     o[AMP]=v->esp.amp; o[BAND]=v->esp.band;
-    o[PITCH]=limit(v->esp.pitch_hz*s->cv_adjust/hz_per_volt,0,8.4f);
+    float pitch=v->esp.pitch_hz;
+    if (v->stable_pitch && pitch>0 && v->tracked_hz>0)
+        pitch=v->tracked_hz+(pitch-v->tracked_hz)*(32.f/r);
+    v->tracked_hz=pitch;
+    o[PITCH]=limit(pitch*s->cv_adjust/hz_per_volt,0,8.4f);
     o[FOLLOW]=v->esp.env; o[DETECT]=v->esp.gate?0:5;
 
     float tune=s->cents/1200+s->pitch_mg*total+s->pitch_eg*local;

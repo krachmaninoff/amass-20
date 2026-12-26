@@ -23,12 +23,16 @@ static inline bool outlet(int j) { return j >= KEY_CV && j < JACK_COUNT; }
 bool patch_valid(const Patch *p);
 bool patch_set(Patch *p, int input, int output, bool replace);
 
+enum { PATCH_DEPTH=12, PATCH_GRID=0, PATCH_PROBE, PATCH_ROUTES, PATCH_VIEWS };
 typedef struct {
     int focus, start, confirm;
-    Patch previous;
-    bool undo, trace;
+    Patch history[PATCH_DEPTH];
+    unsigned past, future;
+    int view;
+    bool trace;
 } Cursor;
-enum Action { SELECT_JACK, PULL, CANCEL, UNDO, CLEAR };
+enum Action { SELECT_JACK, PULL, CANCEL, UNDO, CLEAR, REDO=12 };
+void patch_step(Cursor *c,const Patch *p,int delta);
 void focus_jack(Cursor *c, int j);
 bool operate(Cursor *c, Patch *p, enum Action action);
 #endif

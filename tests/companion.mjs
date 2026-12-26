@@ -76,8 +76,30 @@ function renderColor(enabled){
     return audio;
 }
 assert.notDeepEqual(renderColor(true),renderColor(false));
+w.web_init(44100);
+w.desk_open(0);
+assert.equal(w.web_recipe(1),1);
+assert.equal(w.web_accept(),1);
+assert.equal(w.web_index(),7);
+assert.equal(w.web_focus(),3);
+const snapshot=()=>bytes(w.web_view(),240*240*2).slice();
+const grid=snapshot();
+assert.equal(w.web_mode(1),1);
+const probe=snapshot();
+assert.notDeepEqual(grid,probe);
+assert.equal(w.web_mode(1),2);
+assert.notDeepEqual(probe,snapshot());
+w.web_pull(3);w.web_pull(6);
+w.action(3);w.action(3);
+assert.equal(w.web_from(3),25);assert.equal(w.web_from(6),25);
+w.action(12);assert.equal(w.web_from(3),0);
+w.desk_open(0);w.web_recipe(2);
+assert.equal(w.web_accept(),0);
+assert.equal(w.web_accept(),1);
+assert.equal(w.web_index(),36);
 for (const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(script);
 if (process.argv.includes('--calibration')) {
+    w.web_init(48000); // Match the rate used by the zero-crossing measurement below.
     const probes=readFileSync(new URL('../build/AMASS-20-calibration.am20bank',import.meta.url));
     assert.equal(probes.length,w.desk_bytes());
     bytes(w.web_bytes(),probes.length).set(probes);

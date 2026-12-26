@@ -1,4 +1,5 @@
 """Package the shared C instrument as a private, standalone offline page."""
+import argparse
 from base64 import b64encode
 import json
 import re
@@ -7,7 +8,7 @@ from check import ROOT, OUT, CORE
 
 EXPORTS = ('web_init web_view web_intro intro_duration web_model web_audio web_bytes web_title web_backup web_restore web_patch web_midi '
            'web_save web_name web_load web_page web_page_name web_knob web_knob_position web_tag '
-           'web_from web_pair web_pull web_confirm web_step web_focus web_index web_accept web_wiring web_pending '
+           'web_from web_pair web_pull web_confirm web_step web_focus web_index web_accept web_wiring web_pending web_mode web_recipe '
            'desk_mode desk_open desk_browse desk_group desk_trace desk_isolate desk_edit desk_cancel '
            'move_focus note panic manual turn point action desk_dirty desk_bytes').split()
 
@@ -40,6 +41,15 @@ def build():
                     .replace('@@ART@@',panel_art()).replace('@@PANEL@@',(ROOT/'host/fm1.js').read_text(encoding='utf-8'))
                     .replace('@@STYLE@@',(ROOT/'host/fm1.css').read_text(encoding='utf-8')),encoding='utf-8')
     print(page, page.stat().st_size, 'bytes')
+    return page
 
 if __name__ == '__main__':
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pages', action='store_true', help='stage a local GitHub Pages site in build/pages')
+    args = parser.parse_args()
+    page = build()
+    if args.pages:
+        site = OUT / 'pages'
+        site.mkdir(exist_ok=True)
+        (site / 'index.html').write_bytes(page.read_bytes())
+        print(site / 'index.html')

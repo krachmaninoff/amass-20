@@ -181,6 +181,17 @@ static void check_field(void)
     assert(f && fwrite(screen,sizeof screen,1,f)==1 && fclose(f)==0);
     assert(!operate(&c,&p,CLEAR) && p.from[LP_CV]);
     assert(operate(&c,&p,SELECT_JACK) && !p.from[LP_CV]);
+    assert(operate(&c,&p,UNDO) && p.from[LP_CV]==HOLD);
+    assert(operate(&c,&p,REDO) && !p.from[LP_CV]);
+    for (int i=0;i<20;++i) {
+        focus_jack(&c,WHEEL); assert(!operate(&c,&p,SELECT_JACK));
+        focus_jack(&c,FREQ); assert(operate(&c,&p,SELECT_JACK));
+        assert(operate(&c,&p,PULL));
+    }
+    for (int i=0;i<PATCH_DEPTH;++i) assert(operate(&c,&p,UNDO));
+    assert(!operate(&c,&p,UNDO));
+    for (int i=0;i<PATCH_DEPTH;++i) assert(operate(&c,&p,REDO));
+    assert(!operate(&c,&p,REDO));
 }
 
 int main(void)

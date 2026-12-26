@@ -33,6 +33,14 @@ bool panel_draw(uint16_t *pixels, int x, int y, int w, int h,
 /* Fixed socket centres are shared with the host's hit testing. */
 int bay_hit(int x, int y);
 int bay_move(int jack_id, int column, int row);
+typedef struct {
+    float volts[JACK_COUNT], hz, confidence, threshold;
+    bool peak, gate, usb, linked, stable;
+} PanelSignals;
+void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSignals *s);
+void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s);
+void recipe_draw(uint16_t *pixels,int index,bool discard);
+void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,bool feedback,const char *notice);
 bool bay_draw(uint16_t *pixels, int x, int y, int w, int h,
               const Cursor *cursor, const Patch *patch, bool gate);
 

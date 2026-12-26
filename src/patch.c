@@ -62,6 +62,18 @@ void focus_jack(Cursor *c, int j)
     }
 }
 
+void patch_step(Cursor *c,const Patch *p,int delta)
+{
+    if (c->start || !delta) return;
+    int ids[KEY_CV], count=0, at=-1;
+    for (int i=1;i<KEY_CV;++i) if (p->from[i]) {
+        if (i==c->focus) at=count;
+        ids[count++]=i;
+    }
+    if (at<0 && delta<0) at=0;
+    if (count) focus_jack(c,ids[(at+count+delta%count)%count]);
+}
+
 bool operate(Cursor *c, Patch *p, enum Action action)
 {
     Patch before=*p;
@@ -77,8 +89,16 @@ bool operate(Cursor *c, Patch *p, enum Action action)
             return false;
         }
         *p=(Patch){0};
-    } else if (action==UNDO && c->undo) {
-        *p=c->previous;
+    } else if (action==UNDO || action==REDO) {
+        if (action==UNDO) {
+            if (!c->past) return false;
+            --c->past; ++c->future;
+        } else if (!c->future) return false;
+        *p=c->history[c->past];
+        c->history[c->past]=before;
+        if (action==REDO) { ++c->past; --c->future; }
+        c->start=c->confirm=0;
+        return true;
     } else if (action==PULL && inlet(j)) {
         if (!patch_set(p,j,NORMAL,true)) return false;
     } else if (action==SELECT_JACK && (inlet(j) || outlet(j))) {
@@ -97,7 +117,14 @@ bool operate(Cursor *c, Patch *p, enum Action action)
         if (!patch_set(p,in,out,true)) return false;
     } else return false;
     c->start=c->confirm=0;
-    c->previous=before;
-    c->undo=true;
+    bool changed=false;
+    for (int i=1;i<KEY_CV;++i) changed|=before.from[i]!=p->from[i];
+    if (!changed) return false;
+    if (c->past==PATCH_DEPTH) {
+        for (unsigned i=1;i<PATCH_DEPTH;++i) c->history[i-1]=c->history[i];
+        --c->past;
+    }
+    c->history[c->past++]=before;
+    c->future=0;
     return true;
 }

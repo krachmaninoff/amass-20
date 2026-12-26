@@ -19,11 +19,13 @@ python -B tools/companion.py
 
 Open `build/AMASS-20.html` in a desktop browser at low volume. The player starts automatically. Hold **A** or press an on-screen key to play. Click a page thumbnail to open it. **Display** enlarges the screen.
 
-In the patch field, turn **SELECT** for the column and **K1** for the row. Press **SEL** at each end of a cable, or drag between jacks. Right-click an input to disconnect. Press **LFO** to isolate a route. **Editor** includes MIDI input, sound controls and bank files. Store captures a sound in tab memory. **Export bank** before closing the tab.
+In the patch field, turn **SELECT** for the column and **K1** for the row. Press **SEL** at each end of a cable, or drag between jacks. Right-click an input to disconnect. Press **LFO** to isolate a route. **Settings** includes MIDI input, sound controls and bank files. Store captures a sound in tab memory. **Export bank** before closing the tab.
 
 For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 python tools/play.py`. Use **F6** to browse, **Tab** for the map, **F2** to isolate, **Enter** to load and **F12** to mute. Back up `presets/user.am20bank` and its `.bak` copy. Neither program writes to an FM-1.
 
 ## Controls
+
+**Development build:** [Patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). The published v1.1.1 cheat sheet covers the previous firmware. Back up the device before enabling settings storage: earlier firmware cannot read the extended device bank.
 
 | FM-1 control | Action |
 | --- | --- |
@@ -32,7 +34,11 @@ For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 pyt
 | HOME | Cancel a pending operation or return to filters. K1–4 control HP cutoff, HP peak, LP cutoff and LP peak. Hold FX for fine adjustment. |
 | EDIT / ENV / LFO from filters | Open oscillators, envelopes or modulation and external signal processor pages. ALGO cycles all eight edit pages. |
 | SEQ from filters | Open the patch field. SELECT and K1 move between jacks. SEL picks either end, then confirms the other. K2 steps through connected inputs. |
-| EDIT / FX / LFO in the patch field | Pull the selected input / undo / isolate. SEQ in this view requests a full clear; HOME cancels. |
+| K3 in the patch field | Cycle Patch, Probe and Routes. FX undoes on Patch and Probe; FX redoes on Routes. |
+| EDIT / LFO in the patch field | Pull the selected input / isolate. SEQ in this view requests a full clear; HOME cancels. |
+| ARP → ENV | Browse ten patch recipes with K1. SEL loads the example and selects the relevant jack. |
+| GLO → LFO | ESP monitor. Turn SELECT for fast or smoothed tracking. |
+| GLO → ENV | Preferences, optional MIDI feedback and USB patch transfer. SAVE twice when quiet to persist settings. |
 | K4 / REC in the patch field | Manual wheel / momentary trigger. |
 | SAVE | Choose a user slot with PRESET. Name it with K1 and K2. SEL saves; confirm again before overwriting. Stop playing and wait for silence first. |
 | GLO → FX | Analog response: SEL toggles it. K1 adjusts waveform shape, K2 drive, K3 drift and K4 knob travel. |

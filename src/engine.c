@@ -61,7 +61,9 @@ static void silence(Engine *e)
 {
     if (!e->muted) {
         Analog analog=e->voice.analog;
+        bool stable=e->voice.stable_pitch;
         voice_init(&e->voice, e->voice.rate, 1978);
+        e->voice.stable_pitch=stable;
         e->voice.analog=analog;
         e->voice.sound = e->target;
     }
@@ -87,6 +89,7 @@ void engine_panic(Engine *e)
     e->midi_wheel = 0;
     e->midi_pressed = false;
     e->sync_started = false;
+    e->recovering = false;
     engine_manual(e, 0, false);
     silence(e);
 }
@@ -110,7 +113,7 @@ static int bend_for(const Midi *m, int note)
 
 static void reconcile(Engine *e, bool hard_off)
 {
-    int note = midi_highest(&e->midi);
+    int note = e->low_first?midi_lowest(&e->midi):midi_highest(&e->midi);
     if (note < 0 && hard_off) {
         silence(e);
         return;
@@ -127,6 +130,15 @@ static void reconcile(Engine *e, bool hard_off)
         e->previous.gate = v->gate;
         e->previous.target_hz = v->target_hz;
     }
+}
+
+void engine_options(Engine *e,bool low_first,bool ignore_sustain,bool free_on_loss)
+{
+    e->free_on_loss=free_on_loss;
+    if (e->low_first==low_first && e->midi.ignore_sustain==ignore_sustain) return;
+    e->low_first=low_first;
+    midi_pedal(&e->midi,ignore_sustain);
+    reconcile(e,false);
 }
 
 void engine_key(Engine *e, unsigned index, int note)
@@ -198,7 +210,7 @@ void engine_routing(Engine *e,unsigned channel,MidiPort source,unsigned bpm,unsi
         controllers(e);
         reconcile(e,false);
     }
-    if (source!=e->midi.clock.source || mg_ticks!=e->mg_ticks) e->sync_started=false;
+    if (source!=e->midi.clock.source || mg_ticks!=e->mg_ticks) e->sync_started=e->recovering=false;
     midi_clock_select(&e->midi,source);
     midi_master_tempo(&e->midi,bpm);
     e->mg_ticks=mg_ticks;
@@ -221,6 +233,7 @@ static void poll_midi(Engine *e, uint32_t now)
     Midi *m = &e->midi;
     bool trs = m->trs.sensing, usb = m->usb.sensing;
     if (midi_poll(m, now)) { ++e->master_ticks; sync_edge(e); }
+    if (m->clock.lost && e->sync_started) e->recovering=true;
     if (trs && !m->trs.sensing) lost(e, MIDI_TRS);
     if (usb && !m->usb.sensing) lost(e, m->usb_role);
 }
@@ -235,7 +248,7 @@ static void receive(Engine *e, EnginePacket p)
     if (ev.status<0xf0 && e->performance) e->performance(ev);
     if (ev.port==e->midi.clock.source) {
         if (ev.status==0xf8) sync_edge(e);
-        else if (ev.status==0xfa || ev.status==0xfb || ev.status==0xfc) e->sync_started=false;
+        else if (ev.status==0xfa || ev.status==0xfb || ev.status==0xfc) e->sync_started=e->recovering=false;
     }
     if (ev.status == 0xff) lost(e, p.port);
     unsigned kind = ev.status >> 4;
@@ -257,7 +270,7 @@ static float render_voice(Engine *e,Voice *v,float wheel,bool pressed,float inpu
 {
     if (!e->mg_ticks) return voice_sample(v,wheel,pressed,input);
     float free_hz=v->sound.mg_hz;
-    v->sound.mg_hz=e->sync_started && e->midi.clock.running ? e->sync_hz : 0;
+    v->sound.mg_hz=e->sync_started && (e->midi.clock.running || (e->recovering && e->free_on_loss)) ? e->sync_hz : 0;
     float x=voice_sample(v,wheel,pressed,input);
     v->sound.mg_hz=free_hz;
     return x;

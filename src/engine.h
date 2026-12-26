@@ -42,12 +42,13 @@ typedef struct {
     void (*performance)(MidiEvent);
     unsigned mg_ticks;
     float sync_hz;
-    bool sync_started;
+    bool sync_started, low_first, free_on_loss, recovering;
 } Engine;
 
 void engine_init(Engine *e, float rate);
 void engine_sound(Engine *e, const Sound *s); /* copied; invalid edits rejected whole */
 void engine_key(Engine *e, unsigned index, int note); /* -1 releases physical index */
+void engine_options(Engine *e,bool low_first,bool ignore_sustain,bool free_on_loss);
 /* USB-MIDI 1.0 word (also normalized cable-zero TRS); wrapping 24 MHz ticks. */
 void engine_packet(Engine *e, MidiPort port, uint32_t packet, uint32_t t24);
 void engine_panic(Engine *e); /* flush all, silence until a new note-on */

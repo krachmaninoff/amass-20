@@ -1,0 +1,56 @@
+# AMASS-20 · Development controls
+
+These controls apply to the development sources. Start at low volume: a patch can play without a held key.
+
+## Patch field
+
+Press **SEQ** from a sound page. Turn **SELECT** for the column and **K1** for the row. Press **SEL** at either end of a proposed cable. Teal labels show the opposite jack type; dim labels indicate the same type. The dashed lead is a preview. Press **SEL** at the other end, then confirm if replacing a cable. **HOME** cancels. A source may drive several destinations.
+
+Turn **K3** to switch views. **K2** visits connected inputs, and **K4** moves the wheel.
+
+| View | What it shows | FX |
+|---|---|---|
+| Patch | Cable grid. EDIT pulls a cable; LFO isolates a route visually. | Undo |
+| Probe | Selected jack's signed virtual voltage, normal source and override, or all destinations. Values are point samples, not RMS or physical voltages. | Undo |
+| Routes | One line per cable, with the original normal beside it. | Redo |
+
+History keeps twelve wiring changes, including confirmed clear-all. Editing after undo drops later steps. Loading a new sound starts fresh. **SEQ** while already in the field requests clear-all; **SEL** confirms.
+
+## Patch recipes
+
+**ARP → ENV** opens the recipe book. **K1** or **PRESET** selects a lesson. Read PATH, TRY and LISTEN, then **SEL** loads the example with the relevant jack focused. A second press is required to discard unsaved edits. **HOME** backs out. Recipes use the original factory sounds and leave all 16 user slots available.
+
+Try **Random Steps**: hold a note and press EDIT to remove HOLD from FREQ. The pitch settles while the filter continues stepping. Press FX to undo. Try **Wind Machine** to monitor the internal noise source, or **External Follower** with a single pitched USB signal. After panic, play a note to resume processing.
+
+The Web Player supports the patch views and recipe book. Its settings and sound bank live in the tab. Hardware I/O and saved global preferences below are FM-1 functions.
+
+## ESP monitor
+
+**GLO → LFO** opens the monitor. **K1** gain, **K2** low cut, **K3** high cut, **K4** trigger threshold. Hold FX for fine edits. Turn SELECT left for fast tracking, right for smoothing (about 31 ms). Unvoiced input clears pitch. The detector's confidence is a periodicity score, not a guarantee of tuning.
+
+INPUT, AMP and BAND show sampled signal magnitude; ENV shows the follower. The amber mark is the trigger threshold. The gate releases below 75% of that threshold. CLIP warns when preamp output reaches 95% of the rail. The screen also shows pitch in Hz, adjusted virtual CV and trigger state.
+
+An internal cable to INPUT overrides USB. Otherwise, in USB device mode use **GLO → EDIT** to enable computer playback into ESP. Routing does not guarantee that the computer is sending audio. There is no physical analogue input. USB host mode cannot receive computer audio.
+
+## Preferences and MIDI
+
+**GLO → ENV** opens Preferences. The left setting is selected by turning counterclockwise, the right by turning clockwise.
+
+| Knob | Left | Right |
+|---|---|---|
+| K1 | Highest note wins | Lowest note wins |
+| K2 | Ignore sustain and clear latched notes | Follow CC64 |
+| K3 | Freeze synced MG on clock loss | Coast at the last measured rate |
+| K4 | Start with Initial | Recall the selected program at settings save |
+
+Coasting applies only to the MG. Transport stops on clock loss and waits for Start or Continue. Stop ends coasting. **FX** enables USB parameter feedback for the current link only. Local turns send learned CCs or the fixed LP controls (71, 74) on the input channel, channel 1 in omni. Received CCs are not echoed. Feedback can be dropped to preserve note releases.
+
+**SAVE twice** while quiet stores MIDI channel, source, tempo, sync division, program-change enable, CC assignments, analogue settings, pot travel, pitch tracking mode and the preferences above. Program recall points to a slot; it does not save edits. To change the boot sound, load the desired program and explicitly save preferences again. USB role, USB audio routing, clock output, feedback and transport are never auto-enabled. No flash write on knob movement or recall.
+
+**Back up before saving preferences.** A first settings save extends device object 1 from 2,956 to 3,016 bytes, keeping the AMBK bank followed by a versioned, CRC-checked AMPS trailer. Older firmware cannot read this extended object. Keep a verified pre-migration backup for downgrade. The new firmware reads both lengths. Existing banks stay in their original format until settings are explicitly saved. The two guarded sectors and read-only calibration object keep their original addresses. A failed validation blocks writes. Wait for SETTINGS VERIFIED before powering off. Browser bank files and single-patch AM20 records retain their original sizes.
+
+## USB MIDI patch transfer
+
+In Preferences with a USB device connection, **EDIT** sends the current sound to a listening SysEx recorder. **SEL** arms reception for 15 seconds. Play the three messages in order, then press **SEL** to replace the current sound in RAM or **HOME** to cancel. A received sound is marked edited. Use ordinary slot save to retain it. Patch transfer excludes names, banks and preferences.
+
+Each message is `F0 7D 41 4D 32 30 01 ii [112 data bytes] F7` (hex). `ii` is 00, 01, 02. Each frame carries 56 consecutive bytes of a 168-byte AM20 record, high nibble then low nibble, one nibble per data byte. Length, order, nibble range, record version, parameters, jack IDs and record CRC must validate before confirmation. Session changes and timeouts cancel the transaction. This is a local experimental noncommercial protocol, without an acknowledgement or automatic response. A queued send does not prove receipt.

@@ -134,3 +134,25 @@ wait 350
 shot midi-clock.png
 tap SEL
 tap HOME
+tap ARP
+tap ENV
+turn K1 1
+wait 350
+shot recipes.png
+tap SEL
+wait 350
+expect preset 7
+turn K3 1
+wait 350
+shot probe.png
+turn K3 1
+wait 350
+shot routes.png
+tap GLO
+tap ENV
+wait 350
+shot preferences.png
+tap GLO
+tap LFO
+wait 350
+shot esp.png

@@ -111,6 +111,23 @@ int midi_highest(const Midi *m)
     return top;
 }
 
+int midi_lowest(const Midi *m)
+{
+    int bottom=128;
+    for (unsigned i=0;i<MIDI_KEYS;++i)
+        if (m->keys[i] && m->keys[i]-1<bottom) bottom=m->keys[i]-1;
+    for (int w=0;w<4 && w*32<bottom;++w) {
+        uint32_t notes=0;
+        for (int i=0;i<16;++i) notes|=m->trs.ch[i].sounding[w]|m->usb.ch[i].sounding[w];
+        if (notes) {
+            int n=w*32;
+            while (!(notes&1)) { ++n; notes>>=1; }
+            if (n<bottom) bottom=n;
+        }
+    }
+    return bottom==128?-1:bottom;
+}
+
 static void controller(MidiChannel *ch, uint8_t cc, uint8_t value)
 {
     if (cc == 120) { /* All Sound Off bypasses the damper. */
@@ -125,6 +142,15 @@ static void controller(MidiChannel *ch, uint8_t cc, uint8_t value)
         return;
     }
     if (!ch->sustain) memcpy(ch->sounding, ch->down, sizeof ch->down);
+}
+
+void midi_pedal(Midi *m,bool ignore)
+{
+    m->ignore_sustain=ignore;
+    if (ignore) for (int i=0;i<16;++i) {
+        controller(&m->usb.ch[i],64,0);
+        controller(&m->trs.ch[i],64,0);
+    }
 }
 
 static void channel_event(MidiChannel *ch, MidiEvent e)
@@ -318,6 +344,7 @@ static MidiEvent receive(Midi *m, MidiInput *in, MidiEvent e, uint32_t now)
     if (e.status < 0xf0) {
         unsigned channel = e.status & 15;
         if (m->channel && channel + 1 != m->channel) return (MidiEvent){0};
+        if (m->ignore_sustain && (e.status>>4)==11 && e.d1==64) return (MidiEvent){0};
         channel_event(&in->ch[channel], e);
     } else if (e.status == 0xfe) {
         in->sensing = true;

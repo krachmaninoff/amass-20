@@ -43,7 +43,7 @@ typedef struct {
     MidiPort usb_role;
     uint8_t cable, channel, keys[MIDI_KEYS];
     uint8_t status, first;
-    bool partial;
+    bool partial, ignore_sustain;
 } Midi;
 
 void midi_init(Midi *m); /* omni, USB device cable 0, internal 120 BPM stopped */
@@ -51,6 +51,8 @@ bool midi_channel(Midi *m, unsigned channel); /* 0 omni, 1..16; change releases 
 bool midi_usb_select(Midi *m, MidiPort role, unsigned cable); /* change ends USB session */
 bool midi_key(Midi *m, unsigned key, int note); /* physical key 0..26, -1 releases by key */
 int midi_highest(const Midi *m); /* 0..127 or -1 for gate off */
+int midi_lowest(const Midi *m);
+void midi_pedal(Midi *m,bool ignore);
 void midi_disconnect(Midi *m, MidiPort port); /* scoped link loss / queue overflow */
 void midi_panic(Midi *m); /* clear owners, parsers and transport, keep configuration */
 

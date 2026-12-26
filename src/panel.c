@@ -486,7 +486,7 @@ static void caption(Tile t,const Cursor *c,const Patch *p)
     center(t,120,227,c->confirm?"SEL CONFIRM   HOME CANCEL":
            c->start?"SEL CONNECT   HOME CANCEL":
            c->trace?"TRACE ONLY   LFO SHOW ALL":
-           src?"SEL REWIRE   EDIT PULL   FX UNDO":"SEL PATCH   FX UNDO   HOME BACK",1,BONE);
+            src?"SEL REWIRE   EDIT PULL   FX UNDO":"SELECT COL   K1 ROW   K3 VIEW   SEL SET",1,BONE);
 }
 
 bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
@@ -551,7 +551,7 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
     for (int i=1;i<JACK_COUNT;++i) {
         Point q=pos[i];
         bool target=c->start && inlet(i)!=inlet(c->start);
-        Ink accent=focus==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:BONE;
+        Ink accent=focus==i || c->start==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:c->start?STEEL:BONE;
         int half=width(jack[i].tag,1)/2+2;
         rect(t,q.x-half,q.y-18,2*half+1,9,inlet(i)?COAL:accent);
         center(t,q.x,q.y-17,jack[i].tag,1,inlet(i)?accent:BLACK);
@@ -650,7 +650,7 @@ void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
     rect(t,175,132,1,14,BONE);
     label(t,10,154,overruns?"BLOCK OVERRUN":"NO BLOCK OVERRUN",1,overruns?HONEY:SILVER);
     label(t,10,177,host?"SEL  RETURN TO DEVICE":"SEL  HOST WITH EXTERNAL POWER",1,HONEY);
-    if (!host) label(t,10,192,"EDIT  TOGGLE USB INPUT",1,BONE);
+    label(t,10,192,host?"ENV SETTINGS   LFO ESP":"EDIT USB IN   ENV SETTINGS   LFO ESP",1,BONE);
     rect(t,0,211,240,29,BLACK);
     center(t,120,222,"FX ANALOG   GLO MIDI   HOME FILTER",1,BONE);
 }
@@ -667,6 +667,154 @@ static void midi_num(Tile t,int x,int y,int n,Ink ink)
     int h=(n>=100)+(n>=200)+(n>=300),at=2*(n-h*100);
     char text[4]={'0'+h,pairs[at],pairs[at+1],0};
     label(t,x,y,text+(n<10?2:n<100?1:0),1,ink);
+}
+
+static void meter(Tile t,int y,const char *name,float level)
+{
+    label(t,9,y,name,1,SILVER);
+    rect(t,72,y,158,8,BLACK);
+    for (int i=0;i<32 && i<level*32;++i) rect(t,72+5*i,y,3,8,i>28?HONEY:MINT);
+}
+
+/* Small decimal fields without reciprocal wide multiplies on pi32v2. */
+static char take_digit(int *n,int place)
+{
+    char digit='0';
+    while (*n>=place) { *n-=place; ++digit; }
+    return digit;
+}
+
+static void voltage(Tile t,int x,int y,float value)
+{
+    int n=(int)(fabsf(value)*100+.5f);
+    if (n>999) n=999;
+    char str[]="+0.00 V";
+    if (value<0) str[0]='-';
+    str[1]=take_digit(&n,100);
+    str[3]=take_digit(&n,10);
+    str[4]='0'+n;
+    label(t,x,y,str,2,MINT);
+}
+
+void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSignals *s)
+{
+    Tile t={pixels,0,0,240,240};
+    rect(t,0,0,240,240,COAL);
+    rect(t,0,0,240,24,BLACK);
+    bool routes=c->view==PATCH_ROUTES;
+    label(t,8,8,routes?"ROUTES   FX REDO":"PROBE    FX UNDO",1,HONEY);
+    label(t,144,8,"K3 CHANGE VIEW",1,SILVER);
+    int j=c->focus;
+    if (routes) {
+        int y=30;
+        for (int i=1;i<KEY_CV;++i) if (p->from[i]) {
+            int src=p->from[i];
+            if (i==j || src==j) rect(t,5,y-2,230,11,PETROL);
+            label(t,12,y,jack[src].tag,1,MINT); label(t,55,y,">",1,HONEY);
+            label(t,74,y,jack[i].tag,1,BONE); label(t,125,y,"NORM",1,SILVER);
+            label(t,162,y,jack[i].normal,1,BONE);
+            y+=11;
+        }
+        if (y==30) center(t,120,105,"NO CABLES   SEL TO PATCH",1,BONE);
+    } else {
+        label(t,10,38,jack[j].tag,2,BONE); voltage(t,142,38,s->volts[j]);
+        float lo=jack[j].min,hi=jack[j].max;
+        float v=s->volts[j];
+        int zero=(int)(-lo*212/(hi-lo)),end=(int)((v-lo)*212/(hi-lo));
+        if (end<0) end=0;
+        if (end>212) end=212;
+        rect(t,12,70,216,22,BLACK);
+        rect(t,14+(end<zero?end:zero),73,end<zero?zero-end:end-zero,16,end<zero?HONEY:MINT);
+        rect(t,14+zero,68,1,26,BONE);
+        if (inlet(j)) {
+            label(t,12,112,"NORMAL",1,SILVER); label(t,92,112,jack[j].normal,1,BONE);
+            label(t,12,130,"SOURCE",1,SILVER); label(t,92,130,p->from[j]?jack[p->from[j]].tag:"NORMAL",1,MINT);
+        } else {
+            label(t,12,104,"DESTINATIONS",1,SILVER);
+            int x=12,y=119;
+            for (int i=1;i<KEY_CV;++i) if (p->from[i]==j) {
+                label(t,x,y,jack[i].tag,1,MINT);
+                x+=44;
+                if (x>=232) { x=12; y+=15; }
+            }
+            if (x==12 && y==119) label(t,12,119,"UNPATCHED",1,BONE);
+        }
+        center(t,120,180,"SELECT COLUMN   K1 ROW   K2 NEXT",1,SILVER);
+    }
+    caption(t,c,p);
+    if (routes && !c->start && !c->confirm) {
+        rect(t,0,225,240,15,BLACK);
+        center(t,120,227,"K2 NEXT   EDIT PULL   FX REDO",1,BONE);
+    }
+}
+
+void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s)
+{
+    Tile t={pixels,0,0,240,240};
+    rect(t,0,0,240,240,COAL); rect(t,0,0,240,25,BLACK);
+    label(t,9,9,"ESP MONITOR",1,HONEY);
+    int src=p->from[ESP_IN];
+    label(t,111,9,src?"PATCH":s->usb?"USB":"INPUT",1,SILVER);
+    label(t,159,9,src?jack[src].tag:s->usb?(s->linked?"ROUTED":"NO LINK"):"OFF",1,MINT);
+    meter(t,36,"INPUT",fabsf(s->volts[ESP_IN])); meter(t,51,"AMP",fabsf(s->volts[AMP]));
+    meter(t,66,"BAND",fabsf(s->volts[BAND])); meter(t,81,"ENV",s->volts[FOLLOW]*.2f);
+    rect(t,72+(int)(s->threshold*157),79,2,12,HONEY);
+    label(t,9,99,s->peak?"CLIP":"HEADROOM",1,s->peak?HONEY:SILVER);
+    label(t,85,99,s->gate?"TRIG ON":"TRIG OFF",1,s->gate?MINT:SILVER);
+    label(t,160,99,s->stable?"STABLE":"FAST",1,BONE);
+    int hz=(int)(s->hz+.5f);
+    char num[]="0000 HZ";
+    num[0]=take_digit(&hz,1000);
+    num[1]=take_digit(&hz,100);
+    num[2]=take_digit(&hz,10);
+    num[3]='0'+hz;
+    label(t,10,117,s->hz>0?num:"---- HZ",2,BONE); voltage(t,140,117,s->volts[PITCH]);
+    meter(t,144,"CONF",s->confidence);
+    label(t,9,161,"GATE ON / OFF  %",1,SILVER);
+    midi_num(t,140,161,(int)(s->threshold*100+.5f),HONEY);
+    midi_num(t,181,161,(int)(s->threshold*75+.5f),MINT);
+    label(t,9,181,"K1 GAIN   K2 LOW   K3 HIGH   K4 THR",1,BONE);
+    label(t,9,197,"SELECT TRACKING    GLO PORTS",1,SILVER);
+    rect(t,0,213,240,27,BLACK);
+    center(t,120,223,src?"PATCH OVERRIDES USB INPUT":s->usb?"USB INPUT   GLO EDIT TO DISABLE":"GLO THEN EDIT FOR USB INPUT",1,HONEY);
+}
+
+void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,bool feedback,const char *notice)
+{
+    Tile t={pixels,0,0,240,240};
+    rect(t,0,0,240,240,COAL); rect(t,0,0,240,26,BLACK);
+    label(t,9,9,"PREFERENCES",1,HONEY); label(t,156,9,"GLO BACK",1,SILVER);
+    const char *names[]={"K1  NOTE PRIORITY","K2  SUSTAIN CC64","K3  CLOCK LOSS","K4  BOOT SOUND","FX  USB CC OUT"};
+    const char *values[]={low?"LOW":"HIGH",ignore?"IGNORE":"FOLLOW",coast?"MG COAST":"MG HOLD",recall?"RECALL":"INITIAL",feedback?"ON SESSION":"OFF"};
+    for (int i=0;i<5;++i) {
+        label(t,10,37+20*i,names[i],1,BONE);
+        label(t,146,37+20*i,values[i],1,MINT);
+    }
+    rect(t,8,136,224,1,STEEL);
+    label(t,10,147,"USB PATCH   EDIT SEND   SEL RECEIVE",1,SILVER);
+    label(t,10,166,"SAVE SETTINGS WHEN QUIET",1,BONE);
+    label(t,10,185,"OLD FIRMWARE CANNOT READ NEW SAVES",1,HONEY);
+    rect(t,0,208,240,32,BLACK);
+    center(t,120,220,notice?notice:"HOME EXIT   PLAY PANIC",1,notice?HONEY:BONE);
+}
+
+void recipe_draw(uint16_t *pixels,int index,bool discard)
+{
+    if ((unsigned)index>=RECIPE_COUNT) return;
+    const Recipe *r=&recipes[index];
+    Tile t={pixels,0,0,240,240};
+    rect(t,0,0,240,240,COAL); rect(t,0,0,240,26,BLACK);
+    label(t,9,9,"PATCH RECIPES",1,HONEY); midi_num(t,105,9,index+1,MINT);
+    label(t,125,9,"/ 10",1,SILVER); label(t,164,9,"K1 BROWSE",1,BONE);
+    center(t,120,37,r->name,2,BONE); center(t,120,60,factory_name(r->program),1,MINT);
+    const char *titles[]={"PATH","TRY","LISTEN"}, *lines[]={r->path,r->try_it,r->listen};
+    for (int i=0;i<3;++i) {
+        int y=81+40*i;
+        label(t,10,y,titles[i],1,HONEY); rect(t,55,y+3,175,1,STEEL);
+        label(t,10,y+15,lines[i],1,BONE);
+    }
+    rect(t,0,208,240,32,BLACK);
+    center(t,120,220,discard?"SEL DISCARD EDITS   HOME CANCEL":"SEL LOAD AND FOCUS   HOME BACK",1,discard?HONEY:MINT);
 }
 
 void analog_draw(uint16_t *pixels,Analog a,bool enabled,bool travel,PanelModel model)
@@ -1036,7 +1184,7 @@ static bool program_preview(Tile t,const Library *l)
         rect(t,7,149,226,32,BLACK);
         label(t,13,170,l->index<FACTORY_COUNT?factory_category(l->index):"USER",1,HONEY);
         label(t,62,170,"ALGO GROUP",1,SILVER);
-        label(t,155,170,"SEQ MAP",1,MINT);
+        label(t,131,170,"SEQ MAP  ENV BOOK",1,MINT);
     }
     int y=l->wiring && l->status==LIB_READY?212:155;
     if (!in) center(t,120,y,"NO CABLES   NORMAL ROUTING",1,SILVER);

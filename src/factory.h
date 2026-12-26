@@ -3,6 +3,12 @@
 #include "voice.h"
 
 #define FACTORY_COUNT 48
+enum { RECIPE_COUNT=10 };
+typedef struct {
+    int program, focus;
+    const char *name, *path, *try_it, *listen;
+} Recipe;
+extern const Recipe recipes[RECIPE_COUNT];
 
 /* Copy to a control-side Sound. Bad index/null destination: false, no write.
    Static ASCII name/help/category (14/34/4 chars max), NULL for bad indices. */

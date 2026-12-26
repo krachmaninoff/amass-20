@@ -62,6 +62,14 @@ uint32_t plat_midi_in_t24(void) { return ticks-544u*256+delay; }
 uint32_t plat_midi_out_room(uint32_t to) { assert(to==TO_USB); return room; }
 uint32_t plat_midi_out_link(void) { return link_id; }
 int plat_usb_alive(void) { return alive; }
+static uint8_t sent_patch[3][AM_FRAME_LEN];
+static unsigned sent_frames;
+uint32_t plat_sysex_room(void) { return 192; }
+int plat_sysex_send(const uint8_t *p,uint32_t n) {
+    assert(!depth && n==AM_FRAME_LEN && sent_frames<3);
+    memcpy(sent_patch[sent_frames++],p,n);
+    return 0;
+}
 void plat_midi_send(uint32_t p,uint32_t to) {
     assert(to==TO_USB && tx_count<256 && room && !depth); --room; tx[tx_count++]=p;
 }
@@ -103,13 +111,13 @@ int plat_store_size(uint32_t obj) {
     return fail==3?BANK_BYTES+1:st_size(obj);
 }
 int plat_store_load(uint32_t obj,void *dst,uint32_t max) {
-    assert(obj==OBJ_BANK && max==BANK_BYTES && !depth);
+    assert(obj==OBJ_BANK && max==AM_STORE_BYTES && !depth);
     int len=st_load(obj,dst,max);
     if (fail==2 && am_bus.saving && len>100) ((uint8_t*)dst)[100]^=1;
     return len;
 }
 int plat_store_save(uint32_t obj,const void *src,uint32_t len) {
-    assert(obj==OBJ_BANK && len==BANK_BYTES && !depth && am_bus.saving);
+    assert(obj==OBJ_BANK && (len==BANK_BYTES || len==AM_STORE_BYTES) && !depth && am_bus.saving);
     ++writes;
     if (fail==1) return -9;
     if (inject_save) {
@@ -407,6 +415,83 @@ static void performance(void)
     puts("MIDI routing, protected program recall, learn, clock TX, SPP, sync and loss passed");
 }
 
+static void living_patchbay(void)
+{
+    memset(flash,255,sizeof flash); boot();
+    for (int i=0;i<RECIPE_COUNT;++i) {
+        tap(B_ARP); tap(B_ENV);
+        rotate(EN_K1,i-am_ui.lesson);
+        assert(am_ui.recipes && am_lib.open);
+        am_draw(); tap(B_SEL); block();
+        assert(!am_lib.open && am_lib.index==(unsigned)recipes[i].program && am_cursor.focus==recipes[i].focus);
+        if (i==2) assert(am_edit.cables.from[TOTAL]==WHEEL && am_edit.hp_mg && am_edit.lp_mg);
+    }
+    tap(B_ARP); tap(B_ENV); rotate(EN_K1,1-am_ui.lesson); tap(B_SEL); block();
+    assert(am_cursor.focus==FREQ && am_edit.cables.from[FREQ]==HOLD);
+    tap(B_EDIT); rotate(EN_K2,1); int other=am_cursor.focus;
+    assert(other!=FREQ && am_edit.cables.from[other]);
+    tap(B_EDIT); tap(B_FX); tap(B_FX);
+    assert(am_edit.cables.from[other] && am_edit.cables.from[FREQ]==HOLD);
+    rotate(EN_K3,1); assert(am_cursor.view==PATCH_PROBE); am_draw();
+    rotate(EN_K3,1); assert(am_cursor.view==PATCH_ROUTES); am_draw();
+    tap(B_FX); assert(!am_edit.cables.from[FREQ]);
+    tap(B_EDIT); assert(!am_cursor.future);
+    tap(B_ARP); tap(B_ENV); rotate(EN_K1,1); tap(B_SEL);
+    assert(am_lib.status==LIB_DISCARD && am_ui.recipes);
+    tap(B_HOME); tap(B_HOME); assert(am_lib.dirty && !am_edit.cables.from[FREQ]);
+    tap(B_GLO); tap(B_EDIT); tap(B_LFO); rotate(EN_SELECT,1);
+    assert(am_ui.page==AM_ESP && am_bus.esp && am_bus.stable);
+    for (int i=0;i<512;++i) playback[i]=8000000;
+    for (int i=0;i<6;++i) block();
+    assert(am_bus.signals.linked && am_bus.signals.peak && am_bus.signals.gate);
+    am_draw(); tap(B_GLO); tap(B_ENV); assert(am_ui.page==AM_PREFS);
+    tap(B_EDIT); app_input_only(); app_input_only(); assert(sent_frames==3);
+    unsigned before=writes;
+    tap(B_SEL);
+    assert(!app_sysex((const uint8_t *)"unrelated",9));
+    assert(app_sysex(sent_patch[1]+1,AM_FRAME_LEN-2) && !am_ui.receiving);
+    tap(B_SEL); ticks+=16000u*24000; app_input_only(); assert(!am_ui.receiving);
+    for (int pass=0;pass<2;++pass) {
+        tap(B_SEL); sent_patch[0][15]^=1;
+        for (int i=0;i<3;++i) assert(app_sysex(sent_patch[i]+1,AM_FRAME_LEN-2));
+        assert(am_ui.staged==(pass==1));
+    }
+    tap(B_SEL); assert(am_ui.page==AM_PATCH && am_lib.dirty && writes==before);
+    tap(B_PLAY); block(); block();
+    tap(B_SAVE); tap(B_SEL); assert(!am_lib.open && st_size(OBJ_BANK)==BANK_BYTES);
+    tap(B_GLO); tap(B_GLO); rotate(EN_K1,4); rotate(EN_K3,23); tap(B_EDIT); block();
+    queue(PORT_TRS,0x4010b30b,0); block(); assert(am_bus.mapping[0]==16);
+    tap(B_GLO); tap(B_FX); tap(B_SEL); rotate(EN_K2,3); tap(B_FX); tap(B_ENV);
+    rotate(EN_K1,1); rotate(EN_K2,-1); rotate(EN_K3,1); rotate(EN_K4,1); tap(B_FX);
+    block(); am_draw(); before=writes; tap(B_SAVE); assert(writes==before); tap(B_SAVE);
+    assert(writes==before+1 && st_size(OBJ_BANK)==AM_STORE_BYTES);
+    app_init(); block();
+    assert(am_extended && !am_ui.blocked && am_ui.recall && am_lib.index==FACTORY_COUNT);
+    assert(am_bus.midi.channel==4 && am_bus.midi.bpm==143 && am_bus.mapping[0]==16);
+    assert(am_ui.colored && am_ui.analog.drive==55 && am_bus.stable && !am_bus.feedback);
+    assert(am_audio.low_first && am_audio.midi.ignore_sustain && am_audio.free_on_loss);
+    queue(PORT_USB,0x403c9309u,0); queue(PORT_USB,0x7f40b30bu,0); block();
+    assert(am_audio.note==60);
+    queue(PORT_USB,0x003c8308u,0); block(); assert(am_audio.note==-1);
+    engine_key(&am_audio,0,66); engine_key(&am_audio,1,55); assert(am_audio.note==55);
+    engine_key(&am_audio,1,-1); assert(am_audio.note==66);
+    tap(B_PLAY); block(); tap(B_GLO); tap(B_ENV); tap(B_FX); tap(B_HOME); tap(B_EDIT);
+    unsigned count=tx_count; rotate(EN_K1,1); block();
+    assert(tx_count==count+1 && (tx[count]&0xffffff)==0x10b30b);
+    queue(PORT_USB,0x0010b30b,0); block(); app_input_only(); block(); assert(tx_count==count+1);
+    tap(B_PLAY); block(); tap(B_SAVE); tap(B_SEL); tap(B_SEL);
+    assert(!am_lib.open && st_size(OBJ_BANK)==AM_STORE_BYTES);
+    /* A structurally valid storage envelope cannot hide a malformed trailer. */
+    uint8_t *sector=flash;
+    assert(am_word(sector+12)==AM_STORE_BYTES);
+    sector[256+BANK_BYTES+5]=17;
+    uint32_t crc=st_crc32(sector+256+BANK_BYTES,56); memcpy(sector+256+BANK_BYTES+56,&crc,4);
+    crc=st_crc32(sector+256,AM_STORE_BYTES); memcpy(sector+16,&crc,4);
+    crc=st_crc32(sector,28); memcpy(sector+28,&crc,4);
+    app_init(); assert(am_ui.blocked && !am_ui.recall);
+    puts("Patch views, recipes, ESP, SysEx, feedback and settings migration passed");
+}
+
 int main(void)
 {
     (void)st_pooled; (void)st_load_head; (void)st_load_at; (void)st_load_prev;
@@ -453,6 +538,7 @@ int main(void)
     memset(flash,255,sizeof flash);
     scans(); sessions(); edits_and_save();
     performance();
+    living_patchbay();
     assert(!depth);
     puts("FM-1 callback simulation passed: 15 cables, verified A/B reboot, 48 programs, scans, MIDI, CC, save races and refusal paths");
 }
