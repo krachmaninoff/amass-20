@@ -1,0 +1,92 @@
+name: Signed firmware
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions: {}
+concurrency:
+  group: signed-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # fm1-build preserves an existing draft's flags. Keep the release private
+  # until its tag-specific attestation and uploaded files have been verified.
+  prepare:
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/release.py
+      - name: Reserve a new prerelease draft
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease \
+            --title "AMASS-20 $GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md
+
+  build:
+    needs: prepare
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v1
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      sdk: true
+      tests-block: true
+      build: |
+        set -euo pipefail
+        python3 -m pip install 'Pillow==13.0.0'
+        git clone --no-checkout https://github.com/charlesvestal/fm1-base.git build/fm1-base
+        git -C build/fm1-base checkout --detach f5a9d4f89765a285c2d32b9acdf99bae33dc76ec
+        git -C build/fm1-base submodule update --init bsp
+        git clone --no-checkout https://github.com/jvitkauskas/m-flasher.git build/m-flasher
+        git -C build/m-flasher checkout --detach 018e3de02f7395f576a5b49f183102e045d09535
+        python3 -B tools/firmware.py --candidate --fetch
+        python3 -B tools/firmware.py --release
+      test: |
+        set -euo pipefail
+        python3 -B tests/release.py -v
+        python3 -B tools/card.py --check
+        CC=clang python3 -B tools/check.py fm1 panel voice bank
+        CC=clang python3 -B tests/staging.py
+        node tests/mflasher.mjs "build/candidates/${GITHUB_SHA:0:12}/AMASS-20-dev.fwsc" build/m-flasher
+        python3 -B tools/release.py --check
+      packages: build/release/AMASS-20-*
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the draft downloads and publish as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(python3 -B tools/release.py)
+          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft and .isPrerelease')" = true
+          gh release download "$tag" --dir build/release
+          mv build/release/SHA256SUMS .
+          python3 -B tools/release.py --check
+          sha256sum -c SHA256SUMS
+          for file in build/release/AMASS-20-*; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --deny-self-hosted-runners \
+              --signer-workflow zvenson/fm1-build/.github/workflows/build.yml \
+              --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF"
+          done
+          gh release edit "$tag" --draft=false --prerelease --latest=false

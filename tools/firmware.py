@@ -4,7 +4,7 @@ import importlib.util
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import shutil
 import subprocess
@@ -75,6 +75,18 @@ def loader_link(b):
     check_elf(out / 'loader.elf')
 
 
+def source_label(app, tree):
+    """fm1-base build_id with the original Windows path order and separators."""
+    digest = hashlib.sha1()
+    for folder in (app, tree/'device', tree/'include', tree/'bsp/chip'):
+        for path in sorted(folder.rglob('*'), key=PureWindowsPath):
+            rel = path.relative_to(folder)
+            if path.suffix in ('.c', '.h', '.S', '.toml', '.ld') and 'build' not in rel.parts:
+                digest.update(str(PureWindowsPath(rel)).encode())
+                digest.update(path.read_bytes())
+    return int.from_bytes(digest.digest()[:4], 'little')
+
+
 def link(tree, app, tc, package=False):
     spec = importlib.util.spec_from_file_location('fm1_build', tree / 'tools/build.py')
     b = importlib.util.module_from_spec(spec)
@@ -84,6 +96,9 @@ def link(tree, app, tc, package=False):
     b.GEN, b.LDR = b.OUT / 'gen', b.OUT / 'loader'
     b.NAME = b.STEM = 'amass20'
     b.PRODUCT, b.OPEN = DEV_ID if package else TEST_ID, True
+    if sys.platform == 'linux':
+        label = source_label(app, tree)
+        b.build_id = lambda: label
     b.CONF = dict(o2=['src/*.c', 'runtime/*.c'], include=['src', 'runtime'],
                   usb_host=True, usb_audio_in=True, usb_audio_out=True, midi_stamp=True,
                   lcd_panel=True, companion=False, ble=False,
@@ -152,7 +167,8 @@ def link(tree, app, tc, package=False):
 def source_revision():
     def git(*args):
         return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
-    paths=['src','platform','tools','tests','fmhub.json','docs/card.png']
+    paths=['src','platform','tools','tests','fmhub.json','docs/card.png','release.json',
+           'LICENSE','THIRD_PARTY.md','licensing-notices','.github/workflows']
     if git('status','--porcelain','--untracked-files=all','--',*paths):
         raise SystemExit('Package requires committed source, tools, metadata and tests')
     return git('rev-parse','HEAD')
@@ -185,7 +201,10 @@ def main():
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--host',action='store_true',help='run the pinned board simulator')
     mode.add_argument('--candidate',action='store_true',help='build and verify a local development .fwsc')
+    mode.add_argument('--release',action='store_true',help='stage the approved candidate and notices for GitHub Actions')
     args=parser.parse_args()
+    if args.release:
+        args.candidate=True
     adapter = ROOT / 'platform/fm1'
     if not all((adapter / name).is_file() for name in ('app.c', 'app.h')):
         parser.error(f'need app.c and app.h in {adapter}')
@@ -196,7 +215,8 @@ def main():
     tree = run / 'amass20-loader-stage'
     app = stage(tree, adapter,args.candidate)
     with tempfile.TemporaryDirectory(dir=run) as tmp:
-        env = baseline.windows_env(Path(tmp), target=not args.host, allow=args.fetch)
+        environment = baseline.linux_env if sys.platform == 'linux' else baseline.windows_env
+        env = environment(Path(tmp), target=not args.host, allow=args.fetch)
         env.pop('AC79_SDK', None)
         for key in os.environ.keys() - env.keys():
             del os.environ[key]
@@ -204,6 +224,9 @@ def main():
         output=link(tree, app, None if args.host else Path(env['FM1B_OPEN_TC']),args.candidate)
         if args.candidate:
             export_candidate(*output,commit)
+        if args.release:
+            import release
+            release.stage(tree,output[0],commit,baseline.BUILD/'release')
 
 
 if __name__ == '__main__':

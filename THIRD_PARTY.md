@@ -73,13 +73,13 @@ Both upstream licensing records classify these inputs under the
 text with the package, preserve applicable notices and prominently identify
 modified files. The repository license alone does not establish file-specific
 provenance or availability of source for these binaries. The SDK inputs are
-fetched separately. The maker has confirmed redistribution of these three
-components in the v1.0 package with the accompanying notices.
+fetched separately. The same three components and their notices are used for
+v1.0 and v1.1.1.
 
-## Source and notices for v1.0
+## Source and notices
 
-The [v1.0 source tree](https://github.com/krachmaninoff/amass-20/tree/v1.0)
+The [source tree at each release tag](https://github.com/krachmaninoff/amass-20/tags)
 contains the AMASS-20 sources, build scripts and pinned upstream references.
-The release includes `AMASS-20-v1.0-notices.zip` with the licence texts,
-upstream notices and the five modified platform files listed above. These
+The accompanying `AMASS-20-<tag>-notices.zip` includes the licence texts,
+upstream notices and modified platform files listed above. These
 modified files are distributed under MPL-2.0. Keep this archive with the `.fwsc`.

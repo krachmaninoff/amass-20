@@ -16,7 +16,8 @@ import zipfile
 
 BUILD = Path(__file__).resolve().parents[1] / 'build'
 BASE = BUILD / 'fm1-base'
-SDK = BUILD / 'baseline-sdk'
+SDK = (Path(os.environ['AC79_SDK']).resolve() if sys.platform == 'linux' and os.environ.get('AC79_SDK')
+       else BUILD / 'baseline-sdk')
 BASE_REV = 'f5a9d4f89765a285c2d32b9acdf99bae33dc76ec'
 BSP_REV = '3b42718c7987da38df2fa1f74c78d764a286e0ab'
 SDK_REV = 'd179b4484759423312073f5fbb232501aa491047'
@@ -37,6 +38,9 @@ ZIG = ('https://files.pythonhosted.org/packages/9d/53/b15661c6f4442c0e1ec1223c17
 LLVM = ('https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.8-4/'
         'pi32v2-llvm-23.1.8-4-windows-x64.zip',
         'c6369ece528bdb768f5bd70401b0ac028955f0260e4672794bebc80da9a6c5cb')
+LINUX_LLVM = ('https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.8-4/'
+              'pi32v2-llvm-23.1.8-4-linux-x64.tar.xz',
+              '9139a1a850f2af8a25539ebe57a7aa9e8c43c4de681c036d83037bd9eac4d9f4')
 
 # Windows, open LLVM, unmodified template --no-ble. Not release artifacts.
 TARGET = {
@@ -114,6 +118,21 @@ def fetch(package, allow):
     else:
         verify(path, digest)
     return path
+
+
+def linux_env(run, target, allow=False):
+    """Use the same open toolchain release as the Windows device build."""
+    if sysconfig.get_platform() != 'linux-x86_64' or sys.version_info < (3, 12):
+        raise SystemExit('Use Linux x86-64 with Python 3.12 or newer')
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('FM1', 'X0X_', 'JIELI_', 'AC79_'))}
+    if target:
+        sdk_check()
+        archive = fetch(LINUX_LLVM, allow)
+        with tarfile.open(archive, 'r:xz') as tar:
+            tar.extractall(run, filter='data')
+        tc = run / archive.name.removesuffix('.tar.xz') / 'bin'
+        env.update(FM1B_TOOLCHAIN='open', FM1B_OPEN_TC=str(tc))
+    return env
 
 
 def windows_env(run, target, allow=False):
