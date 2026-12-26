@@ -4,9 +4,9 @@ The [MS-20 service manual](https://www.synthxl.com/wp-content/uploads/2018/01/Ko
 
 With oscillators silent and both cutoff dials at 5, turn one peak to 10 and the other to zero. The active filter should oscillate at 500 Hz. The digital model compensates for the small pitch shift caused by saturation above the onset of oscillation. The same tuning target is used for both revisions. The curve between the three nominal anchors of 50, 500 and 15,000 Hz is an interpolation.
 
-## Listen in Patch Desk
+## Listen in the Web Player
 
-After building the [browser companion](../README.md#play-on-a-computer), run:
+After building the [Web Player](../README.md#play-on-a-computer), run:
 
 ```powershell
 python tools/check.py calibration

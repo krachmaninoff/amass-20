@@ -1,0 +1,126 @@
+function svg(width,height,body,size){
+  return `<svg aria-hidden="true" viewBox="0 0 ${width} ${height}" style="${size?'width:'+size+'cqw':''}">${body}</svg>`;
+}
+function place(b,x,y,width,height){
+  Object.assign(b.style,{left:x/10.6+'%',top:y/6.4+'%',width:width/10.6+'%',height:height/6.4+'%'});
+}
+function updateMap(){
+  const mode=w.desk_mode(), saving=mode===2, page=+$('page').value, patch=!mode&&!page;
+  const view=saving?'Save':mode?(w.web_wiring()?'Wiring preview':'Preset browser'):text(w.web_page_name(page));
+  $('mode').textContent=view;
+  const knobs={master:'Output volume',select:saving?null:mode?'Inspect a route':patch?'Move across columns':null,
+    presets:saving?'Choose a user slot':'Browse sounds',algorithm:saving?null:mode?'Jump sound groups':'Cycle sound pages'};
+  const assignments=saving?['Move name cursor','Change character']:mode?[]:patch?['Move across rows','Next connected input',null,'Manual wheel']:
+    Array.from({length:4},(_,i)=>text(w.web_knob(i,0))+' · '+text(w.web_knob(i,1)));
+  for(let k=0;k<4;k++)knobs['k'+k]=assignments[k];
+  const buttons={home:mode?(w.web_wiring()?'Back to list':'Cancel'):(w.web_pending()?'Cancel wiring':'Return to filters'),
+    sel:saving?'Confirm save':mode?'Load selected sound':patch?(w.web_confirm()?'Confirm change':'Choose cable end'):'Open patch field',
+    patch:saving?null:mode?(w.web_wiring()?'Show list':'Preview wiring'):patch?'Request clear all':'Open patch field',
+    undo:mode?null:patch?'Undo wiring':'Hold for fine steps',osc:mode?null:patch?'Pull selected cable':'Oscillator pages',
+    env:mode?null:'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
+  const play={arp:'Open preset browser',store:'Save in this tab',glo:'Open browser settings',panic:'Panic · silence',sw:'Hold switch · Space',lower:'Octave down',higher:'Octave up'};
+  for(const [list,entries] of [['dial-map',knobs],['button-map',buttons],['play-map',play]]){
+    const dl=$(list);dl.replaceChildren();
+    for(const [id,action] of Object.entries(entries)){
+      const b=$(id),dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=b.dataset.label;dd.textContent=action||'Inactive';
+      b.title=dt.textContent+': '+dd.textContent;b.setAttribute('aria-label',b.title);
+      if(action)dl.append(dt,dd);
+    }
+  }
+}
+function logo(){
+  const paths=['',''];
+  art.logo.forEach((row,y)=>[...row].forEach((v,x)=>{
+    const suffix=+(x>=40);
+    if(v==='#')paths[suffix]+=`M${3*x+((6-y)>>1)+2*suffix} ${3*y}h3v3h-3Z`;
+  }));
+  return svg(art.logo[0].length*3+5,21,`<path fill="#fff1d2" d="${paths[0]}"/><path fill="#ffb54b" d="${paths[1]}"/>`);
+}
+function dial(parent,id,label,turn){
+  const b=document.createElement('button');b.className='dial';b.id=id;b.title=label;b.setAttribute('aria-label',label);
+  const i=$(parent).children.length, nav=parent==='navigation';
+  place(b,(nav?110+i%2*110:642+i*106)-42,nav&&i>1?169:51,84,94);
+  b.dataset.label=label;
+  const ticks=Array.from({length:7},(_,i)=>`<path d="M42 20v4" transform="rotate(${45*i-135} 42 55)"/>`).join('');
+  b.innerHTML=svg(84,94,`<text x="42" y="15">${label}</text><g class="ticks">${ticks}</g><circle cx="42" cy="55" r="27"/><path class="pointer" d="M42 36v11"/>`);
+  let pointer,y,angle=0;
+  function adjust(d,e){if(!d)return;angle+=d*20;b.style.setProperty('--angle',angle+'deg');turn(d,e);refresh()}
+  b.onpointerdown=e=>{if(e.button||pointer!=null)return;pointer=e.pointerId;y=e.clientY;b.setPointerCapture(pointer)};
+  b.onpointermove=e=>{if(pointer!==e.pointerId)return;const d=Math.trunc((y-e.clientY)/6);if(d){y-=6*d;adjust(d,e)}};
+  b.onlostpointercapture=()=>{pointer=null};
+  b.onwheel=e=>{e.preventDefault();adjust(-Math.sign(e.deltaY),e)};
+  b.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();adjust(['ArrowUp','ArrowRight'].includes(e.key)?1:-1,e)}};
+  $(parent).append(b);
+}
+function master(){
+  $('master').style.setProperty('--angle',(-140+2.8*$('volume').value)+'deg');
+  $('master').title='Master '+$('volume').value+'%';
+}
+function updateDial(k,name,value){
+  const b=$('k'+k), mode=w.desk_mode();
+  if(mode||!+$('page').value){
+    b.title=(mode===2?['Name cursor','Character']:mode?[]:['Jack row','Connected input',null,'Manual wheel'])[k]||'Inactive on this page';
+    if(!mode&&k===3)b.style.setProperty('--angle',1.4*$('wheel').value+'deg');
+  }else{
+    b.title=name+': '+value;b.style.setProperty('--angle',(-140+280*w.web_knob_position(k))+'deg');
+  }
+  b.setAttribute('aria-label',`K${k+1}: ${b.title}`);
+}
+function closeLibrary(){if(w.desk_mode())w.desk_cancel()}
+function panel(){
+  document.querySelector('h1').innerHTML=logo();
+  $('zoom').onclick=()=>{$('zoom').textContent=$('instrument').classList.toggle('zoom')?'Stage':'Display'};
+  $('editor').onclick=()=>{$('desk').open=true;$('desk').scrollIntoView()};
+  for(const [i,b] of [...document.querySelectorAll('.softkeys button,.octaves button')].entries()){
+    const oct=i>=12,width=oct?79:51,height=oct?31:43;
+    place(b,oct?73+(i-12)*105:608+i%6*64,oct?285:181+68*Math.floor(i/6),width,height);
+    b.dataset.label=b.textContent;
+    b.innerHTML=svg(width,height,`<rect x="1" y="1" width="${width-2}" height="${height-2}" rx="7"/><circle class="led" cx="${width-8}" cy="8" r="1.9"/><text x="${width/2}" y="${height/2+5}">${b.dataset.label}</text>`);
+  }
+  const page=()=>+$('page').value;
+  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESETS: slot · K1/K2: name · SELECT: store in tab':'PRESETS: browse · SELECT: load · HOME: cancel')}
+  function select(){
+    if(w.desk_mode()){
+      const result=w.web_accept();
+      if(result){
+        current=w.web_index();programs(current);$('name').value=text(w.web_name(current));
+        if(result===1){show(0);msg('Loaded '+$('name').value)}
+        else{dirtyBank=true;msg('Stored in this tab. Export the bank to keep it.')}
+      }
+    }else if(page())show(0);else w.action(0);
+    refresh();
+  }
+  dial('navigation','master','MASTER',d=>{$('volume').value=+$('volume').value+d;$('volume').oninput()});master();
+  $('sel').onclick=select;
+  dial('navigation','select','SELECT',d=>{if(w.desk_mode())w.desk_trace(d);else if(!page())w.move_focus(d,0)});
+  dial('navigation','presets','PRESET',d=>{if(!w.desk_mode())library(false);w.desk_browse(d)});
+  dial('navigation','algorithm','ALGO',d=>{
+    if(w.desk_mode())w.desk_group(d);else show(2+((page()<2?(d>0?-1:0):page()-2)+d%8+8)%8);
+  });
+  let fine=false;
+  for(let k=0;k<4;k++)dial('physical-knobs','k'+k,'K'+(k+1),(d,e)=>{
+    if(w.desk_mode()){if(k<2)w.desk_edit(k?0:d,k?d:0)}
+    else if(page())w.turn(k+1,d,+(fine||e.shiftKey));
+    else if(k===0)w.move_focus(0,d);
+    else if(k===1)w.web_step(d);
+    else if(k===3){$('wheel').value=+$('wheel').value+d*5;manual(heldSwitch)}
+  });
+  $('home').onclick=()=>{
+    if(w.desk_mode()&&w.web_wiring())w.desk_trace(0);
+    else if(w.desk_mode()){w.desk_cancel();msg('Library closed.')}
+    else if(w.web_pending())w.action(2);else show(1);refresh();
+  };
+  $('store').onclick=()=>library(true);$('arp').onclick=()=>library(false);
+  $('patch').onclick=()=>{
+    if(w.desk_mode())w.desk_trace(0);else if(page())show(0);else if(!w.web_confirm())w.action(4);refresh();
+  };
+  $('glo').onclick=()=>{$('desk').open=true;$('analog').scrollIntoView({block:'center'});msg('Browser settings · USB roles and clock require hardware.')};
+  button($('undo'),held=>{fine=held});
+  $('undo').onclick=()=>{if(!page())w.action(3);refresh()};
+  for(const [id,base] of [['osc',2],['env',6],['mg',8]])$(id).onclick=()=>{
+    if(w.desk_mode()){if(id==='mg')w.desk_isolate()}
+    else if(!page()&&id!=='env')w.action(id==='mg'?6:1);
+    else show(page()===base?base+1:base);refresh();
+  };
+}

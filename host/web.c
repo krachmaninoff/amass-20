@@ -16,6 +16,7 @@ void web_init(int hz)
     if (hz>=16000 && hz<=96000) voice_init(&voice,hz,1978);
 }
 const uint16_t *web_view(void) { screen(frame); return frame; }
+const uint16_t *web_intro(unsigned ms) { intro(frame,ms); return frame; }
 int web_model(void) { return target.model; }
 const int16_t *web_audio(unsigned n)
 {
@@ -91,6 +92,10 @@ const char *web_knob(unsigned k,int value)
     control_readout(&s,(page<2?HP_FREQ:(page-2)*4)+k,&readout);
     return value?readout.value:readout.name;
 }
+float web_knob_position(unsigned k)
+{
+    return web_knob(k,0) ? readout.position : 0;
+}
 int web_midi(unsigned status,unsigned d1,unsigned d2,int learn)
 {
     if (status<128 || status>191 || d1>127 || d2>127 || (status>>4)==10) return 0;
@@ -121,6 +126,27 @@ int web_midi(unsigned status,unsigned d1,unsigned d2,int learn)
 const char *web_tag(unsigned id) { return id && id<JACK_COUNT?jack[id].tag:NULL; }
 unsigned web_from(int id) { return inlet(id)?voice.sound.cables.from[id]:0; }
 int web_confirm(void) { return cursor.confirm!=0; }
+int web_pending(void) { return cursor.start || cursor.confirm; }
+int web_index(void) { return programs.index; }
+int web_wiring(void) { return programs.wiring; }
+int web_focus(void) { return cursor.focus; }
+void web_step(int delta)
+{
+    if (cursor.start || page || programs.open || !delta) return;
+    int connected[KEY_CV], count=0, at=-1;
+    for (int j=1;j<KEY_CV;j++) if (web_from(j)) {
+        if (j==cursor.focus) at=count;
+        connected[count++]=j;
+    }
+    if (!count) return;
+    if (at<0 && delta<0) at=0;
+    focus_jack(&cursor,connected[(at+count+delta%count)%count]);
+}
+static bool memory_save(const uint8_t *data)
+{
+    return bank_decode(&transfer,data,BANK_BYTES);
+}
+int web_accept(void) { return desk_confirm(memory_save); }
 void web_pull(int id)
 {
     if (!inlet(id)) return;

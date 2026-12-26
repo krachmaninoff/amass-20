@@ -15,4 +15,4 @@ Loading `r` is 1/3 for EARLY and zero for LATE. The second capacitor receives th
 
 The solver uses prewarped trapezoidal steps at twice the input rate and a closed-form nonlinear root. The interpolation and decimation filters add 14 samples of delay per stage. Drive applies separate soft knees before each stage, so the high-pass output changes the distortion heard from the low-pass stage.
 
-Run `python tools/check.py filter analog calibration` to measure frequency response, harmonics, intermodulation and [tuning](CALIBRATION.md). For an RMS-matched listening comparison, build Patch Desk and run `node tools/audition.mjs`. The WAV alternates bypass and active versions of each sound.
+Run `python tools/check.py filter analog calibration` to measure frequency response, harmonics, intermodulation and [tuning](CALIBRATION.md). For an RMS-matched listening comparison, build the Web Player and run `node tools/audition.mjs`. The WAV alternates bypass and active versions of each sound.

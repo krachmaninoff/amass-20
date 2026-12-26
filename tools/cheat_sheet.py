@@ -1,117 +1,189 @@
-"""Build the single-page FM-1 reference: uv run --no-project --with pymupdf python tools/cheat_sheet.py"""
+"""Render the single-page FM-1 control reference with PyMuPDF."""
 from pathlib import Path
 import pymupdf as pdf
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'docs/AMASS-20-cheat-sheet.pdf'
-INK = (0.08, 0.13, 0.15)
-TEAL = (0.00, 0.37, 0.34)
-AMBER = (1, 0.71, 0.29)
-PALE = (0.92, 0.96, 0.95)
+INK = (.07, .13, .15)
+TEAL = (0, .34, .31)
+AMBER = (1, .71, .29)
+PALE = (.91, .95, .94)
 WHITE = (1, 1, 1)
 
 
 def build():
     doc = pdf.open()
     page = doc.new_page(width=595, height=842)
-    doc.set_metadata({'title': 'AMASS-20 | FM-1 quick reference', 'author': 'krachmaninoff'})
+    doc.set_metadata({'title': 'AMASS-20 | FM-1 controls', 'author': 'krachmaninoff'})
 
-    def box(x, y, w, h, color):
-        page.draw_rect((x, y, x + w, y + h), color=None, fill=color)
+    def bar(x, y, width, height, color):
+        page.draw_rect((x, y, x+width, y+height), color=None, fill=color)
 
-    def text(x, y, label, size=10, font='helv', color=INK, end=566):
+    def text(x, y, label, size=8.7, font='helv', color=INK, end=571):
         if x + pdf.get_text_length(label, fontname=font, fontsize=size) > end:
             raise ValueError(f'Column overflow: {label}')
         page.insert_text((x, y), label, fontname=font, fontsize=size, color=color)
 
-    def heading(x, y, n, label):
-        box(x, y - 11, 19, 14, TEAL)
-        text(x + 4, y, n, 9, 'cobo', WHITE)
-        text(x + 26, y, label, 12, 'hebo')
+    def heading(x, y, title, width=266):
+        bar(x, y, width, 16, PALE)
+        bar(x, y, 2, 16, TEAL)
+        text(x+6, y+11.5, title, 10, 'hebo', TEAL)
 
-    def section(x, y, n, label, rows):
-        heading(x, y, n, label)
+    def section(x, y, title, rows):
+        heading(x, y, title)
+        y += 18
         for key, action in rows:
-            y += 16
-            text(x, y, key, 9, 'cobo', TEAL, x + 81)
-            text(x + 82, y, action, 9.5, end=x + 260)
+            text(x+5, y+9, key, 8.6, 'cobo', TEAL, x+69)
+            text(x+70, y+9, action, end=x+265)
+            y += 10.8
+        return y+6
 
-    box(28, 24, 539, 54, INK)
-    text(40, 60, 'AMASS-20', 28, 'hebo', WHITE)
-    text(220, 47, 'M-VAVE FM-1   /   QUICK REFERENCE', 11, 'cobo', AMBER)
-    text(220, 64, 'Semi-modular mono synth     /     48 factory + 16 user sounds', 10, 'helv', WHITE)
-    box(28, 78, 539, 24, AMBER)
-    text(40, 94, 'PLAY', 11, 'cobo')
-    text(77, 94, 'Panic: mute all sound. Play a new note to resume.', 10, 'hebo')
-    text(351, 94, 'HOME', 11, 'cobo')
-    text(390, 94, 'Cancel or return to filters.', 10, 'hebo')
+    bar(24, 19, 547, 43, INK)
+    page.insert_image((36, 29, 220, 50), filename=str(ROOT/'docs/boot-logo.png'))
+    text(36, 57, 'M-VAVE FM-1    CONTROL MAP', 8, 'cobo', WHITE)
+    text(245, 34, 'SEQ   Open patch field', 10, 'hebo', WHITE)
+    for x, key, action in [(245, 'SELECT', 'Column'), (362, 'K1', 'Row'), (447, 'SEL', 'Pick jack')]:
+        text(x, 51, key, 11, 'cobo', AMBER)
+        text(x+7*len(key)+5, 51, action, 10, 'hebo', WHITE)
+    a = section(24, 71, '01   Performance', [
+        ('Keys', 'Play F3 to G5. Any control skips the intro.'),
+        ('MASTER', 'Set the output level.'),
+        ('OCT -', 'Lower the next notes by one octave (min -4).'),
+        ('OCT +', 'Raise the next notes by one octave (max +4).'),
+        ('PLAY', 'Panic: silence notes and stop transport.'),
+        ('REC', 'Hold to close the manual switch.'),
+    ])
+    a = section(24, a, '02   Sound navigation', [
+        ('HOME', 'Return to the filter page.'),
+        ('ALGO', 'Cycle through the eight module pages below.'),
+        ('EDIT', 'Alternate oscillator 1 and oscillator 2.'),
+        ('ENV', 'Alternate envelope 1 and envelope 2.'),
+        ('LFO', 'Alternate the two modulation and ESP pages.'),
+        ('FX held', 'Turn a parameter knob in fine steps.'),
+        ('SEL', 'Enter the patch field from a sound page.'),
+    ])
+    b = section(305, 71, '03   Browse sounds    ·    ARP opens the library', [
+        ('PRESET', 'Browse 48 factory sounds and 16 user slots.'),
+        ('ALGO', 'Jump to the next sound group.'),
+        ('SEQ', 'Toggle the wiring preview.'),
+        ('SELECT', 'Inspect a connected input.'),
+        ('LFO', 'Isolate the selected route.'),
+        ('SEL', 'Load at that input. Press again to discard edits.'),
+        ('HOME', 'Back out one level.'),
+    ])
+    b = section(305, b, '04   Store a sound    ·    SAVE opens user slots', [
+        ('Before save', 'Release the keys and let the sound fade.'),
+        ('PRESET', 'Choose a destination from U01 to U16.'),
+        ('K1', 'Move the name cursor.'),
+        ('K2', 'Change the selected character.'),
+        ('SEL', 'Store. Press again to confirm an overwrite.'),
+        ('HOME', 'Cancel without saving.'),
+    ])
+    y = max(a, b)+2
 
-    section(29, 129, '01', 'Browse and load', [
-        ('PRESET', 'Browse sounds without loading.'), ('ALGO', 'Jump between sound groups.'),
-        ('SEQ', 'Toggle the wiring preview.'), ('SELECT', 'Turn to inspect a cable.'),
-        ('LFO', 'Isolate it or show all cables.'), ('SEL', 'Load and keep that input selected.')])
-    section(307, 129, '02', 'Patch field', [
-        ('SEQ', 'Enter from filters. Inside: request clear.'), ('SELECT / K1', 'Move across columns / rows.'),
-        ('SEL', 'Pick either end, then the other end.'), ('K2 / LFO', 'Next connected input / isolate.'),
-        ('EDIT / FX', 'Pull selected input / undo wiring.'), ('K4 / REC', 'Wheel / hold momentary switch.')])
+    def table(columns, rows, height=13):
+        nonlocal y
+        for i, row in enumerate(rows):
+            if not i:
+                heading(24, y, row[0], 547)
+            elif not i % 2:
+                bar(24, y, 547, height, (.965, .975, .975))
+            for j, value in enumerate(row):
+                if not i and not j:
+                    continue
+                text(columns[j], y+(11.5 if not i else height-3.5), value, 8.5, 'hebo' if not i or not j else 'helv',
+                     TEAL if not i else INK, columns[j+1]-3)
+            y += height if i else 16
 
-    box(28, 242, 539, 152, PALE)
-    page.insert_image((40, 252, 172, 384), filename=str(ROOT / 'docs/card.png'))
-    text(188, 264, 'F08   /   GLASS DICE', 13, 'cobo', TEAL)
-    text(188, 284, 'Hear what one cable changes', 15, 'hebo')
-    for i, line in enumerate((
-        '1.  Load Glass Dice with PRESET and SEL. Hold a note.',
-        '2.  Turn K2 to FREQ. Press EDIT to pull the cable.',
-        '3.  The pitch settles. The low-pass filter keeps stepping.',
-        '4.  Press FX to reconnect the cable.')):
-        text(188, 303 + i * 15, line, 10.5)
-    text(188, 369, 'WHITE to SAMP   /   PULS to CLOCK   /   HOLD to FREQ and LPF', 9, 'cobo', TEAL)
-    text(188, 383, 'One output can feed several inputs. Each input takes one cable.', 9.5)
-
-    heading(29, 419, '03', 'Edit the sound')
-    text(225, 419, 'Turn ALGO for edit pages. Hold FX while turning for fine steps.', 10)
-    columns = (36, 174, 273, 371, 467, 566)
-    rows = [('PAGE / SHORTCUT', 'K1', 'K2', 'K3', 'K4'),
-            ('Filters / HOME', 'HP cutoff', 'HP peak', 'LP cutoff', 'LP peak'),
-            ('Oscillator 1 / EDIT', 'Wave', 'Scale', 'Pulse width', 'Level'),
-            ('Oscillator 2 / EDIT', 'Wave', 'Scale', 'Pitch interval', 'Level'),
-            ('Pitch', 'Master tune', 'Glide', 'MG / Total', 'EG1 / Ext'),
-            ('Filter modulation', 'HP MG', 'HP EG2', 'LP MG', 'LP EG2'),
-            ('Envelope 1 / ENV', 'Delay', 'Attack', 'Release', 'EG2 hold'),
-            ('Envelope 2 / ENV', 'Attack', 'Decay', 'Sustain', 'Release'),
-            ('MG + ESP / LFO', 'MG rate', 'Shape', 'Input gain', 'Threshold'),
-            ('ESP + filter / LFO', 'Low cut', 'High cut', 'CV adjust', 'Early / Late')]
-    for i, row in enumerate(rows):
-        top = 431 + 17 * i
-        if not i or i % 2 == 0:
-            box(28, top, 539, 17, PALE if i else INK)
-        for j, value in enumerate(row):
-            text(columns[j], top + 12, value, 9.5, 'hebo' if not i or not j else 'helv',
-                 WHITE if i == 0 else INK, columns[j+1] - 4)
-    text(29, 616, 'From filters, tap EDIT, ENV or LFO again to alternate its two pages. SEL opens the patch field.', 10)
-    section(29, 644, '04', 'Save a sound', [
-        ('SAVE', 'Wait for silence, then open Save.'), ('PRESET', 'Choose U01 to U16.'),
-        ('K1 / K2', 'Move cursor / change letter.'), ('SEL', 'Save. Confirm again to overwrite.')])
-    section(307, 644, '05', 'MIDI and clock', [
-        ('GLO twice', 'K1 channel, K2 source, K3 tempo.'), ('K4', 'MG sync: free, 1/16 through 1 bar.'),
-        ('SEL / REC', 'Internal start or stop / continue.'), ('SELECT / EDIT', 'Choose target / arm MIDI learn.')])
-    box(28, 723, 539, 66, PALE)
-    text(39, 740, 'GLO + FX', 10, 'cobo', TEAL)
-    text(111, 740, 'Press GLO, then FX. SEL toggles analog mode. K1 shape, K2 drive, K3 drift, K4 knob travel.', 10)
-    text(39, 758, 'USB', 10, 'cobo', TEAL)
-    text(111, 758, 'GLO then SEL switches USB role. Use external power for controllers in host mode.', 10)
-    text(39, 776, 'ESP', 10, 'cobo', TEAL)
-    text(111, 776, 'In USB device mode, GLO then EDIT enables computer audio for the signal processor.', 10)
-    text(29, 808, 'AMASS-20   /   v1.1', 9, 'cobo', TEAL)
-    text(345, 808, 'github.com/krachmaninoff/amass-20', 10, 'hebo', TEAL)
-    page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(342,794,562,813),
+    table((29, 155, 260, 365, 470, 573), [
+        ('05   Sound pages', 'K1', 'K2', 'K3', 'K4'),
+        ('Filters', 'HP cutoff', 'HP peak', 'LP cutoff', 'LP peak'),
+        ('01   Oscillator 1', 'Wave', 'Scale', 'Pulse width', 'Level'),
+        ('02   Oscillator 2', 'Wave', 'Scale', 'Pitch interval', 'Level'),
+        ('03   Pitch', 'Master tune', 'Glide', 'MG depth (Total)', 'EG1 depth (Ext)'),
+        ('04   Filter modulation', 'HP from MG', 'HP from EG2', 'LP from MG', 'LP from EG2'),
+        ('05   Envelope 1', 'Delay', 'Attack', 'Release', 'EG2 hold'),
+        ('06   Envelope 2', 'Attack', 'Decay', 'Sustain', 'Release'),
+        ('07   MG and ESP', 'MG rate', 'Shape', 'Input gain', 'Threshold'),
+        ('08   ESP and filter', 'Low cut', 'High cut', 'CV adjust', 'Early or late model'),
+    ])
+    y += 6
+    a = section(24, y, '06   Patch field    ·    SEQ opens the field', [
+        ('SELECT', 'Turn left or right to choose a column.'),
+        ('K1', 'Turn to move up or down a row.'),
+        ('K2', 'Jump to the next connected input.'),
+        ('K4', 'Set the manual wheel position.'),
+        ('SEL', 'Press at each jack to connect the two ends.'),
+        ('LFO', 'Isolate the selected route.'),
+        ('EDIT', 'Pull the cable from the selected input.'),
+        ('FX', 'Undo the last wiring change.'),
+        ('SEQ', 'Request clear-all. Confirm with SEL.'),
+        ('HOME', 'Cancel the pending operation.'),
+    ])
+    a = section(24, a, '07   I/O setup    ·    GLO opens setup', [
+        ('SEL', 'Switch USB role. Use external power for host.'),
+        ('EDIT', 'Feed USB audio to ESP in device mode.'),
+        ('TRS', 'MIDI input only.'),
+    ])
+    a = section(24, a, '08   Analog response    ·    FX from setup', [
+        ('SEL', 'Toggle analog response.'),
+        ('K1', 'Set oscillator character.'),
+        ('K2', 'Set filter drive.'),
+        ('K3', 'Set pitch drift.'),
+        ('K4', 'Turn right to enable pot travel, left to disable.'),
+        ('FX', 'Return to setup.'),
+    ])
+    b = section(305, y, '09   MIDI and clock    ·    GLO twice', [
+        ('K1', 'Set input channel: omni or 1 to 16.'),
+        ('K2', 'Choose internal, TRS or USB clock.'),
+        ('K3', 'Set internal tempo: 20 to 300 BPM.'),
+        ('K4', 'Set MG sync: free or 1/16 to one bar.'),
+        ('SEL', 'Start or stop the internal clock.'),
+        ('REC', 'Continue stopped internal transport.'),
+        ('ENV', 'Toggle USB clock out while internal is stopped.'),
+        ('FX', 'Toggle program changes.'),
+        ('GLO', 'Return to setup.'),
+    ])
+    b = section(305, b, '10   Controller learn    ·    MIDI page', [
+        ('SELECT', 'Choose the target parameter.'),
+        ('EDIT', 'Arm or cancel learning.'),
+        ('LFO', 'Clear the selected assignment.'),
+        ('Allowed CC', '16-31, 75-79, 81-83, 85-90.'),
+    ])
+    b = section(305, b, '11   Incoming MIDI', [
+        ('Notes', 'Play with pitch bend and sustain.'),
+        ('CC 1', 'Manual wheel.'),
+        ('CC 71', 'Low-pass peak.'),
+        ('CC 74', 'Low-pass cutoff.'),
+        ('CC 80', 'Manual switch.'),
+        ('CC 0 = 0', 'PC 0-47: factory. PC 48-63: user.'),
+        ('CC 0 = 1', 'PC 0-15: user slots only.'),
+    ])
+    y = max(a, b)+2
+    table((29, 157, 356, 573), [
+        ('12   Patch jacks', 'Inputs   ·   One source per jack', 'Outputs   ·   Feed multiple inputs'),
+        ('Pitch and keyboard', 'VCO12, VCO2, FREQ', 'KEY, GATE'),
+        ('Signal path', 'EXT, HPF, LPF, GAIN', 'OUT'),
+        ('Envelopes', 'TRIG (both), TRG1 (EG1 only)', 'EG1, REV1, REV2'),
+        ('Modulation and noise', 'TOTAL', 'TRI, PULS, WHITE, PINK'),
+        ('Manual controls', '-', 'WHEEL, SW'),
+        ('Sample and hold', 'SAMP, CLOCK', 'HOLD'),
+        ('Modulation VCA', 'SIG, CTRL', 'VCA'),
+        ('External signal processor', 'INPUT', 'AMP, BAND, CV, ENV, TRIG (detector)'),
+    ], 12)
+    if y > 804:
+        raise ValueError(f'Controls overflow the page: {y:.1f}')
+    page.draw_line((24, 808), (571, 808), color=TEAL, width=.6)
+    text(24, 822, 'AMASS-20   /   v1.1.1', 9, 'cobo', TEAL)
+    text(375, 822, 'github.com/krachmaninoff/amass-20', 9, 'hebo', TEAL)
+    page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(371,810,571,828),
                       'uri':'https://github.com/krachmaninoff/amass-20'})
     doc.save(DEST, garbage=4, deflate=True, no_new_id=True)
     doc.close()
     with pdf.open(DEST) as result:
-        assert len(result)==1 and 'GLASS DICE' in result[0].get_text()
-        (ROOT / 'build').mkdir(exist_ok=True)
-        result[0].get_pixmap(matrix=pdf.Matrix(1.5,1.5)).save(ROOT / 'build/cheat-sheet-preview.png')
+        assert len(result)==1 and 'MIDI and clock' in result[0].get_text()
+        (ROOT/'build').mkdir(exist_ok=True)
+        result[0].get_pixmap(matrix=pdf.Matrix(1.7,1.7)).save(ROOT/'build/cheat-sheet-preview.png')
     print(DEST, DEST.stat().st_size, 'bytes')
 
 
