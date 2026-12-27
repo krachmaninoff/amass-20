@@ -1,5 +1,5 @@
-AMASS-20 v1.2 · MPL-2.0
-Source: https://github.com/krachmaninoff/amass-20/tree/2b51b4706f6bf7ec1c4ad57b45faa4dd45b2f0b2
+AMASS-20 v1.2.1 · MPL-2.0
+Source: https://github.com/krachmaninoff/amass-20/tree/c18ac39f8bc8264a14cd743788e5c08e0be0d780
 Runtime: Zig 0.14.1 and wasi-libc
 
 AMASS-20
