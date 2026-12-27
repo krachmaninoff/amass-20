@@ -313,7 +313,7 @@ static void socket_draw(Tile t,Point p,bool focus,bool target,bool origin)
     if (target) { rect(t,x-1,y-2,3,5,MINT); rect(t,x-2,y-1,5,3,MINT); }
     if (focus || origin) for (int side=-1;side<=1;side+=2) {
         Ink col=origin?MINT:HONEY;
-        rect(t,x+side*12-1,y-7,2,15,col);
+        rect(t,x+(side<0?-13:12),y-7,2,15,col);
         rect(t,x+(side<0?-13:9),y-8,5,2,col);
         rect(t,x+(side<0?-13:9),y+7,5,2,col);
     }
@@ -450,8 +450,8 @@ void startup_draw(uint16_t *pixels,uint32_t elapsed)
     }
     boot_lead(t,sockets[0],tip,sag,cords[0]);
     rect(t,16,224,208,1,STEEL);
-    rect(t,84,217,72,15,COAL);
-    center(t,120,221,"FM-1  /  V1.2",1,BONE);
+    rect(t,76,217,88,15,COAL);
+    center(t,120,221,"FM-1  /  V1.2.1",1,BONE);
     for (int i=0;i<4;++i) {
         int x=(i&1)?225:14, y=i<2?14:225;
         disc(t,x,y,4,BLACK); disc(t,x,y-1,3,SILVER);
@@ -459,34 +459,72 @@ void startup_draw(uint16_t *pixels,uint32_t elapsed)
     }
 }
 
+/* Centre each complete group within its share of the 240-pixel display. */
+enum { BAY_LEFT=40, BAY_MID=120, BAY_RIGHT=200, BAY_TEXT=209, BAY_WHITE=0xffff };
+static void bay_strip(Tile t)
+{
+    rect(t,0,205,240,35,BLACK);
+    rect(t,0,220,240,1,STEEL);
+}
+
+static void bay_info(Tile t,int cx,const char *a,const char *b,const char *d,Ink accent)
+{
+    int x=cx-(width(a,1)+(b?5+width(b,1):0)+(d?5+width(d,1):0))/2;
+    label(t,x,BAY_TEXT,a,1,d?MINT:b?BAY_WHITE:accent);
+    if (b) {
+        x+=width(a,1)+5;
+        label(t,x,BAY_TEXT,b,1,d?BAY_WHITE:accent);
+        if (d) label(t,x+width(b,1)+5,BAY_TEXT,d,1,accent);
+    }
+}
+
+static void bay_hint(Tile t,int cx,const char *control,const char *action,Ink ink)
+{
+    int w=width(control,1)+6;
+    int total=w+width(action,1)+7;
+    int x=cx-total/2;
+    /* One shared edge: filled key and outlined action have identical bounds. */
+    rect(t,x,224,total,13,ink);
+    rect(t,x+w,225,total-w-1,11,BLACK);
+    label(t,x+3,227,control,1,BLACK);
+    label(t,x+w+3,227,action,1,BONE);
+}
+
 static void caption(Tile t,const Cursor *c,const Patch *p)
 {
     static const char *const kind[]={"AUDIO","CV","+CV","-CV","HZ/V","OCT/V","2 OCT/V","GATE"};
     int j=c->focus, src=inlet(j)?p->from[j]:0;
-    rect(t,0,205,240,35,BLACK);
-    rect(t,0,205,240,1,STEEL);
-    rect(t,5,209,29,12,inlet(j)?HONEY:MINT);
-    center(t,19,212,inlet(j)?"IN":"OUT",1,BLACK);
-    label(t,39,212,jack[j].tag,1,BONE);
-    label(t,77,212,kind[jack[j].kind],1,SILVER);
-    if (c->confirm) label(t,136,212,c->confirm<0?"CLEAR ALL?":"REPLACE?",1,HONEY);
+    bay_strip(t);
+    bay_info(t,BAY_LEFT,inlet(j)?"IN":"OUT",jack[j].tag,NULL,HONEY);
+    bay_info(t,BAY_MID,kind[jack[j].kind],NULL,NULL,BAY_WHITE);
+    if (c->confirm) bay_info(t,BAY_RIGHT,c->confirm<0?"CLEAR ALL?":"REPLACE?",NULL,NULL,HONEY);
     else if (c->start) {
-        label(t,133,212,jack[c->start].tag,1,MINT);
-        label(t,169,212,">",1,HONEY);
-        label(t,184,212,inlet(j)!=inlet(c->start)?jack[j].tag:inlet(j)?"OUT?":"IN?",1,BONE);
+        bay_info(t,BAY_RIGHT,jack[c->start].tag,">",inlet(j)!=inlet(c->start)?jack[j].tag:inlet(j)?"OUT?":"IN?",HONEY);
     } else if (inlet(j)) {
-        label(t,133,212,src?"FROM":"NORM",1,src?MINT:SILVER);
-        label(t,166,212,src?jack[src].tag:jack[j].normal,1,BONE);
+        bay_info(t,BAY_RIGHT,src?"FROM":"NORM",src?jack[src].tag:jack[j].normal,NULL,src?MINT:BAY_WHITE);
     } else {
         int n=0;
         for (int i=1;i<KEY_CV;++i) if (p->from[i]==j) ++n;
         char number[]={(char)('0'+n/10),(char)('0'+n%10),0};
-        label(t,140,212,"PATCHED",1,SILVER); label(t,192,212,number,1,MINT);
+        bay_info(t,BAY_RIGHT,"PATCHED",number,NULL,n?MINT:BAY_WHITE);
     }
-    center(t,120,227,c->confirm?"SEL CONFIRM   HOME CANCEL":
-           c->start?"SEL CONNECT   HOME CANCEL":
-           c->trace?"TRACE ONLY   LFO SHOW ALL":
-            src?"SEL REWIRE   EDIT PULL   FX UNDO":"SELECT COL   K1 ROW   K3 VIEW   SEL SET",1,BONE);
+    if (c->confirm || c->start) {
+        bay_hint(t,60,"SEL",c->confirm?"CONFIRM":"CONNECT",c->confirm?HONEY:MINT);
+        bay_hint(t,180,"HOME","CANCEL",SILVER);
+    } else if (c->view==PATCH_ROUTES) {
+        bay_hint(t,src?BAY_LEFT:60,"K2","NEXT",MINT);
+        if (src) bay_hint(t,BAY_MID,"EDIT","PULL",SILVER);
+        bay_hint(t,src?BAY_RIGHT:180,"FX","REDO",SILVER);
+    } else if (src || c->trace) {
+        bay_hint(t,src?BAY_LEFT:60,"SEL",src?"REWIRE":"PATCH",MINT);
+        if (src) bay_hint(t,BAY_MID,"EDIT","PULL",SILVER);
+        if (c->trace) bay_hint(t,src?BAY_RIGHT:180,"LFO","SHOW ALL",HONEY);
+        else bay_hint(t,BAY_RIGHT,"FX","UNDO",SILVER);
+    } else {
+        bay_hint(t,BAY_LEFT,"SEL","PATCH",MINT);
+        bay_hint(t,BAY_MID,"SELECT","COL",SILVER);
+        bay_hint(t,BAY_RIGHT,"K1","ROW",SILVER);
+    }
 }
 
 bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
@@ -742,10 +780,6 @@ void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSig
         center(t,120,180,"SELECT COLUMN   K1 ROW   K2 NEXT",1,SILVER);
     }
     caption(t,c,p);
-    if (routes && !c->start && !c->confirm) {
-        rect(t,0,225,240,15,BLACK);
-        center(t,120,227,"K2 NEXT   EDIT PULL   FX REDO",1,BONE);
-    }
 }
 
 void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s)
@@ -1175,17 +1209,24 @@ static bool program_preview(Tile t,const Library *l)
         for (int i=0;name && i<BANK_NAME_MAX && name[i];++i)
             library_glyph(t,62+6*i,5,(unsigned char)name[i],1,BONE);
         label(t,177,5,"SEQ LIST",1,MINT);
-        rect(t,0,206,240,34,BLACK);
-        center(t,120,227,!in?"PRESET BROWSE   SEL LOAD   HOME BACK":
-               l->isolate?"LFO SHOW ALL   SEL LOAD   HOME BACK":
-                          "LFO ISOLATE   SEL LOAD   HOME BACK",1,BONE);
+        bay_strip(t);
+        if (in) bay_hint(t,BAY_LEFT,"LFO",l->isolate?"SHOW ALL":"ISOLATE",SILVER);
+        else bay_hint(t,BAY_LEFT,"PRESET","NEXT",SILVER);
+        bay_hint(t,BAY_MID,"SEL","LOAD",MINT);
+        bay_hint(t,BAY_RIGHT,"HOME","BACK",SILVER);
+        if (in) {
+            bay_info(t,BAY_LEFT,position,NULL,NULL,BAY_WHITE);
+            bay_info(t,BAY_MID,jack[src].tag,">",jack[in].tag,HONEY);
+            bay_info(t,BAY_RIGHT,"SELECT",NULL,NULL,BAY_WHITE);
+        } else bay_info(t,BAY_MID,"NO CABLES   NORMAL ROUTING",NULL,NULL,BAY_WHITE);
+        return true;
     } else {
         rect(t,7,149,226,32,BLACK);
         label(t,13,170,l->index<FACTORY_COUNT?factory_category(l->index):"USER",1,HONEY);
         label(t,62,170,"ALGO GROUP",1,SILVER);
         label(t,131,170,"SEQ MAP  ENV BOOK",1,MINT);
     }
-    int y=l->wiring && l->status==LIB_READY?212:155;
+    int y=155;
     if (!in) center(t,120,y,"NO CABLES   NORMAL ROUTING",1,SILVER);
     else {
         label(t,14,y,position,1,SILVER);
