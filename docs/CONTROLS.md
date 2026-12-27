@@ -1,8 +1,10 @@
-# AMASS-20 · v1.2 controls
+# AMASS-20 · v1.2.1 controls
 
 Start at low volume: a patch can play without a held key.
 
 ## Patch field
+
+The footer shows the selected jack in amber, the signal type in white and a connected source in teal. Below the divider, the filled label names the physical control and the outline shows its current action.
 
 Press **SEQ** from a sound page. Turn **SELECT** for the column and **K1** for the row. Press **SEL** at either end of a proposed cable. Teal labels show the opposite jack type; dim labels indicate the same type. The dashed lead is a preview. Press **SEL** at the other end, then confirm if replacing a cable. **HOME** cancels. A source may drive several destinations.
 
@@ -47,7 +49,7 @@ Coasting applies only to the MG. Transport stops on clock loss and waits for Sta
 
 **SAVE twice** while quiet stores MIDI channel, source, tempo, sync division, program-change enable, CC assignments, analogue settings, pot travel, pitch tracking mode and the preferences above. Program recall points to a slot; it does not save edits. To change the boot sound, load the desired program and explicitly save preferences again. USB role, USB audio routing, clock output, feedback and transport are never auto-enabled. No flash write on knob movement or recall.
 
-**Back up before saving preferences.** A first settings save extends device object 1 from 2,956 to 3,016 bytes, keeping the AMBK bank followed by a versioned, CRC-checked AMPS trailer. Older firmware cannot read this extended object. Keep a verified pre-migration backup for downgrade. The new firmware reads both lengths. Existing banks stay in their original format until settings are explicitly saved. The two guarded sectors and read-only calibration object keep their original addresses. A failed validation blocks writes. Wait for SETTINGS VERIFIED before powering off. Browser bank files and single-patch AM20 records retain their original sizes.
+**Back up before saving preferences.** A first settings save extends device object 1 from 2,956 to 3,016 bytes, keeping the AMBK bank followed by a versioned, CRC-checked AMPS trailer. Firmware before v1.2 cannot read this extended object. Keep a verified pre-migration backup for downgrade. The new firmware reads both lengths. Existing banks stay in their original format until settings are explicitly saved. The two guarded sectors and read-only calibration object keep their original addresses. A failed validation blocks writes. Wait for SETTINGS VERIFIED before powering off. Browser bank files and single-patch AM20 records retain their original sizes.
 
 ## USB MIDI patch transfer
 

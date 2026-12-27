@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 CARD = ROOT / 'docs/card.png'
 # Decoded RGB, top to bottom. Review the actual simulator shot before changing.
-GLASS = '8ad1d9288a0d4045b2589a1c4a933e6c355435c3116fd6900b85204a9ec12442'
+GLASS = '4e195a48095c005ad55bf29aa06bbd400dd3869c073748553d75bb25c7799c30'
 CHEAT = 'docs/AMASS-20-cheat-sheet.pdf'
 PLAYER = 'https://krachmaninoff.github.io/amass-20/'
 REVIEW = {'.wav', '.aif', '.aiff', '.flac', '.mp3', '.ogg', '.syx', '.sf2', '.sfz',

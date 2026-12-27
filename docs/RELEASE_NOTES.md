@@ -4,7 +4,7 @@ AMASS-20 for M-VAVE FM-1 | v1.2.1 prerelease
 - The patchbay footer separates jack information from controls with a one-pixel divider. Amber highlights the selection and teal identifies its source.
 - Each control label is paired with an outlined action. The groups are centered across the display, including in Probe, Routes and wiring previews.
 
-**Storage:** Back up before updating. Existing banks remain readable. Saving preferences for the first time (SAVE twice in Preferences) extends the device bank. Earlier firmware cannot read that format. Keep a pre-migration backup for downgrade.
+**Storage:** Back up before updating. Existing banks remain readable. Saving preferences for the first time (SAVE twice in Preferences) extends the device bank. Firmware before v1.2 cannot read that format. Keep a pre-migration backup for downgrade.
 
 This display-only update uses the same sound engine, controls and storage format as v1.2. The new layout was reviewed in the simulator. Physical testing of v1.2.1 on both flash revisions and recovery verification remain open. Product: `FM-1_43000`.
 

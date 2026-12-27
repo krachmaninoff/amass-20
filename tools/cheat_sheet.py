@@ -80,6 +80,7 @@ def build():
         ('SEL', 'Store. Press again to confirm an overwrite.'),
         ('HOME', 'Cancel without saving.'),
     ])
+    text(29, a+4, 'Amber: jack. Teal: source. Filled key, outlined action.', 8.5, 'hebo', TEAL, 290)
     y = max(a, b)+2
 
     def table(columns, rows, height=11.6):
@@ -180,7 +181,7 @@ def build():
     if y > 804:
         raise ValueError(f'Controls overflow the page: {y:.1f}')
     page.draw_line((24, 808), (571, 808), color=TEAL, width=.6)
-    text(24, 822, 'AMASS-20   /   v1.2', 9, 'cobo', TEAL)
+    text(24, 822, 'AMASS-20   /   v1.2.1', 9, 'cobo', TEAL)
     text(375, 822, 'github.com/krachmaninoff/amass-20', 9, 'hebo', TEAL)
     page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(371,810,571,828),
                       'uri':'https://github.com/krachmaninoff/amass-20'})
