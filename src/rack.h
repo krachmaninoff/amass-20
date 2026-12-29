@@ -3,8 +3,7 @@
 
 #include "patch.h"
 
-/* Session instrument, independent of the AM20 program and the preset index.
-   Alternate racks share a three-socket expansion position on the matrix. */
+/* Presets carry this ID. All racks share wire IDs, not panel coordinates. */
 enum RackId {
     RACK_CLASSIC, RACK_FOLD, RACK_PHASE, RACK_SYNC, RACK_SUB, RACK_CHOIR,
     RACK_BELL, RACK_PLUCK, RACK_REED, RACK_VOWEL, RACK_GONG,
@@ -25,6 +24,7 @@ typedef struct {
     bool edge;
 } RackState;
 extern const RackSpec racks[RACK_COUNT];
+extern const char *const rack_family[RACK_COUNT];
 enum RackPath { HP_TO_LP, LP_TO_HP, PARALLEL_BANDS };
 static inline enum RackPath rack_path(unsigned id)
 {

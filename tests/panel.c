@@ -1,4 +1,5 @@
 #include "panel.h"
+#include "rack.h"
 
 /* Zig cc defines NDEBUG at -O2. Always execute the host checks. */
 #undef NDEBUG
@@ -105,10 +106,47 @@ static void check_cable_layers(void)
     }
 }
 
+static void check_rack_navigation(void)
+{
+    for (unsigned rack=1;rack<RACK_COUNT;++rack) {
+        int x[JACK_COUNT]={0},y[JACK_COUNT]={0},hits[JACK_COUNT]={0};
+        for (int r=0;r<N;++r) for (int k=0;k<N;++k) {
+            int j=rack_hit(rack,k,r);
+            if (!j) continue;
+            assert(j>0 && j<JACK_COUNT && r>=18 && r<204);
+            x[j]+=k; y[j]+=r; ++hits[j];
+        }
+        bool seen[JACK_COUNT]={false};
+        seen[KEY_CV]=true;
+        for (int j=1;j<JACK_COUNT;++j) {
+            assert(hits[j]>700);
+            x[j]/=hits[j]; y[j]/=hits[j];
+            assert(rack_hit(rack,x[j],y[j])==j);
+        }
+        for (int step=0;step<JACK_COUNT;++step) for (int j=1;j<JACK_COUNT;++j) if (seen[j]) {
+            int h=rack_move(rack,j,1,0),v=rack_move(rack,j,0,1);
+            assert(h!=j && v!=j && y[h]==y[j] && x[v]==x[j]);
+            assert(rack_move(rack,h,-1,0)==j && rack_move(rack,v,0,-1)==j);
+            seen[h]=seen[v]=true;
+        }
+        for (int j=1;j<JACK_COUNT;++j) assert(seen[j]);
+        Cursor c={.rack=rack,.focus=MOD_GAIN,.start=PULSE};
+        Patch p={0};
+        for (int j=1;j<KEY_CV;++j) p.from[j]=KEY_CV+j;
+        assert(bay_draw(screen,0,0,N,N,&c,&p,true));
+        for (int r=0;r<N;r+=8) {
+            assert(bay_draw(changed+r*N,0,r,N,8,&c,&p,true));
+        }
+        assert(!memcmp(screen,changed,sizeof screen));
+    }
+    puts("15 rack panels: all 510 sockets reachable, reversible navigation and dense tile parity passed");
+}
+
 int main(int argc, char **argv)
 {
     controls();
     check_cable_layers();
+    check_rack_navigation();
     const PanelFilter cases[]={base, {15000,1,15000,1,PANEL_BUFFERED,4},
         {50,0,50,0,PANEL_LOADED,0}, {9876,.92f,105,.8f,PANEL_BUFFERED,1},
         {50,0,15000,0,PANEL_LOADED,2}};

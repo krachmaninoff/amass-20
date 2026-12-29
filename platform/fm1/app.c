@@ -1001,7 +1001,7 @@ void app_input_only(void)
             token=plat_lock(); am_bus.esp=am_ui.esp; plat_unlock(token);
         }
     } else if (am_ui.page==AM_PATCH) {
-        focus_jack(&am_cursor,bay_move(am_cursor.focus,d[EN_SELECT],d[EN_K1]));
+        focus_jack(&am_cursor,rack_move(am_lib.rack,am_cursor.focus,d[EN_SELECT],d[EN_K1]));
         patch_step(&am_cursor,&am_edit.cables,d[EN_K2]);
         am_cursor.view=(am_cursor.view+PATCH_VIEWS+d[EN_K3]%PATCH_VIEWS)%PATCH_VIEWS;
         if (AM_TAP(B_LFO)) am_cursor.trace=!am_cursor.trace;

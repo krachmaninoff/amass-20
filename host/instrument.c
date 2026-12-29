@@ -101,7 +101,7 @@ API int analog_status(void)
 
 API int point(int x,int y)
 {
-    int j=page || programs.open?0:bay_hit(x,y);
+    int j=page || programs.open?0:rack_hit(programs.rack,x,y);
     if (j) focus_jack(&cursor,j);
     return j;
 }
@@ -109,7 +109,7 @@ API int point(int x,int y)
 API void move_focus(int x,int y)
 {
     if (programs.open) return;
-    focus_jack(&cursor,bay_move(cursor.focus,x,y));
+    focus_jack(&cursor,rack_move(programs.rack,cursor.focus,x,y));
 }
 
 API void action(int op)

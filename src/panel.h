@@ -30,9 +30,11 @@ bool panel_turn(PanelFilter *state, int knob, int detents, bool fine);
 bool panel_draw(uint16_t *pixels, int x, int y, int w, int h,
                 PanelView view, const PanelFilter *state);
 
-/* Fixed socket centres are shared with the host's hit testing. */
+/* Legacy MS-20 coordinates and rack-specific display navigation. */
 int bay_hit(int x, int y);
 int bay_move(int jack_id, int column, int row);
+int rack_hit(unsigned rack,int x,int y);
+int rack_move(unsigned rack,int jack_id,int column,int row);
 typedef struct {
     float volts[JACK_COUNT], hz, confidence, threshold;
     bool peak, gate, usb, linked, stable;

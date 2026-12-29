@@ -258,6 +258,140 @@ int bay_move(int j,int column,int row)
     return KEY_CV;
 }
 
+/* Layout is presentation only. Stable jack IDs, not cell numbers, travel
+   with cables and presets. Zero denotes a non-interactive engraving. */
+typedef struct {
+    uint8_t cols,rows,below,hardware;
+    Ink base,face,trim,plate,legend;
+    uint8_t cells[36];
+} Fascia;
+
+/* Six-wide panels use paired three-jack modules. The other panels use
+   strips of five, either as horizontal rows or vertical channel strips. */
+#define KEYS KEY_CV,KEY_GATE,WHEEL
+#define PITCHES BOTH_HZ,TWO_HZ,FREQ
+#define FILTERS AUDIO_IN,HP_CV,LP_CV
+#define OUTPUT INITIAL,AUDIO_OUT,0
+#define CONTOUR EG1,INV1,INV2
+#define GATES TRIG,TRIG1,SWITCH
+#define MOTION RAMP,PULSE,TOTAL
+#define NOISE WHITE,PINK,0
+#define SAMPLE SAMPLE_IN,CLOCK_IN,HOLD
+#define UNIT MOD_IN,MOD_GAIN,MOD_OUT
+#define FRONT ESP_IN,AMP,BAND
+#define DETECTOR PITCH,FOLLOW,DETECT
+#define KEYS5 KEY_CV,KEY_GATE,PITCHES
+#define FILTER5 FILTERS,INITIAL,AUDIO_OUT
+#define ENV5 CONTOUR,TRIG,TRIG1
+#define MOD5 MOTION,WHITE,PINK
+#define CLOCK5 SAMPLE,WHEEL,SWITCH
+#define ESP5 FRONT,PITCH,FOLLOW
+#define UNIT5 UNIT,0,DETECT
+#define FACE(bg,fg,trim,in,out) RGB(bg),RGB(fg),RGB(trim),RGB(in),RGB(out)
+enum { RIM, SQUARE, BRASS, BANANA, PIN };
+static const Fascia fascias[RACK_COUNT]={
+    [RACK_FOLD]={6,6,0,BANANA,FACE(0xf6d8a1,0xffefcb,0xc45c33,0x542744,0xffd376),
+        {PITCHES,KEYS,UNIT,MOTION,FILTERS,OUTPUT,CONTOUR,GATES,NOISE,SAMPLE,FRONT,DETECTOR}},
+    [RACK_PHASE]={7,5,0,RIM,FACE(0x071832,0x102e52,0x307093,0x11223f,0x9fe5ff),
+        {KEYS5,UNIT5,MOD5,CLOCK5,ENV5,FILTER5,ESP5}},
+    [RACK_SYNC]={5,7,0,SQUARE,FACE(0x181916,0x383a34,0xd7b526,0x161914,0xffdf62),
+        {KEYS5,MOD5,UNIT5,FILTER5,ENV5,CLOCK5,ESP5}},
+    [RACK_SUB]={6,6,1,BRASS,FACE(0x411418,0x802526,0xb94832,0x351117,0xffddaa),
+        {KEYS,CONTOUR,PITCHES,GATES,UNIT,FILTERS,MOTION,OUTPUT,SAMPLE,NOISE,DETECTOR,FRONT}},
+    [RACK_CHOIR]={7,5,1,BRASS,FACE(0x392136,0x724459,0xb6866a,0x33172f,0xffedc4),
+        {MOD5,ENV5,KEYS5,UNIT5,FILTER5,CLOCK5,ESP5}},
+    [RACK_BELL]={6,6,0,RIM,FACE(0x939fa1,0xe3e6dc,0x5d6e72,0x263645,0xffefbd),
+        {CONTOUR,UNIT,GATES,PITCHES,KEYS,MOTION,SAMPLE,NOISE,OUTPUT,FILTERS,FRONT,DETECTOR}},
+    [RACK_PLUCK]={5,7,1,BRASS,FACE(0x442619,0x995431,0xdfa454,0x40200f,0xffdfa1),
+        {MOD5,CLOCK5,KEYS5,UNIT5,ENV5,FILTER5,ESP5}},
+    [RACK_REED]={7,5,0,BANANA,FACE(0x13362b,0x255344,0x78a266,0x103124,0xe1ec9a),
+        {CLOCK5,MOD5,UNIT5,KEYS5,ENV5,ESP5,FILTER5}},
+    [RACK_VOWEL]={6,6,1,RIM,FACE(0x481934,0x802f61,0xaf5278,0x35102a,0xffc7cf),
+        {MOTION,KEYS,SAMPLE,UNIT,NOISE,PITCHES,FRONT,DETECTOR,FILTERS,OUTPUT,CONTOUR,GATES}},
+    [RACK_GONG]={5,7,0,BRASS,FACE(0x0b3439,0x155158,0x44887d,0x0a272c,0xfadc9d),
+        {ENV5,UNIT5,KEYS5,MOD5,FILTER5,ESP5,CLOCK5}},
+    [RACK_LOGIC]={7,5,0,PIN,FACE(0x0d200d,0x203a17,0x4e7623,0x071704,0xbbfa69),
+        {KEYS5,ENV5,CLOCK5,MOD5,UNIT5,FILTER5,ESP5}},
+    [RACK_CLOCK]={6,6,0,SQUARE,FACE(0x211c4a,0x393876,0x7365b4,0x1b153b,0xc8ccff),
+        {SAMPLE,MOTION,KEYS,NOISE,PITCHES,UNIT,CONTOUR,GATES,FRONT,DETECTOR,FILTERS,OUTPUT}},
+    [RACK_STEPS]={5,7,1,PIN,FACE(0xd9c7aa,0xf6e6c8,0xb65622,0x352a28,0xffc278),
+        {CLOCK5,MOD5,UNIT5,KEYS5,FILTER5,ENV5,ESP5}},
+    [RACK_GATE]={6,6,0,BANANA,FACE(0x201211,0x542321,0xab492a,0x2d0c0b,0xffb67d),
+        {GATES,CONTOUR,KEYS,PITCHES,FILTERS,UNIT,OUTPUT,MOTION,NOISE,SAMPLE,DETECTOR,FRONT}},
+    [RACK_SWARM]={7,5,1,RIM,FACE(0x416174,0x739797,0xb7d9ca,0x193849,0xd5ffea),
+        {ESP5,KEYS5,MOD5,UNIT5,CLOCK5,ENV5,FILTER5}}
+};
+#undef KEYS
+#undef PITCHES
+#undef FILTERS
+#undef OUTPUT
+#undef CONTOUR
+#undef GATES
+#undef MOTION
+#undef NOISE
+#undef SAMPLE
+#undef UNIT
+#undef FRONT
+#undef DETECTOR
+#undef KEYS5
+#undef FILTER5
+#undef ENV5
+#undef MOD5
+#undef CLOCK5
+#undef ESP5
+#undef UNIT5
+#undef FACE
+
+static int bay_cell(const Fascia *f,int r,int k)
+{
+    return f->cols==7?f->cells[k*5+r]:f->cells[r*f->cols+k];
+}
+
+static Point bay_position(const Fascia *f,int r,int k)
+{
+    int x=f->cols==7?18+34*k:f->cols==5?26+47*k:20+39*k+(k>=3?5:0);
+    int y=f->rows==7?18+26*r:f->rows==5?18+37*r:18+31*r;
+    return (Point){x,y+(f->below?(f->rows==7?7:10):(f->rows==7?17:f->rows==5?22:18))};
+}
+
+int rack_hit(unsigned id,int x,int y)
+{
+    if (!id) return bay_hit(x,y);
+    if (id>=RACK_COUNT || x<0 || x>=240 || y<18 || y>=204) return 0;
+    const Fascia *f=&fascias[id];
+    int row=(y-18)/(f->rows==7?26:f->rows==5?37:31);
+    if (row>=f->rows) return 0;
+    int col=0;
+    while (col+1<f->cols && 2*x>=bay_position(f,row,col).x+bay_position(f,row,col+1).x) ++col;
+    return bay_cell(f,row,col);
+}
+
+/* A detent visits one real jack. Reduce large deltas by the number of
+   occupied positions on that axis, skipping the printed diagram cells. */
+static int bay_shift(const Fascia *f,int row,int col,int delta,bool vertical)
+{
+    int stops[7],n=0,at=0;
+    for (int i=0;i<(vertical?f->rows:f->cols);++i) {
+        if (!bay_cell(f,vertical?i:row,vertical?col:i)) continue;
+        if (i==(vertical?row:col)) at=n;
+        stops[n++]=i;
+    }
+    return stops[(at+n+delta%n)%n];
+}
+
+int rack_move(unsigned id,int j,int column,int row)
+{
+    if (!id) return bay_move(j,column,row);
+    if (id>=RACK_COUNT || j<=0 || j>=JACK_COUNT) return KEY_CV;
+    const Fascia *f=&fascias[id];
+    for (int r=0;r<f->rows;++r) for (int k=0;k<f->cols;++k) if (bay_cell(f,r,k)==j) {
+        int x=column?bay_shift(f,r,k,column,false):k;
+        int y=row?bay_shift(f,r,x,row,true):r;
+        return bay_cell(f,y,x);
+    }
+    return KEY_CV;
+}
+
 typedef struct { Ink shade, body, glint; } Cord;
 static const Cord cords[]={
     {RGB(0x075853),RGB(0x1bc5ad),RGB(0x8afde1)},
@@ -545,6 +679,225 @@ static void rack_emblem(Tile t,unsigned rack,int x,int y,int scale,Ink ink)
 
 static Ink rack_color(unsigned rack) { return RGB(racks[rack].color); }
 
+/* Front-panel stock. These patterns are drawn behind the live patch, never
+   baked into the cable graph. The margins also separate functional groups. */
+static void rack_stock(Tile t,unsigned id,int top,int bottom)
+{
+    const Fascia *f=&fascias[id];
+    int h=bottom-top;
+    rect(t,0,top,240,h,f->base);
+    switch (id) {
+    case RACK_FOLD: /* cream split panels, contrasting diagonal silk screen */
+        rect(t,120,top,120,h,f->face);
+        for (int i=0;i<h;++i) rect(t,115+((i>>2)&7),top+i,4,1,f->trim);
+        for (int y=top;y<bottom;y+=62) rect(t,1,y,238,2,f->trim);
+        break;
+    case RACK_PHASE: /* blue oscilloscope graticule */
+        for (int x=1;x<240;x+=17) rect(t,x,top,1,h,f->face);
+        for (int y=top;y<bottom;y+=9) rect(t,0,y,240,1,f->face);
+        for (int r=1;r<5;++r) {
+            int radius=r*21;
+            for (int a=-radius;a<=radius;++a) {
+                int b=(int)sqrtf((float)(radius*radius-a*a));
+                if (b<h/2) for (int sign=-1;sign<=1;sign+=2)
+                    dot(t,120+a,top+h/2+sign*b,f->trim);
+            }
+        }
+        break;
+    case RACK_SYNC: /* industrial transverse rails */
+        for (int y=top;y<bottom;y+=26) {
+            rect(t,7,y,226,24,f->face);
+            for (int i=0;i<24;++i) rect(t,1+(i&3),y+i,2,1,f->trim);
+            rect(t,235,y,3,24,f->trim);
+        }
+        break;
+    case RACK_SUB: /* red enamel with a central pair of black bus bars */
+        rect(t,43,top,154,h,f->face);
+        for (int x=114;x<=124;x+=5) rect(t,x,top,3,h,f->plate);
+        for (int y=top;y<bottom;y+=62) rect(t,4,y,232,2,f->trim);
+        break;
+    case RACK_CHOIR: /* organ stop tabs */
+        for (int i=0;i<7;++i) {
+            int x=3+34*i;
+            rect(t,x,top,30,h,(i&1)?f->face:RGB(0x51304a));
+            rect(t,x,top,1,h,f->trim); rect(t,x+29,top,1,h,BLACK);
+            rect(t,x+3,top,24,3,i==3?rack_color(id):f->trim);
+        }
+        break;
+    case RACK_BELL: /* horizontal brushed aluminium */
+        for (int i=0;i<h;++i) rect(t,0,top+i,240,1,(i&3)==0?RGB(0xbecac8):f->face);
+        for (int y=top;y<bottom;y+=62) rect(t,0,y,240,1,f->trim);
+        for (int x=39;x<240;x+=79) rect(t,x,top,2,h,f->base);
+        break;
+    case RACK_PLUCK: /* wooden soundboard and five strings */
+        for (int i=0;i<h;++i) {
+            int band=(i*13+(i>>2))&31;
+            rect(t,0,top+i,240,1,band<5?RGB(0x743c26):band<21?f->face:RGB(0x884a28));
+            rect(t,band*6,top+i,24,1,RGB(0x733e27));
+        }
+        for (int x=26;x<240;x+=47) {
+            rect(t,x,top,2,h,f->plate); rect(t,x-1,top,1,h,f->trim);
+        }
+        break;
+    case RACK_REED: /* fluted lacquered pipes */
+        for (int x=1;x<240;x+=34) {
+            rect(t,x+3,top,27,h,f->face);
+            rect(t,x+6,top,2,h,f->trim); rect(t,x+27,top,3,h,RGB(0x15382d));
+            rect(t,x+31,top,2,h,BLACK);
+        }
+        break;
+    case RACK_VOWEL: /* paired pink and plum formant bands */
+        for (int i=0;i<h;++i) {
+            int a=(i&63)-32;
+            int w=34+(a*a>>5);
+            rect(t,120-w,top+i,2*w,1,f->face);
+            rect(t,117-w,top+i,2,1,f->trim); rect(t,121+w,top+i,2,1,f->trim);
+        }
+        break;
+    case RACK_GONG: /* concentric hammer marks in verdigris */
+        for (int r=13;r<h/2;r+=9) {
+            disc(t,120,top+h/2,h/2-r+9,((r/9)&1)?f->face:f->base);
+        }
+        for (int x=0;x<240;x+=236) rect(t,x,top,4,h,f->trim);
+        break;
+    case RACK_LOGIC: /* stepped PCB traces with terminal pads */
+        for (int x=1;x<240;x+=34) for (int y=top;y<bottom;y+=37) {
+            rect(t,x,y,1,20,f->trim); rect(t,x,y+19,9,1,f->trim);
+            rect(t,x+8,y+19,1,18,f->trim); rect(t,x,y+36,9,1,f->trim);
+            rect(t,x+6,y+31,5,4,f->trim); rect(t,x+7,y+32,3,2,BLACK);
+        }
+        break;
+    case RACK_CLOCK: /* interlaced clock lanes */
+        for (int r=0;r<6;++r) for (int k=0;k<6;++k) {
+            int x=1+k*39+(k>=3?5:0), y=top+r*31;
+            rect(t,x,y,38,30,((r^k)&1)?f->face:f->base);
+            rect(t,x,y+(((r^k)&1)?2:27),38,2,f->trim);
+        }
+        break;
+    case RACK_STEPS: /* stepped orange registration marks on kraft stock */
+        for (int i=0;i<7;++i) {
+            rect(t,3,top+i*26,234,25,(i&1)?f->face:f->base);
+            rect(t,0,top+i*26,8+i*3,25,f->trim);
+            rect(t,214+i*3,top+i*26,26-i*3,25,f->plate);
+        }
+        break;
+    case RACK_GATE: /* heater slots, three independently framed banks */
+        for (int i=0;i<3;++i) {
+            int y=top+i*62;
+            rect(t,3,y,234,60,f->face);
+            for (int x=7;x<236;x+=8) rect(t,x,y+3,3,54,f->base);
+            rect(t,118,y,4,60,f->trim);
+        }
+        break;
+    case RACK_SWARM: /* offset banks of circular apertures */
+        for (int r=0;r<5;++r) for (int k=0;k<7;++k) {
+            int x=18+34*k,y=top+10+37*r;
+            disc(t,x,y,13,(k+r)&1?f->face:f->trim);
+            disc(t,x,y,12,f->plate);
+        }
+        break;
+    default:break;
+    }
+}
+
+static void rack_socket(Tile t,unsigned id,Point q,bool focus,bool target,bool origin)
+{
+    const Fascia *f=&fascias[id];
+    int x=q.x,y=q.y;
+    Ink rim=f->legend;
+    switch (f->hardware) {
+    case SQUARE:
+        rect(t,x-8,y-7,17,15,BLACK); rect(t,x-7,y-6,15,13,rim);
+        rect(t,x-6,y-5,13,11,f->plate); rect(t,x-4,y-4,9,9,STEEL);
+        break;
+    case BRASS:
+        disc(t,x,y,8,BLACK); disc(t,x,y,7,RGB(0xc68a42));
+        rect(t,x-4,y-6,9,2,RGB(0xffdf8f)); disc(t,x,y,5,RGB(0x714022));
+        break;
+    case BANANA:
+        disc(t,x,y,8,BLACK); disc(t,x,y,7,rim); disc(t,x,y,6,f->trim);
+        disc(t,x-3,y-3,1,BONE); break;
+    case PIN:
+        rect(t,x-6,y-6,13,13,f->plate);
+        for (int k=-1;k<=1;k+=2) rect(t,x+7*k-1,y-2,3,5,rim);
+        disc(t,x,y,5,rim); break;
+    default:
+        disc(t,x,y,8,rim); disc(t,x,y,7,f->plate); disc(t,x,y,5,rim);
+    }
+    disc(t,x,y,4,BLACK);
+    if (target) { rect(t,x-1,y-2,3,5,MINT); rect(t,x-2,y-1,5,3,MINT); }
+    if (focus || origin) for (int side=-1;side<=1;side+=2) {
+        Ink ink=origin?MINT:HONEY;
+        int left=x+(side<0?-13:9);
+        rect(t,left-1,y-8,7,17,BLACK);
+        rect(t,x+(side<0?-13:12),y-7,2,15,ink);
+        rect(t,left,y-7,5,2,ink); rect(t,left,y+6,5,2,ink);
+    }
+}
+
+static void rack_header(Tile t,unsigned rack,bool trace,bool gate)
+{
+    const Fascia *f=&fascias[rack];
+    Ink color=rack_color(rack);
+    rect(t,0,0,240,17,f->plate);
+    if (f->below) {
+        rect(t,0,0,77,17,color);
+        center(t,38,5,racks[rack].name,1,BLACK);
+        rack_emblem(t,rack,82,3,1,color);
+    } else {
+        rack_emblem(t,rack,6,3,1,color);
+        label(t,28,5,racks[rack].name,1,color);
+        for (int i=0;i<4;++i) rect(t,82+i*4,4,2,9,i==0?color:f->trim);
+    }
+    label(t,104,5,trace?"TRACE":"PATCH",1,BONE);
+    label(t,149,5,"IN",1,BONE); rect(t,173,3,27,11,f->legend); label(t,178,5,"OUT",1,BLACK);
+    disc(t,222,8,5,f->trim); disc(t,222,8,4,gate?HONEY:BLACK);
+}
+
+static void rack_bay(Tile t,const Cursor *c,const Patch *p,Point *pos,int source,bool gate)
+{
+    const Fascia *f=&fascias[c->rack];
+    rack_stock(t,c->rack,17,205);
+    rack_header(t,c->rack,c->trace,gate);
+    for (int r=0;r<f->rows;++r) for (int k=0;k<f->cols;++k) {
+        int id=bay_cell(f,r,k);
+        Point q=bay_position(f,r,k);
+        if (!id) {
+            rect(t,q.x-12,q.y-7,25,15,f->plate);
+            rack_emblem(t,c->rack,q.x-7,q.y-4,1,rack_color(c->rack));
+            continue;
+        }
+        pos[id]=q;
+        if (id==MOD_IN || id==MOD_GAIN || id==MOD_OUT) {
+            rect(t,q.x-15,q.y-7,31,15,f->plate);
+            rect(t,q.x-15,q.y-7,31,1,rack_color(c->rack));
+            rect(t,q.x-15,q.y+7,31,1,rack_color(c->rack));
+        } else if (inlet(id) && !p->from[id]) {
+            for (int x=-15;x<=13;x+=4) rect(t,q.x+x,q.y,2,1,f->legend);
+        }
+        rack_socket(t,c->rack,q,id==c->focus,c->start && inlet(id)!=inlet(c->start),id==source || id==c->start);
+    }
+}
+
+static void rack_legends(Tile t,const Cursor *c,const Point *pos,int source,const bool *plugged)
+{
+    const Fascia *f=&fascias[c->rack];
+    for (int j=1;j<JACK_COUNT;++j) {
+        bool target=c->start && inlet(j)!=inlet(c->start);
+        bool module=j==MOD_IN || j==MOD_GAIN || j==MOD_OUT;
+        const char *tag=rack_tag(c->rack,j);
+        int x=pos[j].x,y=pos[j].y+(f->below?9:-18);
+        int half=width(tag,1)/2+2;
+        Ink light=module?rack_color(c->rack):f->legend;
+        Ink dark=f->plate;
+        if (j==c->focus || j==c->start) { light=HONEY; dark=BLACK; }
+        else if (target || j==source || (c->trace && plugged[j])) { light=MINT; dark=BLACK; }
+        else if (c->start) light=RGB(0x909897);
+        rect(t,x-half,y,2*half+1,9,inlet(j)?dark:light);
+        center(t,x,y+1,tag,1,inlet(j)?light:dark);
+    }
+}
+
 static void rack_plate(Tile t,unsigned rack,int x,int y,int w,int h)
 {
     Ink color=rack_color(rack);
@@ -569,29 +922,19 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
     int focus=c->focus;
     unsigned rack=c->rack;
     if (rack>=RACK_COUNT) return false;
-    Ink finish=rack_color(rack);
     int source=!c->start && inlet(focus)?p->from[focus]:0;
-    rect(t,0,0,240,240,COAL);
-    rect(t,0,0,240,16,BLACK);
-    if (rack) {
-        rect(t,3,2,62,12,finish);
-        center(t,34,5,racks[rack].name,1,BLACK);
-        rack_emblem(t,rack,70,3,1,finish);
-        label(t,94,5,c->trace?"TRACE":"PATCH",1,BONE);
-    } else {
+    if (rack) rack_bay(t,c,p,pos,source,gate);
+    else {
+        rect(t,0,0,240,240,COAL);
+        rect(t,0,0,240,16,BLACK);
         label(t,6,5,"AMASS-20",1,BONE); label(t,68,5,c->trace?"CABLE TRACE":"PATCH FIELD",1,HONEY);
+        label(t,156,5,"IN",1,BONE); rect(t,176,3,26,11,BONE); label(t,181,5,"OUT",1,BLACK);
+        disc(t,224,8,5,STEEL); disc(t,224,8,4,gate?HONEY:BLACK);
+        if (gate) rect(t,222,6,3,2,BONE);
     }
-    label(t,156,5,"IN",1,BONE); rect(t,176,3,26,11,BONE); label(t,181,5,"OUT",1,BLACK);
-    disc(t,224,8,5,STEEL); disc(t,224,8,4,gate?HONEY:BLACK);
-    if (gate) rect(t,222,6,3,2,BONE);
-    for (int r=0;r<6;++r) {
+    for (int r=0;!rack && r<6;++r) {
         int sy=36+31*r;
-        rect(t,3,sy-19,234,1,r==5?finish:STEEL);
-        if (rack && r==4) {
-            rect(t,120,sy-19,117,31,BLACK);
-            rect(t,120,sy-19,117,1,finish);
-            rect(t,235,sy-18,2,30,finish);
-        }
+        rect(t,3,sy-19,234,1,r==5?HONEY:STEEL);
         for (int k=0;k<6;++k) {
             int j=field[r][k];
             Point q=socket_at(r,k);
@@ -624,6 +967,11 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
     bool pending=c->start && inlet(focus)!=inlet(c->start);
     if (pending) cord(t,pos[c->start],pos[focus],cords[3],true);
     if (c->start) plug(t,pos[c->start],cords[3]);
+    if (rack) {
+        rack_legends(t,c,pos,source,plugged);
+        caption(t,c,p);
+        return true;
+    }
     /* Keep an opaque backing under every legend, including the two
        diagram cells crossed by long cables and dashed previews. */
     for (int r=1;r<=3;r+=2) {
@@ -634,11 +982,10 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
     for (int i=1;i<JACK_COUNT;++i) {
         Point q=pos[i];
         bool target=c->start && inlet(i)!=inlet(c->start);
-        bool special=rack && (i==MOD_IN || i==MOD_GAIN || i==MOD_OUT);
-        Ink accent=focus==i || c->start==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:c->start?STEEL:special?finish:BONE;
-        const char *tag=rack_tag(rack,i);
+        Ink accent=focus==i || c->start==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:c->start?STEEL:BONE;
+        const char *tag=jack[i].tag;
         int half=width(tag,1)/2+2;
-        rect(t,q.x-half,q.y-18,2*half+1,9,inlet(i)?(special?BLACK:COAL):accent);
+        rect(t,q.x-half,q.y-18,2*half+1,9,inlet(i)?COAL:accent);
         center(t,q.x,q.y-17,tag,1,inlet(i)?accent:BLACK);
     }
     caption(t,c,p);
@@ -716,12 +1063,35 @@ void module_draw(uint16_t *pixels,const char *title,const PanelKnob controls[4],
     }
 }
 
+/* Continue the metalwork around the shared scopes and four fixed controls. */
+static void rack_rails(Tile t,unsigned id,int y,int bottom)
+{
+    const Fascia *f=&fascias[id];
+    for (int i=0;i<4;++i) {
+        int x=60*i;
+        rect(t,x,y,60,9,f->face);
+        rect(t,x+1,y+1,58,2,f->trim);
+        rect(t,x+5,y+5,50,3,f->base);
+        for (int k=0;k<2;++k) {
+            disc(t,x+4+k*51,y+4,2,BLACK);
+            dot(t,x+4+k*51,y+4,f->legend);
+        }
+        rect(t,x,bottom,60,4,f->base);
+        rect(t,x+1,bottom,58,2,f->trim);
+    }
+}
+
 void rack_module_header(uint16_t *pixels,unsigned id)
 {
     if (!id || id>=RACK_COUNT) return;
     Tile t={pixels,0,0,240,240};
     rect(t,4,5,62,17,rack_color(id));
     center(t,35,10,racks[id].name,1,BLACK);
+    rack_rails(t,id,26,236);
+    rect(t,8,35,224,1,fascias[id].trim);
+    rect(t,8,103,224,1,fascias[id].trim);
+    rect(t,0,105,240,18,fascias[id].plate);
+    center(t,120,110,racks[id].circuit,1,fascias[id].legend);
 }
 
 static bool filter_screen(uint16_t *pixels,int x,int y,int w,int h,
@@ -739,6 +1109,9 @@ void rack_filter_draw(uint16_t *pixels,unsigned id,const PanelFilter *filters)
     label(t,147,12,path,1,BONE);
     rect(t,191,8,41,15,ink);
     center(t,211,12,filters->model?"LATE":"EARLY",1,BLACK);
+    rack_rails(t,id,31,236);
+    rect(t,0,32,6,87,fascias[id].base);
+    rect(t,234,32,6,87,fascias[id].base);
 }
 
 void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
@@ -747,7 +1120,10 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
     Tile t={pixels,0,0,240,240};
     const RackSpec *r=&racks[choice];
     Ink ink=rack_color(choice);
-    rect(t,0,0,240,240,COAL); rect(t,0,0,240,26,BLACK);
+    if (choice) rack_stock(t,choice,0,205);
+    else rect(t,0,0,240,240,COAL);
+    rect(t,0,0,240,26,BLACK);
+    rect(t,0,26,240,11,COAL);
     label(t,8,9,"PATCHBAY SYNTH",1,HONEY);
     label(t,125,9,"ON",1,SILVER); label(t,148,9,racks[active].name,1,MINT);
     for (unsigned i=0;i<RACK_COUNT;++i)
@@ -761,14 +1137,16 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
     const char *names[]={r->signal,r->control,r->output};
     for (int i=0;i<3;++i) {
         int x=44+76*i;
+        if (choice) rect(t,x-29,126,58,53,fascias[choice].plate);
         if (i==2) rect(t,x-27,128,54,13,ink);
         center(t,x,131,names[i],1,i==2?BLACK:ink);
-        socket_draw(t,(Point){x,153},false,false,false);
+        if (choice) rack_socket(t,choice,(Point){x,153},false,false,false);
+        else socket_draw(t,(Point){x,153},false,false,false);
         center(t,x,168,i==2?"OUTPUT":rack_normal(choice,i?MOD_GAIN:MOD_IN),1,SILVER);
     }
     rect(t,0,184,240,56,BLACK);
-    center(t,120,190,r->tip,1,ink);
-    center(t,120,205,"PRESET AND CABLES STAY IN PLACE",1,BONE);
+    center(t,120,190,rack_family[choice],1,BONE);
+    center(t,120,205,r->tip,1,ink);
     bay_hint(t,60,"SEL","APPLY",MINT); bay_hint(t,180,"HOME","CANCEL",SILVER);
 }
 

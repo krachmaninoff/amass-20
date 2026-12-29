@@ -15,25 +15,27 @@ In the offline **Web Player**, open Settings → Patchbay synth, select a rack a
 
 [View all 16 patchbays at native resolution](patchbays.png) · [Print the illustrated guide (page 2)](AMASS-20-cheat-sheet.pdf#page=2)
 
-The last three sockets of row five stay in the same positions. In the following table the first two names are inputs; the third is an output. Patch the output to EXT to mix it back in, INPUT to analyze it with ESP, or a modulation input to run that destination at audio rate. The default MS-20 module remains SIG, CTRL and VCA.
+The MS-20 keeps SIG, CTRL and VCA in row five. The other racks group their modules differently: **SELECT** moves horizontally, **K1** vertically, skipping decorative cells. The three sockets with colored rails are the rack module. Light text on dark plates marks inputs; reversed labels mark outputs. Cables and focus follow their jack when the layout changes.
 
-| Rack | Signal · control → output | Circuit and first experiment |
-|---|---|---|
-| Prism | DRIVE · FOLDS → FOLD | Wavefolder. Patch TRI to FOLDS for swept harmonics. |
-| Orbit | MOD · INDEX → PM | Phase modulation. Send HOLD to INDEX with Glass Dice for stepped sidebands. |
-| Ratchet | BEND · RATIO → SYNC | Hard-sync triangle reset by oscillator 1. Sweep WHEEL into RATIO. |
-| Anchor | CROSS · DEPTH → SUB | Octave divider. Alternate sub levels with PULS into DEPTH. |
-| Chancel | CHIME · STOPS → ORGAN | Additive drawbars. Animate the upper partials with TRI into STOPS. |
-| Alloy | BEND · STRIK → BELL | Inharmonic oscillator pair. Try REV1 into STRIK for a sustained upper tone. |
-| Trestle | EXCIT · DECAY → WIRE | Damped string loop. Replace white excitation with PINK. |
-| Cane | BRETH · AIR → BORE | Nonlinear reed and delay bore. Feed TRI into AIR. |
-| Throat | THRU · MOUTH → VOX | Windowed formant oscillator. Sweep WHEEL into MOUTH. |
-| Gong | BEND · MASS → METAL | Cross-coupled phase and frequency modulation. Patch WHEEL into MASS. |
-| Relay | B · BIAS → XOR | Pulse comparator and exclusive OR. Feed TRI into B. |
-| Loom | SOUND · RATE → LATCH | Pitch-linked sample clock. Feed WHEEL into RATE. |
-| Terrace | ADD · BITS → STAIR | Amplitude quantizer. Alternate resolutions with PULS into BITS. |
-| Ember | FEED · OPEN → LPG | Slewed low-pass gate. Send PULS into OPEN. |
-| Murmur | DRIFT · SPACE → FLOCK | Detuned oscillator cluster. Feed TRI into SPACE for moving beats. |
+The references below describe the synthesis technique or instrument family that inspired each original rack. They do not imply a circuit-accurate reproduction. The first two jack names are inputs; the third is an output. Patch the output to EXT to mix it back in, INPUT to analyze it with ESP, or a modulation input to run that destination at audio rate.
+
+| Rack | Inspiration | Signal · control → output | Circuit and first experiment |
+|---|---|---|---|
+| Prism | Buchla-style West Coast complex oscillator | DRIVE · FOLDS → FOLD | Wavefolder. Patch TRI to FOLDS for swept harmonics. |
+| Orbit | DX-style digital FM | MOD · INDEX → PM | Phase modulation. Send HOLD to INDEX with Glass Dice for stepped sidebands. |
+| Ratchet | Prophet-style sync lead | BEND · RATIO → SYNC | Hard-sync triangle reset by oscillator 1. Sweep WHEEL into RATIO. |
+| Anchor | SH-101-style bass monosynth | CROSS · DEPTH → SUB | Octave divider. Alternate sub levels with PULS into DEPTH. |
+| Chancel | Hammond-style tonewheel organ | CHIME · STOPS → ORGAN | Additive drawbars. Animate the upper partials with TRI into STOPS. |
+| Alloy | Additive bell synthesis | BEND · STRIK → BELL | Inharmonic oscillator pair. Try REV1 into STRIK for a sustained upper tone. |
+| Trestle | Karplus-Strong string synthesis | EXCIT · DECAY → WIRE | Damped string loop. Replace white excitation with PINK. |
+| Cane | Woodwind waveguides | BRETH · AIR → BORE | Nonlinear reed and delay bore. Feed TRI into AIR. |
+| Throat | FOF-style vocal synthesis | THRU · MOUTH → VOX | Windowed formant oscillator. Sweep WHEEL into MOUTH. |
+| Gong | West Coast complex oscillator | BEND · MASS → METAL | Cross-coupled phase and frequency modulation. Patch WHEEL into MASS. |
+| Relay | CMOS logic synths | B · BIAS → XOR | Pulse comparator and exclusive OR. Feed TRI into B. |
+| Loom | Modular sample-and-hold | SOUND · RATE → LATCH | Pitch-linked sample clock. Feed WHEEL into RATE. |
+| Terrace | Low-bit digital synthesis | ADD · BITS → STAIR | Amplitude quantizer. Alternate resolutions with PULS into BITS. |
+| Ember | Buchla-style plucked voices | FEED · OPEN → LPG | Slewed low-pass gate. Send PULS into OPEN. |
+| Murmur | Analog string ensembles | DRIFT · SPACE → FLOCK | Detuned oscillator cluster. Feed TRI into SPACE for moving beats. |
 
 **Signal path.** On alternate racks oscillator 1 supplies pitch and excitation. Its level sets the module's mixer contribution. Oscillator 2 still has a separate level; its pre-mixer signal normally drives the first module input except on Trestle (WHITE) and Cane (PINK). The second input normally receives REV1 or REV2 as shown on the card. Patching either socket overrides its normal. The controls accept 0–5 virtual volts; negative portions are clipped. The direct audio tap is bounded to ±2.5 V. Feedback follows the existing one-sample cable rule.
 

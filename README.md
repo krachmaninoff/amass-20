@@ -20,7 +20,7 @@ Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noi
 
 ![Selecting PRISM, browsing U01 Glass Dice with PRISM shown, and recalling its patch field with DRIVE, FOLDS and FOLD jacks](docs/rack-recall.png)
 
-**F01–F48** recall MS-20. **F49–F63** each recall one of the [15 alternate racks](docs/RACKS.md#module-guide). Each rack gives the last three sockets in row five a different role. For example, on PRISM, patch **TRI → FOLDS** to sweep the harmonics.
+**F01–F48** recall MS-20. **F49–F63** each recall one of the [15 alternate racks](docs/RACKS.md#module-guide). Each has its own [panel layout](docs/patchbays.png). The three highlighted sockets form the rack module. For example, on PRISM, patch **TRI → FOLDS** to sweep the harmonics.
 
 Legacy patches load on MS-20. **Back up before saving an alternate rack:** earlier firmware cannot read a bank containing an alternate-rack patch. See [format and MIDI compatibility](docs/RACKS.md#save-a-variation).
 

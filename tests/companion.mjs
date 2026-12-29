@@ -116,7 +116,12 @@ for(let id=0;id<16;id++){
     assert.deepEqual(saved.slice(5,164),program.slice(5,164));
     assert(w.choose_rack(0));bytes(w.web_bytes(),168).set(saved);
     assert(w.web_patch(168));assert.equal(w.current_rack(),id);
-    w.point(178,36);
+    // Locate FREQ by wire ID in the current drawing, not the MS-20 coordinate.
+    let found=false;
+    for(let y=21;y<204&&!found;y+=12)for(let x=10;x<240;x+=16){
+        if(w.point(x,y)===3){found=true;break}
+    }
+    assert(found && w.web_focus()===3);
     const start=w.web_tag(26), title=bytes(start,8);
     labels.add(new TextDecoder().decode(title.subarray(0,title.indexOf(0))));
     graphics.add(Buffer.from(snapshot()).toString('base64'));

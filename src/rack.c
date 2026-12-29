@@ -1,6 +1,26 @@
 #include "rack.h"
 #include <math.h>
 
+/* Family resemblances, not hardware model claims. */
+const char *const rack_family[RACK_COUNT]={
+    [RACK_CLASSIC]="KORG MS-20 / SUBTRACTIVE",
+    [RACK_FOLD]="BUCHLA STYLE COMPLEX OSCILLATOR",
+    [RACK_PHASE]="DX STYLE DIGITAL FM SYNTH",
+    [RACK_SYNC]="PROPHET STYLE SYNC LEAD",
+    [RACK_SUB]="SH-101 STYLE MONO BASS",
+    [RACK_CHOIR]="HAMMOND STYLE TONEWHEEL ORGAN",
+    [RACK_BELL]="ADDITIVE BELL SYNTH",
+    [RACK_PLUCK]="KARPLUS-STRONG STYLE STRING MODEL",
+    [RACK_REED]="WAVEGUIDE WOODWIND MODEL",
+    [RACK_VOWEL]="FOF STYLE VOCAL SYNTH",
+    [RACK_GONG]="WEST COAST COMPLEX OSCILLATOR",
+    [RACK_LOGIC]="CMOS LOGIC SYNTH",
+    [RACK_CLOCK]="MODULAR SAMPLE AND HOLD SYNTH",
+    [RACK_STEPS]="LOW BIT DIGITAL SYNTH",
+    [RACK_GATE]="BUCHLA STYLE PLUCKED SYNTH",
+    [RACK_SWARM]="ANALOG STRING ENSEMBLE STYLE"
+};
+
 /* An unassigned signal source means the second oscillator, before its mixer.
    All external sources read the same one-sample-old taps as the main patch. */
 const RackSpec racks[RACK_COUNT]={
