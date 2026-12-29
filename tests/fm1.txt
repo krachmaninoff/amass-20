@@ -156,10 +156,11 @@ shot midi-clock.png
 tap SEL
 tap HOME
 tap ARP
-tap ENV
 turn K1 1
+turn PRESET 8
 wait 350
-shot recipes.png
+shot numbered.png
+turn K1 -1
 tap SEL
 wait 350
 expect preset 7
@@ -192,7 +193,12 @@ expect patches 4
 shot prism.png
 tap ARP
 turn K1 2
+expect preset 7
+turn PRESET 41
+expect preset 63
+turn PRESET 1
 wait 300
+expect preset 48
 shot prism-sounds.png
 tap EDIT
 turn PRESET 1
@@ -204,8 +210,8 @@ expect rack 2
 expect preset 7
 expect patches 4
 tap ARP
+expect preset 48
 tap EDIT
-turn SELECT 1
 tap SEL
 wait 200
 expect rack 1

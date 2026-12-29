@@ -12,7 +12,7 @@ Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noi
 
 ## Find a sound or change just the synth
 
-Press **ARP** or turn **PRESET**. Turn **ALGO** to filter by category or **K1** to group sounds by synth and jump between groups. **PRESET** scrolls across group boundaries, including saved variations. **ARP** restores the mixed order. Browsing leaves the playing sound alone.
+Press **ARP** to resume browsing. **PRESET** chooses a sound, **ALGO** filters by category, and **K1** sorts the list by mixed order, number, synth or name. Sorting keeps the highlighted sound. Press **ARP** inside Sounds to show all categories while keeping the sort and selection. Browsing leaves the playing sound alone.
 
 ![Mixed sounds, the Bass category and the Synths tab with Anchor selected](docs/inventory.png)
 
@@ -57,12 +57,12 @@ For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 pyt
 
 ## Controls
 
-See [patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Back up the device before saving preferences: firmware before v1.2 cannot read the extended device bank.
+See [patch views, ESP monitor and saved settings](docs/CONTROLS.md). Back up the device before saving preferences: firmware before v1.2 cannot read the extended device bank.
 
 | FM-1 control | Action |
 | --- | --- |
 | GLO → turn SELECT → SEL | Change rack while keeping the current patch. HOME cancels. |
-| PRESET / ALGO / K1 in Sounds | Browse sounds / filter by category / jump by synth. ARP returns to All. Empty slots appear only when saving. |
+| PRESET / ALGO / K1 in Sounds | Browse / filter by category / sort. ARP shows all categories. Empty slots appear only when saving. |
 | EDIT in Sounds | Switch to Synths. SEL changes the synth and keeps your patch. |
 | SELECT / SEQ / LFO while browsing | Inspect routes / show wiring / isolate one cable. SEL loads the sound with that input selected. |
 | HOME | Cancel a pending operation or return to filters. K1–4 control HP cutoff, HP peak, LP cutoff and LP peak. Hold FX for fine adjustment. |
@@ -71,7 +71,6 @@ See [patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Ba
 | K3 in the patch field | Cycle Patch, Probe and Routes. FX undoes on Patch and Probe; FX redoes on Routes. |
 | EDIT in the patch field | Request cable removal. SEL removes it, HOME cancels, FX undoes the removal. |
 | LFO / SEQ in the patch field | Isolate a route / request a full clear. HOME cancels. |
-| ARP → ENV | Browse ten patch recipes with K1. SEL loads the example and selects the relevant jack. |
 | GLO → LFO | ESP monitor. Turn SELECT for fast or smoothed tracking. |
 | GLO → ENV | Preferences, optional MIDI feedback and USB patch transfer. SAVE twice when quiet to persist settings. |
 | K4 / REC in the patch field | Manual wheel / momentary trigger. |

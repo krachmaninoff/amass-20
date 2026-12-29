@@ -1335,26 +1335,6 @@ void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,boo
     else menu_bar(t,"GLO","BACK","SAVE",prompt?"CONFIRM":"STORE","EXIT");
 }
 
-void recipe_draw(uint16_t *pixels,int index,bool discard)
-{
-    if ((unsigned)index>=RECIPE_COUNT) return;
-    const Recipe *r=&recipes[index];
-    Tile t={pixels,0,0,240,240};
-    rect(t,0,0,240,240,COAL); rect(t,0,0,240,26,BLACK);
-    label(t,9,9,"PATCH RECIPES",1,HONEY); midi_num(t,105,9,index+1,MINT);
-    label(t,125,9,"/ 10",1,SILVER);
-    center(t,120,37,r->name,2,BONE); center(t,120,60,factory_name(r->program),1,MINT);
-    const char *titles[]={"PATH","TRY","LISTEN"}, *lines[]={r->path,r->try_it,r->listen};
-    for (int i=0;i<3;++i) {
-        int y=81+40*i;
-        label(t,10,y,titles[i],1,HONEY); rect(t,55,y+3,175,1,STEEL);
-        label(t,10,y+15,lines[i],1,BONE);
-    }
-    bay_strip(t);
-    center(t,120,209,discard?"DISCARD EDITS?":"LOAD AND FOCUS THE PATCH JACK",1,discard?HONEY:MINT);
-    menu_bar(t,"K1","BROWSE","SEL",discard?"DISCARD":"LOAD","BACK");
-}
-
 void analog_draw(uint16_t *pixels,Analog a,bool enabled,bool travel,PanelModel model)
 {
     Tile t={pixels,0,0,240,240};
@@ -1715,12 +1695,17 @@ static bool program_preview(Tile t,const Library *l)
     {
         Cursor c={.focus=in?in:KEY_CV,.trace=in && l->isolate,.rack=rack};
         bay_draw(t.p,0,0,240,240,&c,&preview.cables,false);
-        rect(t,0,0,240,16,BLACK);
-        label(t,7,5,"PREVIEW",1,HONEY);
+        /* Surround the read-only diagram without obscuring jack legends. */
+        rect(t,0,0,240,17,HONEY);
+        rect(t,0,17,3,188,HONEY); rect(t,237,17,3,188,HONEY);
+        rect(t,0,202,240,3,HONEY);
+        label(t,6,5,"MAP PREVIEW",1,BLACK);
+        rect(t,78,3,1,11,BLACK);
         const char *name=program_name(l,l->index);
         for (int i=0;name && i<BANK_NAME_MAX && name[i];++i)
-            library_glyph(t,62+6*i,5,(unsigned char)name[i],1,BONE);
-        hint(t,202,2,"SEQ","LIST",HONEY);
+            library_glyph(t,84+6*i,5,(unsigned char)name[i],1,BLACK);
+        rect(t,177,1,61,15,BLACK);
+        hint(t,207,2,"SEQ","LIST",BONE);
         bay_strip(t);
         if (in) bay_hint(t,BAY_LEFT,"LFO",l->isolate?"SHOW ALL":"ISOLATE",SILVER);
         else bay_hint(t,BAY_LEFT,"PRESET","NEXT",SILVER);
@@ -1772,9 +1757,10 @@ static void inventory_draw(Tile t,const Library *l)
         label(t,9,29,"PLAYING",1,SILVER); label(t,58,29,racks[l->rack].name,1,MINT);
         label(t,139,29,"KEEP MY PATCH",1,HONEY);
     } else {
-        hint(t,40,26,"ALGO",l->group?group_names[l->group]:"TYPE",colors[l->group]);
-        hint(t,120,26,"K1",l->synth_filter?"JUMP":"BY SYNTH",MINT);
-        hint(t,200,26,"ARP","ALL",SILVER);
+        static const char *const orders[]={"SORT MIX","SORT NUM","SORT SYNTH","SORT A-Z"};
+        hint(t,l->group?36:60,26,"ALGO",group_names[l->group],colors[l->group]);
+        hint(t,l->group?117:180,26,"K1",orders[l->order],MINT);
+        if (l->group) hint(t,204,26,"ARP","ALL",SILVER);
     }
     rect(t,5,42,230,106,STEEL); rect(t,6,43,228,104,COAL);
     if (!count) {
@@ -1868,9 +1854,11 @@ static void inventory_draw(Tile t,const Library *l)
         menu_bar(t,NULL,NULL,"SEL","DISCARD","CANCEL");
     } else {
         if (count) {
-            hint(t,44,202,"PRESET","SCROLL",SILVER);
-            hint(t,120,202,"SEQ","MAP",HONEY);
-            hint(t,200,202,"ENV","BOOK",SILVER);
+            hint(t,58,200,"PRESET","SCROLL",SILVER);
+            rect(t,129,196,98,21,HONEY);
+            rect(t,162,198,63,17,BLACK);
+            center(t,146,203,"SEQ",1,BLACK);
+            center(t,194,200,"MAP",2,HONEY);
         }
         menu_bar(t,"EDIT","SYNTHS",count?"SEL":"ARP",count?"LOAD":"ALL","EXIT");
     }
@@ -1879,7 +1867,7 @@ static void inventory_draw(Tile t,const Library *l)
 void library_draw(uint16_t *pixels,const Library *l)
 {
     if (!pixels || !l || !l->open || l->index>=LIBRARY_COUNT || l->rack>=RACK_COUNT ||
-        l->group>=GROUP_COUNT || l->synth_filter>RACK_COUNT || l->choice>=RACK_COUNT ||
+        l->group>=GROUP_COUNT || l->order>=ORDER_COUNT || l->choice>=RACK_COUNT ||
         l->count>LIBRARY_COUNT || (l->count && l->position>=l->count) ||
         (l->saving && l->index<FACTORY_COUNT)) return;
     Tile t={pixels,0,0,240,240};

@@ -8,6 +8,7 @@ enum { LIBRARY_COUNT = FACTORY_COUNT + BANK_SLOTS };
 enum SoundGroup { GROUP_ALL, GROUP_BASS, GROUP_LEAD, GROUP_KEYS, GROUP_PAD,
                   GROUP_PERC, GROUP_FX, GROUP_DEMO, GROUP_USER, GROUP_COUNT };
 extern const char *const group_names[GROUP_COUNT];
+enum { ORDER_MIX, ORDER_NUMBER, ORDER_SYNTH, ORDER_NAME, ORDER_COUNT };
 typedef enum {
     LIB_READY, LIB_DISCARD, LIB_OVERWRITE, LIB_SAVE_FAILED, LIB_READ_FAILED, LIB_NEEDS_NAME
 } LibraryStatus;
@@ -25,7 +26,8 @@ typedef struct {
     LibraryStatus status;
     unsigned rack; /* Render wiring using the active instrument's legends. */
     /* Browse order is independent of stored IDs, MIDI and boot addresses. */
-    uint8_t rows[LIBRARY_COUNT], count, position, group, synth_filter, choice;
+    uint8_t rows[LIBRARY_COUNT], count, position, group, order, choice;
+    uint8_t bookmark[GROUP_COUNT], resume, resume_origin;
     bool synths;
 } Library;
 
@@ -38,7 +40,7 @@ void library_browse(Library *l, int delta);
 unsigned library_category(unsigned index);
 unsigned library_order(unsigned pos);
 void library_scroll(Library *l,int delta);
-void library_filter(Library *l,int category,int synth);
+void library_filter(Library *l,int category,int sort);
 void library_tab(Library *l);
 void library_seek(Library *l,unsigned index);
 void library_group(Library *l,int delta);

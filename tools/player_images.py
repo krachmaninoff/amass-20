@@ -60,6 +60,21 @@ with sync_playwright() as pw:
     page.click('#home')
     assert page.evaluate('face.toDataURL()') == bass
     page.click('#home')
+    page.click('#arp')
+    assert page.evaluate('face.toDataURL()') == bass
+    page.locator('#k0').press('ArrowUp')
+    assert page.evaluate('w.web_index()===51')
+    sorted_bass = page.evaluate('face.toDataURL()')
+    page.click('#arp')
+    assert page.evaluate('w.web_index()===51')
+    numbered = page.evaluate('face.toDataURL()')
+    sheet('sorting.png', [sorted_bass, numbered, wiring])
+    page.locator('#k0').press('ArrowDown')
+    assert page.evaluate('face.toDataURL()') == mixed
+    for _ in range(2):
+        page.locator('#presets').press('ArrowDown')
+    assert page.evaluate('w.web_index()===7')
+    page.click('#home')
     sheet('inventory.png', [mixed, bass, synths])
 
     # Exercise the actual save and recall flow in a fresh, memory-only tab.
@@ -109,7 +124,7 @@ with sync_playwright() as pw:
             '-s', '240x240', '-r', '25', '-i', '-', '-vf', 'scale=720:720:flags=neighbor',
             '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
             str(root / 'build/AMASS-20-tour.mp4')], stdin=subprocess.PIPE)
-        for data in (mixed, wiring, bass, synths, bays[4]):
+        for data in (mixed, bass, sorted_bass, numbered, wiring, synths, bays[4]):
             encoder.stdin.write(capture(data).tobytes()*50)
     for slot, view in scenes:
         assert demo.evaluate('([slot,view])=>{w.panic();if(!w.web_load(slot))return false;'

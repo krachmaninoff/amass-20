@@ -60,40 +60,56 @@ _Static_assert(sizeof mixed==FACTORY_COUNT,"Review mixed program order");
 
 unsigned library_order(unsigned pos) { return pos<FACTORY_COUNT?mixed[pos]:pos; }
 
+static int upper(int c) { return c>='a' && c<='z'?c-32:c; }
+
+static bool after(const Library *l,unsigned a,unsigned b)
+{
+    if (l->order==ORDER_SYNTH) return library_rack(l,a)>library_rack(l,b);
+    const char *x=a<FACTORY_COUNT?factory_name(a):bank_name(&l->bank,a-FACTORY_COUNT);
+    const char *y=b<FACTORY_COUNT?factory_name(b):bank_name(&l->bank,b-FACTORY_COUNT);
+    for (int i=0;i<BANK_NAME_MAX;++i) {
+        int d=upper(x[i])-upper(y[i]);
+        if (d || !x[i]) return d>0;
+    }
+    return false;
+}
+
 static void inventory(Library *l)
 {
     l->position=l->count=0;
     for (unsigned i=0;i<LIBRARY_COUNT;++i) {
-        unsigned id=l->synth_filter?i:library_order(i);
+        unsigned id=l->order==ORDER_MIX?library_order(i):i;
         if (l->group && library_category(id)!=l->group) continue;
         unsigned rack=library_rack(l,id);
         if (rack>=RACK_COUNT) continue;
         unsigned at=l->count++;
-        /* In rack order insert saved variations after their factory sounds. */
-        if (l->synth_filter && id>=FACTORY_COUNT)
-            while (at && library_rack(l,l->rows[at-1])>rack) {
+        if (l->order==ORDER_NAME || (l->order==ORDER_SYNTH && id>=FACTORY_COUNT))
+            while (at && after(l,l->rows[at-1],id)) {
                 l->rows[at]=l->rows[at-1]; --at;
             }
         l->rows[at]=(uint8_t)id;
     }
     for (unsigned i=0;i<l->count;++i)
-        if (l->synth_filter?library_rack(l,l->rows[i])+1==l->synth_filter:l->rows[i]==l->index) {
+        if (l->rows[i]==l->index) {
             l->position=i; break;
         }
     if (l->count) l->index=l->rows[l->position];
-    l->route=0;
-    l->wiring=l->isolate=false;
     l->status=LIB_READY;
 }
 
-void library_filter(Library *l,int category,int synth)
+void library_filter(Library *l,int category,int sort)
 {
     if (!l || !l->open || l->saving || l->synths) return;
-    /* K1 jumps to a section, so PRESET can scroll straight into the next. */
-    l->group=category?turn(l->group,category,GROUP_COUNT):0;
-    l->synth_filter=!category && synth?1+turn(l->synth_filter?l->synth_filter-1:
-        (synth>0?RACK_COUNT-1:0),synth,RACK_COUNT):0;
+    unsigned previous=l->index;
+    if (l->count) l->bookmark[l->group]=1+l->index;
+    if (sort) l->order=turn(l->order,sort,ORDER_COUNT);
+    if (category) {
+        l->group=turn(l->group,category,GROUP_COUNT);
+        if (l->bookmark[l->group]) l->index=l->bookmark[l->group]-1;
+    } else if (!sort) l->group=GROUP_ALL;
     inventory(l);
+    if (previous!=l->index) l->route=0;
+    if (!l->count) l->wiring=l->isolate=false;
 }
 
 void library_tab(Library *l)
@@ -114,7 +130,6 @@ void library_scroll(Library *l,int delta)
     if (!l->count) return;
     l->position=turn(l->position,delta,l->count);
     l->index=l->rows[l->position];
-    if (l->synth_filter) l->synth_filter=1+library_rack(l,l->index);
     l->route=0;
     l->status=LIB_READY;
 }
@@ -124,7 +139,10 @@ void library_seek(Library *l,unsigned index)
     if (!l || !l->open || l->saving || index>=LIBRARY_COUNT) return;
     l->index=index;
     l->synths=false;
-    library_filter(l,0,0);
+    l->group=GROUP_ALL;
+    l->route=0;
+    l->wiring=l->isolate=false;
+    inventory(l);
     /* Empty addresses from MIDI must not fall through to Initial. */
     if (l->index!=index) { l->index=index; l->count=0; }
 }
@@ -133,7 +151,11 @@ void library_open(Library *l, bool save)
 {
     if (!l) return;
     if (l->index >= LIBRARY_COUNT) l->index = 0;
-    if (!l->open) l->origin = l->index;
+    if (!l->open) {
+        l->origin=l->index;
+        if (!save && l->resume && l->resume_origin==l->index) l->index=l->resume-1;
+        else if (!save && l->group && library_category(l->index)!=l->group) l->group=GROUP_ALL;
+    }
     else if (!l->saving && (l->synths || !l->count)) l->index=l->origin;
     l->open = true;
     l->wiring=l->isolate=false;
@@ -142,7 +164,7 @@ void library_open(Library *l, bool save)
     l->synths=false;
     if (!save) {
         l->saving=false;
-        library_filter(l,0,0);
+        inventory(l);
         return;
     }
     if (l->saving == save) return;
@@ -245,6 +267,10 @@ void library_name(Library *l, int cursor_delta, int char_delta)
 void library_cancel(Library *l)
 {
     if (!l || !l->open) return;
+    if (!l->saving && l->count && l->status==LIB_READY) {
+        l->resume=1+l->index;
+        l->resume_origin=l->origin;
+    }
     l->index = l->origin;
     l->open = l->saving = l->wiring = l->isolate = l->synths = false;
     l->status = LIB_READY;
@@ -259,7 +285,7 @@ int library_confirm(Library *l, Sound *sound, bool (*persist)(const uint8_t byte
         library_cancel(l);
         return 3;
     }
-    if (!l->saving && !l->count && (l->group || l->synth_filter)) return 0;
+    if (!l->saving && !l->count && l->group) return 0;
     bool user = l->index >= FACTORY_COUNT;
     unsigned slot = user ? l->index - FACTORY_COUNT : 0;
     bool occupied = user && bank_name(&l->bank, slot);
@@ -298,6 +324,7 @@ int library_confirm(Library *l, Sound *sound, bool (*persist)(const uint8_t byte
         l->rack=library_rack(l,l->index);
     }
     int result = l->saving ? 2 : 1;
+    l->resume=0;
     l->dirty = l->open = l->saving = l->wiring = l->isolate = false;
     l->status = LIB_READY;
     return result;

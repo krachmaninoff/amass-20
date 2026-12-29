@@ -12,15 +12,19 @@ Start at low volume: a patch can play without a held key.
 |---|---|---|
 | PRESET | Scroll sounds | Scroll instruments |
 | ALGO | All, Bass, Lead, Keys, Pad, Perc, FX, Demo, User | — |
-| K1 | Group all sounds by synth and jump to a group. PRESET scrolls across groups. | — |
-| ARP | Reset filters | Return to All |
+| K1 | Sort the current category: mixed, number, synth or A–Z. Keep the selected sound. | — |
+| ARP | Show all categories, keeping the sound and sort order | — |
 | EDIT | Open Synths at the highlighted sound's instrument | Return to Sounds |
 | SEL | Load the preset and rack; confirm if discarding edits | Switch only the synth, keeping edits, cables and history |
 | SELECT | Inspect a cable | Scroll instruments |
 | SEQ / LFO | MAP opens the wiring preview, LIST returns to Sounds / isolate a route | — |
 | HOME | Close preview or exit | Return to filtered list |
 
-The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, minus/equals to jump by synth, F1 for All and Enter to confirm.
+![Tidal Bass retained while sorting by number, showing all categories and previewing the wiring](sorting.png)
+
+**HOME** backs out. Reopen Sounds with **ARP** to resume the last selection during this session. Each category remembers its last sound. The amber **MAP PREVIEW** frame means you are inspecting saved wiring. **SEQ LIST** goes back; **SEL LOAD** recalls the sound.
+
+The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, minus/equals to sort, F1 for All and Enter to confirm.
 
 ## Reading the editors
 
@@ -48,13 +52,9 @@ To remove one cable, use **K2** to select a connected input and press **EDIT**. 
 
 History keeps twelve wiring changes, including confirmed clear-all. Editing after undo drops later steps. Loading a new sound starts fresh. **SEQ** while already in the field requests clear-all; **SEL** confirms.
 
-## Patch recipes
-
-**ARP → ENV** opens the recipe book. **K1** or **PRESET** selects a lesson. Read PATH, TRY and LISTEN, then **SEL** loads the example with the relevant jack focused. A second press is required to discard unsaved edits. **HOME** backs out. Recipes use the original factory sounds and leave all 16 user slots available.
-
 Try **Random Steps**: hold a note and press EDIT then SEL to remove HOLD from FREQ. The pitch settles while the filter continues stepping. Press FX to undo. Try **Wind Machine** to monitor the internal noise source, or **External Follower** with a single pitched USB signal. After panic, play a note to resume processing.
 
-The Web Player supports the patch views and recipe book. Its settings and sound bank live in the tab. Hardware I/O and saved global preferences below are FM-1 functions.
+The Web Player supports the patch views. Its settings and sound bank live in the tab. Hardware I/O and saved global preferences below are FM-1 functions.
 
 ## ESP monitor
 

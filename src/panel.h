@@ -42,7 +42,6 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active);
 void rack_filter_draw(uint16_t *pixels,unsigned rack,const PanelFilter *filters);
 void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSignals *s);
 void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s);
-void recipe_draw(uint16_t *pixels,int index,bool discard);
 void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,bool feedback,const char *notice,int prompt);
 bool bay_draw(uint16_t *pixels, int x, int y, int w, int h,
               const Cursor *cursor, const Patch *patch, bool gate);

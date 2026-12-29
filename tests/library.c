@@ -323,17 +323,23 @@ int main(void)
         for (unsigned j=0;j<l.count;++j) assert(library_category(l.rows[j])==i);
     }
     assert(l.index==FACTORY_COUNT);
-    for (unsigned id=0;id<RACK_COUNT;++id) {
+    library_filter(&l,0,0);
+    for (unsigned id=1;id<=ORDER_COUNT;++id) {
         library_filter(&l,0,1);
-        assert(!l.group && l.count==FACTORY_COUNT+1);
-        assert(library_rack(&l,l.index)==id);
-        for (unsigned j=1;j<l.count;++j)
+        assert(!l.group && l.count==FACTORY_COUNT+1 && l.index==FACTORY_COUNT);
+        assert(l.order==id%ORDER_COUNT && l.rows[l.position]==l.index);
+        if (id==ORDER_NUMBER) for (unsigned j=0;j<l.count;++j) assert(l.rows[j]==j);
+        if (id==ORDER_SYNTH) for (unsigned j=1;j<l.count;++j)
             assert(library_rack(&l,l.rows[j-1])<=library_rack(&l,l.rows[j]));
     }
-    library_scroll(&l,1);
-    assert(l.index==0);
-    library_filter(&l,0,1);
-    assert(l.index==CLASSIC_COUNT);
+    library_group(&l,1); library_scroll(&l,2);
+    unsigned picked=l.index;
+    library_filter(&l,0,-1);
+    assert(l.group==GROUP_BASS && l.order==ORDER_NAME && l.index==picked);
+    library_cancel(&l); library_open(&l,false);
+    assert(l.index==picked && l.group==GROUP_BASS && l.order==ORDER_NAME);
+    library_group(&l,1); library_group(&l,-1); assert(l.index==picked);
+    library_filter(&l,0,0); assert(l.index==picked && l.order==ORDER_NAME);
     library_group(&l,-1);
     library_trace(&l,0,true);
     library_isolate(&l);

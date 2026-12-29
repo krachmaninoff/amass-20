@@ -423,15 +423,9 @@ static void performance(void)
 static void living_patchbay(void)
 {
     memset(flash,255,sizeof flash); boot();
-    for (int i=0;i<RECIPE_COUNT;++i) {
-        tap(B_ARP); tap(B_ENV);
-        rotate(EN_K1,i-am_ui.lesson);
-        assert(am_ui.recipes && am_lib.open);
-        am_draw(); tap(B_SEL); block();
-        assert(!am_lib.open && am_lib.index==(unsigned)recipes[i].program && am_cursor.focus==recipes[i].focus);
-        if (i==2) assert(am_edit.cables.from[TOTAL]==WHEEL && am_edit.hp_mg && am_edit.lp_mg);
-    }
-    tap(B_ARP); tap(B_ENV); rotate(EN_K1,1-am_ui.lesson); tap(B_SEL); block();
+    tap(B_ARP); rotate(EN_K1,1); rotate(EN_PRESET,36); tap(B_SEL); block();
+    assert(am_edit.cables.from[TOTAL]==WHEEL && am_edit.hp_mg && am_edit.lp_mg);
+    tap(B_ARP); rotate(EN_PRESET,-29); tap(B_SEQ); am_draw(); tap(B_SEL); block();
     assert(am_cursor.focus==FREQ && am_edit.cables.from[FREQ]==HOLD);
     tap(B_EDIT); block(); assert(am_cursor.confirm==CONFIRM_PULL && am_audio.target.cables.from[FREQ]==HOLD && !am_lib.dirty);
     tap(B_HOME); assert(!am_cursor.confirm && am_edit.cables.from[FREQ]==HOLD);
@@ -443,8 +437,8 @@ static void living_patchbay(void)
     rotate(EN_K3,1); assert(am_cursor.view==PATCH_ROUTES); am_draw();
     tap(B_FX); assert(!am_edit.cables.from[FREQ]);
     tap(B_EDIT); tap(B_SEL); assert(!am_cursor.future && am_cursor.view==PATCH_GRID);
-    tap(B_ARP); tap(B_ENV); rotate(EN_K1,1); tap(B_SEL);
-    assert(am_lib.status==LIB_DISCARD && am_ui.recipes);
+    tap(B_ARP); rotate(EN_PRESET,1); tap(B_SEL);
+    assert(am_lib.status==LIB_DISCARD && am_lib.open);
     tap(B_HOME); tap(B_HOME); assert(am_lib.dirty && !am_edit.cables.from[FREQ]);
     tap(B_GLO); tap(B_EDIT); tap(B_LFO); rotate(EN_SELECT,1);
     assert(am_ui.page==AM_ESP && am_bus.esp && am_bus.stable);
@@ -501,7 +495,7 @@ static void living_patchbay(void)
     crc=st_crc32(sector+256,AM_STORE_BYTES); memcpy(sector+16,&crc,4);
     crc=st_crc32(sector,28); memcpy(sector+28,&crc,4);
     app_init(); assert(am_ui.blocked && !am_ui.recall);
-    puts("Patch views, recipes, ESP, SysEx, feedback and settings migration passed");
+    puts("Patch views, sorted recall, ESP, SysEx, feedback and settings migration passed");
 }
 
 static void rack_switches(void)
@@ -517,13 +511,15 @@ static void rack_switches(void)
     tap(B_ARP); rotate(EN_ALGO,-1); assert(!am_lib.count);
     tap(B_SEL); assert(am_lib.open && am_lib.status==LIB_READY);
     tap(B_ARP); rotate(EN_K1,2);
-    assert(am_lib.count==FACTORY_COUNT && am_lib.index==CLASSIC_COUNT);
+    assert(am_lib.count==FACTORY_COUNT && am_lib.index==7 && am_lib.order==ORDER_SYNTH);
+    rotate(EN_PRESET,41); assert(am_lib.index==CLASSIC_COUNT);
     tap(B_EDIT); assert(am_lib.choice==RACK_FOLD && am_lib.synths);
     rotate(EN_SELECT,1); block(); assert(!am_audio.rack);
     tap(B_SEL); block();
     assert(am_lib.index==7 && am_audio.voice.rack.id==RACK_PHASE && am_audio.note==53);
     assert(am_lib.dirty && am_cursor.past==history && !memcmp(&am_edit,&edited,sizeof edited));
-    tap(B_ARP); tap(B_EDIT); tap(B_SEL); block();
+    tap(B_ARP); assert(am_lib.index==CLASSIC_COUNT); rotate(EN_PRESET,-41);
+    tap(B_EDIT); tap(B_SEL); block();
     assert(!am_audio.rack && am_lib.dirty && am_cursor.past==history);
     for (unsigned id=1;id<RACK_COUNT;++id) {
         tap(B_GLO); rotate(EN_SELECT,1); block();
@@ -596,7 +592,9 @@ int main(void)
         visited[am_lib.index]=true;
     }
     tap(B_ARP); rotate(EN_ALGO,1); assert(am_lib.group==GROUP_BASS);
-    rotate(EN_K1,2); assert(am_lib.index==CLASSIC_COUNT);
+    unsigned highlighted=am_lib.index;
+    rotate(EN_K1,2); assert(am_lib.index==highlighted && am_lib.group==GROUP_BASS);
+    tap(B_ARP); assert(am_lib.index==highlighted && !am_lib.group && am_lib.order==ORDER_SYNTH);
     tap(B_EDIT); assert(am_lib.synths); tap(B_HOME); assert(!am_lib.synths && am_lib.open);
     tap(B_HOME);
     tap(B_GLO); tap(B_SEL); block();

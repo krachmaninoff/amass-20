@@ -23,9 +23,8 @@ static Sound am_edit;
 static Cursor am_cursor;
 static struct {
     uint32_t buttons, keys, last_draw, strips;
-    int octave, page, module, focus, wheel, lesson;
+    int octave, page, module, focus, wheel;
     unsigned choice;
-    bool recipes;
     bool recall, armed, receiving, staged;
     unsigned chunk;
     uint32_t transfer_at, session;
@@ -919,7 +918,7 @@ void app_input_only(void)
         }
     }
     if (AM_TAP(B_HOME)) {
-        if (am_ui.recipes) { am_ui.recipes=false; am_lib.status=LIB_READY; }
+        if (am_lib.open && am_lib.status==LIB_DISCARD) am_lib.status=LIB_READY;
         else if (am_lib.open && am_lib.synths) library_tab(&am_lib);
         else if (am_lib.open && am_lib.wiring) library_trace(&am_lib,0,true);
         else if (am_lib.open) library_cancel(&am_lib);
@@ -927,13 +926,16 @@ void app_input_only(void)
         else am_ui.page=AM_FILTER;
         return;
     }
+    if (am_lib.open && AM_TAP(B_ARP)) {
+        if (!am_lib.saving && !am_lib.synths) library_filter(&am_lib,0,0);
+        return;
+    }
     if (AM_TAP(B_SAVE) || AM_TAP(B_ARP) || (d[EN_PRESET] && !am_lib.open)) {
-        am_ui.recipes=false;
         operate(&am_cursor,&am_edit.cables,CANCEL);
         library_open(&am_lib,AM_TAP(B_SAVE));
     }
     if (am_lib.open) {
-        if (!am_ui.recipes && !am_lib.saving && AM_TAP(B_EDIT)) {
+        if (!am_lib.saving && !am_lib.wiring && AM_TAP(B_EDIT)) {
             library_tab(&am_lib);
             return;
         }
@@ -943,26 +945,6 @@ void app_input_only(void)
                 token=plat_lock(); am_bus.rack=am_lib.rack; plat_unlock(token);
                 am_cursor.view=PATCH_GRID;
                 am_ui.page=AM_PATCH;
-            }
-            return;
-        }
-        if (!am_lib.saving && AM_TAP(B_ENV)) {
-            am_ui.recipes=!am_ui.recipes;
-            am_lib.status=LIB_READY;
-        }
-        if (am_ui.recipes) {
-            int delta=d[EN_K1]+d[EN_PRESET];
-            if (delta) am_lib.status=LIB_READY;
-            am_ui.lesson=(am_ui.lesson+RECIPE_COUNT+delta%RECIPE_COUNT)%RECIPE_COUNT;
-            const Recipe *r=&recipes[am_ui.lesson];
-            if (AM_TAP(B_SEL)) {
-                if (!am_lib.count || am_lib.index!=(unsigned)r->program) library_seek(&am_lib,r->program);
-                if (library_confirm(&am_lib,&am_edit,0)==1) {
-                    am_ui.recipes=false;
-                    am_cursor=(Cursor){.focus=r->focus};
-                    am_ui.page=AM_PATCH;
-                    am_publish();
-                }
             }
             return;
         }
@@ -1047,7 +1029,6 @@ static void am_draw(void)
 {
     am_cursor.rack=am_lib.rack;
     if (am_ui.page==AM_RACK) rack_picker_draw(am_frame,am_ui.choice,am_lib.rack);
-    else if (am_ui.recipes) recipe_draw(am_frame,am_ui.lesson,am_lib.status==LIB_DISCARD);
     else if (am_ui.page==AM_PREFS) prefs_draw(am_frame,am_bus.low_first,am_bus.ignore_sustain,
         am_bus.free_on_loss,am_ui.recall,am_bus.feedback,am_ui.notice,
         am_ui.staged?2:am_ui.receiving || am_ui.sending?3:am_ui.armed?1:0);
