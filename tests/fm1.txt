@@ -97,13 +97,13 @@ reboot
 wait 600
 expect preset 0
 expect patches 0
-turn PRESET 48
+turn PRESET 63
 wait 100
 expect intro 0
-expect preset 48
+expect preset 63
 tap SEL
 wait 250
-expect preset 48
+expect preset 63
 expect patches 4
 expect open 0
 midi 90 45 60

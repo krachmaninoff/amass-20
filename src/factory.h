@@ -2,7 +2,8 @@
 #define AMASS20_FACTORY_H
 #include "voice.h"
 
-#define FACTORY_COUNT 48
+enum { CLASSIC_COUNT=48, FACTORY_COUNT=CLASSIC_COUNT+RACK_COUNT-1 };
+unsigned factory_rack(unsigned index);
 enum { RECIPE_COUNT=10 };
 typedef struct {
     int program, focus;

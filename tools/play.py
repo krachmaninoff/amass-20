@@ -34,6 +34,7 @@ def bank_fixture(path):
         assert lib.point(x,y)
         lib.action(PATCH)
     assert lib.desk_dirty()
+    assert lib.choose_rack(1)
     lib.turn(3,5,0)
     lib.action(MODEL)
     edited=records.encode(lib)
@@ -99,6 +100,9 @@ def bank_fixture(path):
     lib.desk_open(0)
     lib.desk_browse(-15)
     assert bank.confirm()==1 and records.encode(lib)==edited
+    assert lib.choose_rack(2)
+    records.restore(lib,edited)
+    assert lib.current_rack()==1 and records.encode(lib)==edited
     lib.desk_open(1)
     assert not bank.confirm() and not bank.confirm() and bank.error
     assert path.read_bytes()==b'torn' and bank.backup.read_bytes()==first

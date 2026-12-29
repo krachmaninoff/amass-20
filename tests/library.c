@@ -7,7 +7,7 @@
 #ifdef NDEBUG
 #error Library checks require assertions
 #endif
-_Static_assert(FACTORY_COUNT==48 && BANK_SLOTS==16 && KEY_CV==16 && PARAMS==36,
+_Static_assert(FACTORY_COUNT==63 && BANK_SLOTS==16 && KEY_CV==16 && PARAMS==36,
                "Review program, parameter and cable coverage");
 
 static void same_sound(const Sound *a,const Sound *b)
@@ -52,18 +52,21 @@ static void navigation(void)
 
     for (unsigned i=0;i<FACTORY_COUNT;++i) {
         Sound expected,prior=live;
+        unsigned rack=l.rack;
         assert(factory_load(i,&expected));
         l.dirty=i%2==0;
         library_open(&l,false);
         library_browse(&l,i?1:0);
         library_name(&l,1,1);
         assert(l.index==i && !l.cursor && !l.name[0]);
+        assert(l.rack==rack && library_rack(&l,i)==factory_rack(i));
         if (l.dirty) {
             assert(!library_confirm(&l,&live,forbidden) && l.status==LIB_DISCARD);
             same_sound(&live,&prior);
             library_browse(&l,0);
         }
         assert(library_confirm(&l,&live,NULL)==1);
+        assert(l.rack==factory_rack(i));
         assert(!l.dirty && !l.open && l.index==i);
         same_sound(&live,&expected);
     }
@@ -296,13 +299,15 @@ static void raster(void)
 
 int main(void)
 {
+    for (unsigned i=0;i<LIBRARY_COUNT;++i) assert(library_index(library_address(i))==i);
+    assert(library_index(48)==FACTORY_COUNT && library_index(64)==CLASSIC_COUNT);
     Library l={0};
     Sound live=initial_sound(),preview;
     assert(bank_put(&l.bank,0,"FULL",&(Sound){0})==false);
     Sound full=dense(0);
     assert(bank_put(&l.bank,0,"FULL",&full));
     library_open(&l,false);
-    const unsigned groups[]={17,29,37,44,46,FACTORY_COUNT};
+    const unsigned groups[]={17,29,37,44,46,CLASSIC_COUNT,FACTORY_COUNT};
     for (unsigned i=0;i<sizeof groups/sizeof *groups;++i) {
         library_group(&l,1);
         assert(l.index==groups[i]);

@@ -24,6 +24,10 @@ typedef struct {
 } Library;
 
 void library_open(Library *l, bool save);
+unsigned library_rack(const Library *l,unsigned index);
+/* Stable program numbers: 0..47 classic, 48..63 user, 64..78 rack. */
+unsigned library_address(unsigned index);
+unsigned library_index(unsigned address);
 void library_browse(Library *l, int delta);
 void library_group(Library *l,int delta);
 void library_trace(Library *l,int delta,bool toggle);

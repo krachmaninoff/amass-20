@@ -11,6 +11,26 @@ static unsigned turn(unsigned at, int delta, int count)
     return ((int)at + count + delta % count) % count;
 }
 
+unsigned library_address(unsigned index)
+{
+    if (index>=LIBRARY_COUNT) return LIBRARY_COUNT;
+    if (index<CLASSIC_COUNT) return index;
+    return index<FACTORY_COUNT?index+BANK_SLOTS:CLASSIC_COUNT+index-FACTORY_COUNT;
+}
+
+unsigned library_index(unsigned address)
+{
+    if (address>=LIBRARY_COUNT) return LIBRARY_COUNT;
+    if (address<CLASSIC_COUNT) return address;
+    return address<CLASSIC_COUNT+BANK_SLOTS?address-CLASSIC_COUNT+FACTORY_COUNT:address-BANK_SLOTS;
+}
+
+unsigned library_rack(const Library *l,unsigned index)
+{
+    if (!l || index>=LIBRARY_COUNT) return RACK_COUNT;
+    return index<FACTORY_COUNT?factory_rack(index):bank_rack(&l->bank,index-FACTORY_COUNT);
+}
+
 void library_open(Library *l, bool save)
 {
     if (!l) return;
@@ -55,7 +75,7 @@ void library_browse(Library *l, int delta)
    program of a contiguous collection; PRESET always steps individual sounds. */
 void library_group(Library *l,int delta)
 {
-    static const unsigned first[]={0,17,29,37,44,46,FACTORY_COUNT};
+    static const unsigned first[]={0,17,29,37,44,46,CLASSIC_COUNT,FACTORY_COUNT};
     if (!l || !l->open || l->saving || !delta) return;
     unsigned g=0;
     while (g+1<sizeof first/sizeof *first && l->index>=first[g+1]) ++g;
@@ -154,7 +174,7 @@ int library_confirm(Library *l, Sound *sound, bool (*persist)(const uint8_t byte
         static uint8_t bytes[BANK_BYTES];
         candidate = l->bank;
         if (!persist || !bank_encode(&candidate, bytes) ||
-            !bank_put(&candidate, slot, l->name, sound) ||
+            !bank_put_rack(&candidate, slot, l->name, sound,l->rack) ||
             !bank_encode(&candidate, bytes) || !persist(bytes)) {
             l->status = LIB_SAVE_FAILED;
             return 0;
@@ -170,6 +190,7 @@ int library_confirm(Library *l, Sound *sound, bool (*persist)(const uint8_t byte
             l->status = LIB_READ_FAILED;
             return 0;
         }
+        l->rack=library_rack(l,l->index);
     }
     int result = l->saving ? 2 : 1;
     l->dirty = l->open = l->saving = l->wiring = l->isolate = false;

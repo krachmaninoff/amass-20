@@ -60,15 +60,20 @@ API void note(int index,int pitch)
     }
 }
 
-API int choose_rack(unsigned id)
+static void switch_rack(unsigned id)
 {
-    if (id>=RACK_COUNT || programs.open || cursor.start || cursor.confirm) return 0;
-    if (id!=programs.rack) {
+    if (id!=voice.rack.id) {
         if (!rack_fade) outgoing=voice;
         rack_fade=96;
         voice_rack(&voice,id);
-        programs.rack=id;
     }
+    programs.rack=id;
+}
+
+API int choose_rack(unsigned id)
+{
+    if (id>=RACK_COUNT || programs.open || cursor.start || cursor.confirm) return 0;
+    switch_rack(id);
     return 1;
 }
 
@@ -195,9 +200,11 @@ static Sound settings(void)
     return temp;
 }
 
-static bool install(Sound temp)
+static bool install(Sound temp,unsigned rack)
 {
-    if (!voice_patch(&voice,temp.cables)) return false;
+    if (rack>=RACK_COUNT || !patch_valid(&temp.cables)) return false;
+    switch_rack(rack);
+    voice_patch(&voice,temp.cables);
     target=temp.filters;
     temp.filters=voice.sound.filters;
     voice.sound=temp;
@@ -219,7 +226,7 @@ API int snapshot(float *values,uint8_t *routing,int load)
         else routing[i-1]=temp.cables.from[i];
     }
     if (load) {
-        if (!install(temp)) return 0;
+        if (!install(temp,(unsigned)(load-1))) return 0;
         programs.index=0;
         programs.dirty=false;
         single_slot=true;
@@ -264,7 +271,7 @@ API int desk_confirm(bool (*persist)(const uint8_t bytes[BANK_BYTES]))
     int result=library_confirm(&programs,&temp,persist);
     if (result==1) {
         page=0;
-        install(temp); /* validated by factory_load or bank_get */
+        install(temp,programs.rack); /* validated by factory_load or bank_get */
         int input=library_input(&programs,&temp.cables);
         if (input) focus_jack(&cursor,input);
     }

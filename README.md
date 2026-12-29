@@ -31,7 +31,7 @@ For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 pyt
 
 | FM-1 control | Action |
 | --- | --- |
-| PRESET / ALGO | Browse 48 factory sounds and 16 user slots / jump between groups. |
+| PRESET / ALGO | Browse 63 factory sounds and 16 user slots / jump between groups. Each preset loads its own rack. |
 | SELECT / SEQ / LFO while browsing | Inspect routes / show wiring / isolate one cable. SEL loads the sound with that input selected. |
 | HOME | Cancel a pending operation or return to filters. K1–4 control HP cutoff, HP peak, LP cutoff and LP peak. Hold FX for fine adjustment. |
 | EDIT / ENV / LFO from filters | Open oscillators, envelopes or modulation and external signal processor pages. ALGO cycles all eight edit pages. |

@@ -25,6 +25,7 @@ static Voice start(unsigned index,int note)
     Voice v;
     voice_init(&v,rate,0x51de);
     assert(factory_load(index,&v.sound));
+    voice_rack(&v,factory_rack(index));
     voice_note(&v,note);
     return v;
 }

@@ -23,6 +23,8 @@ bool bank_decode(Bank *dst, const uint8_t *input, size_t length);
 /* Zero-based slots. Printable ASCII, 1..BANK_NAME_MAX, not all spaces.
    bank_name borrows until slot replacement or decode; NULL if absent/invalid. */
 bool bank_put(Bank *bank, unsigned slot, const char *name, const Sound *sound);
+bool bank_put_rack(Bank *bank,unsigned slot,const char *name,const Sound *sound,unsigned rack);
+unsigned bank_rack(const Bank *bank,unsigned slot); /* RACK_COUNT if invalid or empty */
 bool bank_get(const Bank *bank, unsigned slot, Sound *sound);
 const char *bank_name(const Bank *bank, unsigned slot);
 

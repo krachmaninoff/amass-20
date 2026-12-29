@@ -1,6 +1,6 @@
 # Patchbay synths · local development build
 
-The MS-20 is the startup rack, even when boot preferences recall a saved program. The other fifteen are original modular instruments built around the same keyboard, envelopes, patch field, filters and storage. The selectable circuit replaces the modulation VCA in row five and feeds the first oscillator channel. Each has a separate output before the mixer, a signal input, a control input and an illustrated patch suggestion.
+The MS-20 is the startup rack unless you enable startup preset recall. The other fifteen are original modular instruments built around the same keyboard, envelopes, patch field, filters and storage. The selectable circuit replaces the modulation VCA in row five and feeds the first oscillator channel. Each has a separate output before the mixer, a signal input, a control input and an illustrated patch suggestion.
 
 ## Compare one patch on different instruments
 
@@ -37,4 +37,10 @@ The last three sockets of row five stay in the same positions. In the following 
 
 The filter header shows **HP>LP** for the classic series path, **LP>HP** for Alloy, Trestle, Cane and Gong, or **HP+LP** for Chancel, Throat and Murmur. Filter knob order stays the same. The two resonator loops fold their delay up by octaves below about 87 Hz at the hardware rate. Digital folding, sync, logic and sampling intentionally add bright discontinuities; start quietly.
 
-**Saving.** The rack is session state. User slots, exported patches, SysEx, MIDI program changes and recipes carry the usual parameters and connections only. Select the same rack again to reproduce an alternate sound after restarting. The 48 factory sounds and ten lessons were designed for the MS-20; a program with the first mixer level down may need that level raised to hear the expansion. No new flash format is required.
+## Save a variation
+
+Load **F08 Glass Dice**, switch to **Prism**, then use **SAVE → PRESET → SEL** to store U01. If occupied, confirm the overwrite. U01 now loads Prism with those cables. Switch to Orbit and save over U01 to make it an Orbit sound instead. F08 always recalls the original MS-20 version. Browsing shows the destination rack before you confirm.
+
+F01–F48 and the ten recipes recall MS-20. F49–F63 follow the guide above in rack order, from **Bent Glass** (Prism) to **Night Flock** (Murmur). MIDI bank 0 retains PC 0–47 for the original sounds and PC 48–63 for U01–U16; PC 64–78 select F49–F63. Bank 1 still selects U01–U16 with PC 0–15.
+
+**Compatibility:** Legacy AM20 records recall MS-20. Its records keep byte 4 at `01`. Other racks use `(rack ID << 4) | 02` in that CRC-protected byte, with IDs 1–15. Record length, bank layout and three-frame SysEx transport stay the same. A bank with any alternate-rack record cannot be loaded by pre-rack firmware. Keep a backup before saving if you plan to downgrade. Re-save any alternate sounds made in the first rack preview: those files did not contain a rack ID.

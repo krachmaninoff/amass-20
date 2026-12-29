@@ -4,7 +4,7 @@ Start at low volume: a patch can play without a held key.
 
 ## Patchbay synths
 
-From Patch or a sound page press **GLO**, then **turn SELECT** to open the [rack picker](RACKS.md). Press **SEL** on the picker to switch, or **HOME** to return to setup. Pressing SEL directly on setup still switches USB roles. PRESET always browses programs. Rack choice lasts until restart; the default is MS-20.
+From Patch or a sound page press **GLO**, then **turn SELECT** to open the [rack picker](RACKS.md). Press **SEL** on the picker to switch, or **HOME** to return to setup. Pressing SEL directly on setup still switches USB roles. PRESET always browses programs. Saving captures the active rack. Loading a preset recalls its rack, including on startup when recall is enabled.
 
 ## Patch field
 

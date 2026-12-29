@@ -18,7 +18,8 @@ def encode(lib):
     values, routes=Values(),Routes()
     if not lib.snapshot(values,routes,0):
         raise ValueError('Snapshot failed')
-    data=RECORD.pack(b'AM20',1,*values,*routes)
+    rack=lib.current_rack()
+    data=RECORD.pack(b'AM20',(rack<<4)|2 if rack else 1,*values,*routes)
     return data+checksum(data)
 
 
@@ -26,9 +27,9 @@ def restore(lib,data):
     if len(data)!=RECORD.size+4 or checksum(data[:-4])!=data[-4:]:
         raise ValueError('Invalid length or checksum')
     magic,version,*fields=RECORD.unpack(data[:-4])
-    if magic!=b'AM20' or version!=1:
+    if magic!=b'AM20' or (version!=1 and (version<16 or version&15!=2)):
         raise ValueError('Unknown patch version')
-    if not lib.snapshot(Values(*fields[:36]),Routes(*fields[36:]),1):
+    if not lib.snapshot(Values(*fields[:36]),Routes(*fields[36:]),1+(version>>4)):
         raise ValueError('Invalid control or cable')
 
 

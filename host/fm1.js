@@ -75,6 +75,7 @@ function rackSettings(){
   const selector=$('rack'),canvas=$('rack-art'),status=$('rack-status');
   for(let i=0;w.rack_name(i);i++)selector.add(new Option(text(w.rack_name(i)),i));
   function preview(){
+    selector.dataset.active=w.current_rack();
     screen(w.web_rack_card(+selector.value));
     canvas.getContext('2d').drawImage(face,0,0);
     screen();

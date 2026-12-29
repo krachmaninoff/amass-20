@@ -10,7 +10,16 @@ _Static_assert(sizeof(float)==4 && FLT_RADIX==2 && FLT_MANT_DIG==24 &&
 enum { NAME_BYTES=BANK_NAME_MAX+1, ROUTES=5+4*PARAMS, RECORD_CRC=ROUTES+KEY_CV-1 };
 _Static_assert(RECORD_CRC+4==BANK_RECORD_BYTES, "Review AM20 layout");
 static const uint8_t bank_header[]={'A','M','B','K',1,BANK_SLOTS,BANK_BYTES&255,BANK_BYTES>>8};
-static const uint8_t record_header[]={'A','M','2','0',1};
+static const uint8_t record_header[]={'A','M','2','0'};
+_Static_assert(RACK_COUNT==16,"Review AM20 rack nibble");
+
+/* Version 1 is always classic. Version 2 uses the high nibble for a
+   nonzero rack; old readers reject it instead of playing the wrong synth. */
+static unsigned record_rack(uint8_t version)
+{
+    if (version==1) return RACK_CLASSIC;
+    return (version&15)==2 && version>=16 ? version>>4 : RACK_COUNT;
+}
 
 /* Reflected CRC-32 (zlib) for AM20. Use Castagnoli for the envelope:
    a valid record with its CRC has a constant residue under its own CRC. */
@@ -44,6 +53,7 @@ static bool read_record(const uint8_t *p, Sound *out)
 {
     for (size_t i=0;i<sizeof record_header;++i)
         if (p[i]!=record_header[i]) return false;
+    if (record_rack(p[4])>=RACK_COUNT) return false;
     if (read_le32(p+RECORD_CRC)!=bank_crc(p,RECORD_CRC,RECORD_POLY)) return false;
 
     Sound temp={0};
@@ -81,7 +91,12 @@ static bool valid_slot(const uint8_t *p)
 
 bool bank_put(Bank *bank, unsigned slot, const char *name, const Sound *sound)
 {
-    if (!bank || slot>=BANK_SLOTS || !name || !sound || !patch_valid(&sound->cables))
+    return bank_put_rack(bank,slot,name,sound,RACK_CLASSIC);
+}
+
+bool bank_put_rack(Bank *bank,unsigned slot,const char *name,const Sound *sound,unsigned rack)
+{
+    if (!bank || slot>=BANK_SLOTS || rack>=RACK_COUNT || !name || !sound || !patch_valid(&sound->cables))
         return false;
     uint8_t next[BANK_SLOT_BYTES]={0};
     for (unsigned i=0;i<NAME_BYTES && name[i];++i) next[i]=(uint8_t)name[i];
@@ -89,6 +104,7 @@ bool bank_put(Bank *bank, unsigned slot, const char *name, const Sound *sound)
 
     uint8_t *p=next+NAME_BYTES;
     for (size_t i=0;i<sizeof record_header;++i) p[i]=record_header[i];
+    p[4]=rack?(uint8_t)((rack<<4)|2):1;
     for (int id=0;id<PARAMS;++id) {
         BankFloat x={.value=control_get(sound,id)};
         write_le32(p+5+4*id,x.bits);
@@ -104,6 +120,11 @@ const char *bank_name(const Bank *bank, unsigned slot)
 {
     if (!bank || slot>=BANK_SLOTS || !valid_name(bank->slot[slot])) return NULL;
     return (const char *)bank->slot[slot];
+}
+
+unsigned bank_rack(const Bank *bank,unsigned slot)
+{
+    return bank_name(bank,slot)?record_rack(bank->slot[slot][NAME_BYTES+4]):RACK_COUNT;
 }
 
 bool bank_get(const Bank *bank, unsigned slot, Sound *sound)

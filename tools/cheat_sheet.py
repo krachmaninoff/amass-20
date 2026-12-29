@@ -63,12 +63,12 @@ def build():
         ('SEL', 'Enter the patch field from a sound page.'),
     ])
     b = section(305, 71, '03   Browse sounds    ·    ARP opens the library', [
-        ('PRESET', 'Browse 48 factory sounds and 16 user slots.'),
+        ('PRESET', 'Browse 63 factory sounds and 16 user slots.'),
         ('ALGO', 'Jump to the next sound group.'),
         ('SEQ', 'Toggle the wiring preview.'),
         ('SELECT', 'Inspect a connected input.'),
         ('LFO', 'Isolate the selected route.'),
-        ('SEL', 'Load at that input. Press again to discard edits.'),
+        ('SEL', 'Load sound and rack. Confirm to discard edits.'),
         ('ENV', 'Recipes: K1 browses, SEL loads and focuses.'),
         ('HOME', 'Back out one level.'),
     ])
@@ -77,7 +77,7 @@ def build():
         ('PRESET', 'Choose a destination from U01 to U16.'),
         ('K1', 'Move the name cursor.'),
         ('K2', 'Change the selected character.'),
-        ('SEL', 'Store. Press again to confirm an overwrite.'),
+        ('SEL', 'Store with rack. Confirm to overwrite.'),
         ('HOME', 'Cancel without saving.'),
     ])
     text(29, a+4, 'Amber: jack. Teal: source. Filled key, outlined action.', 8.5, 'hebo', TEAL, 290)
@@ -161,7 +161,7 @@ def build():
         ('CC 71', 'Low-pass peak.'),
         ('CC 74', 'Low-pass cutoff.'),
         ('CC 80', 'Manual switch.'),
-        ('CC 0 = 0', 'PC 0-47: factory. PC 48-63: user.'),
+        ('CC 0 = 0', 'PC 0-47: classic. 48-63: user. 64-78: racks.'),
         ('CC 0 = 1', 'PC 0-15: user slots only.'),
     ])
     y = max(a, b)

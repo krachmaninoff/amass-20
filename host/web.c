@@ -59,14 +59,14 @@ int web_patch(unsigned size)
     Sound s=settings();
     uint8_t *record=transfer.slot[0]+BANK_NAME_MAX+1;
     if (!size) {
-        if (!bank_put(&transfer,0,"EXPORT",&s)) return 0;
+        if (!bank_put_rack(&transfer,0,"EXPORT",&s,programs.rack)) return 0;
         for (int i=0;i<BANK_RECORD_BYTES;++i) exchange[i]=record[i];
         return BANK_RECORD_BYTES;
     }
     if (size!=BANK_RECORD_BYTES) return 0;
     transfer.slot[0][0]='X';
     for (int i=0;i<BANK_RECORD_BYTES;++i) record[i]=exchange[i];
-    if (!bank_get(&transfer,0,&s) || !install(s)) return 0;
+    if (!bank_get(&transfer,0,&s) || !install(s,bank_rack(&transfer,0))) return 0;
     programs.dirty=true;
     return 1;
 }
@@ -80,11 +80,13 @@ int web_save(unsigned slot,unsigned length)
     for (unsigned i=0;i<length;++i) if (title[i]<32 || title[i]>126) return 0;
     title[length]=0;
     Sound s=settings();
-    if (!bank_put(&programs.bank,slot,title,&s)) return 0;
+    if (!bank_put_rack(&programs.bank,slot,title,&s,programs.rack)) return 0;
     programs.index=FACTORY_COUNT+slot;
     programs.dirty=false;
     return 1;
 }
+unsigned web_factories(void) { return FACTORY_COUNT; }
+unsigned web_preset_rack(unsigned id) { return library_rack(&programs,id); }
 const char *web_name(unsigned id)
 {
     if (id>=LIBRARY_COUNT) return NULL;
@@ -94,7 +96,7 @@ int web_load(unsigned id)
 {
     if (!web_name(id)) return 0;
     Sound s;
-    if (!(id<FACTORY_COUNT?factory_load(id,&s):bank_get(&programs.bank,id-FACTORY_COUNT,&s)) || !install(s)) return 0;
+    if (!(id<FACTORY_COUNT?factory_load(id,&s):bank_get(&programs.bank,id-FACTORY_COUNT,&s)) || !install(s,web_preset_rack(id))) return 0;
     programs.index=id;
     programs.dirty=false;
     page=0;

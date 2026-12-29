@@ -53,7 +53,7 @@ p,summary,#message {font-size:13px;color:#b8c5c6;margin:9px 0}
 <article><h2>01 / Patchbay synth</h2>
 <div class="row"><select id="rack" aria-label="Patchbay synth"></select><button id="apply-rack">Apply rack</button></div>
 <div id="rack-card"><canvas id="rack-art" width="240" height="240" aria-label="Rack wiring and patch suggestion"></canvas></div>
-<p id="rack-status"></p><p>Session only. Changing racks keeps your preset, edits and cables. Save stores the sound for use on any rack.</p>
+<p id="rack-status"></p><p>Changing racks keeps your edits and cables. Store saves the active rack with the sound. Loading a preset recalls its rack.</p>
 <label>Master volume<input type="range" id="volume" min="0" max="100" value="18"></label>
 <div class="row"><label for="wheel">Patch wheel</label><input id="wheel" type="range" min="-100" max="100" value="0"><button id="solo">Isolate route</button></div>
 <div id="routes" aria-label="Connected cables"></div>
@@ -94,6 +94,9 @@ function screen(ptr=w.web_view()){
   ctx.putImageData(image,0,0);
 }
 function refresh(){
+  if($('rack').dataset.active!==String(w.current_rack())){
+    $('rack').value=w.current_rack();$('rack').onchange();
+  }
   screen();
   $('revision').textContent='Filter: '+(w.web_model()?'Late':'Early');
   for(const [k,row] of [...$('knobs').children].entries()){
@@ -111,10 +114,11 @@ function refresh(){
 function show(n){closeLibrary();$('learn').value=-1;$('page').value=n;w.web_page(+n);refresh()}
 function programs(selected){
   $('preset').replaceChildren();
-  for(let i=0;i<64;i++){
+  const first=w.web_factories();
+  for(let i=0;i<first+16;i++){
     const title=text(w.web_name(i));if(!title)continue;
-    const tag=(i<48?'F':'U')+String(i<48?i+1:i-47).padStart(2,'0');
-    $('preset').add(new Option(tag+'  '+title,i));
+    const tag=(i<first?'F':'U')+String(i<first?i+1:i-first+1).padStart(2,'0');
+    $('preset').add(new Option(tag+'  '+title+' · '+text(w.rack_name(w.web_preset_rack(i))),i));
   }
   $('preset').value=selected;
 }
@@ -257,10 +261,11 @@ function connect(){
   $('save').onclick=()=>{
     closeLibrary();const name=$('name').value.trim(),slot=+$('slot').value;
     if(!/^[ -~]{1,15}$/.test(name)){msg('Use 1–15 printable ASCII characters.');return}
-    if(w.web_name(48+slot)&&!confirm('Overwrite '+text(w.web_name(48+slot))+'?'))return;
+    const id=w.web_factories()+slot;
+    if(w.web_name(id)&&!confirm('Overwrite '+text(w.web_name(id))+'?'))return;
     bytes(w.web_title(),16).set(new TextEncoder().encode(name));
     if(!w.web_save(slot,name.length)){msg('Store failed.');return}
-    dirtyBank=true;current=48+slot;programs(current);msg('Stored in this tab. Export to keep the bank.');
+    dirtyBank=true;current=id;programs(current);msg('Stored in this tab. Export to keep the bank.');
   };
   $('backup').onclick=()=>{
     if(!w.web_backup()){msg('Bank validation failed.');return}
@@ -288,7 +293,7 @@ function connect(){
       dirtyBank=false;programs(0);msg('Bank imported. Select a sound and load it.');
     }catch(err){msg(err.message)}
   };
-  $('report').onclick=()=>download(JSON.stringify({version:1,rack:text(w.rack_name(w.current_rack())),sampleRate:ac?.sampleRate,slots:Array.from({length:16},(_,i)=>!!w.web_name(i+48)),routes:Array.from({length:15},(_,i)=>w.web_from(i+1))},null,2),'AMASS-20-diagnostics.json');
+  $('report').onclick=()=>download(JSON.stringify({version:1,rack:text(w.rack_name(w.current_rack())),sampleRate:ac?.sampleRate,slots:Array.from({length:16},(_,i)=>!!w.web_name(i+w.web_factories())),routes:Array.from({length:15},(_,i)=>w.web_from(i+1))},null,2),'AMASS-20-diagnostics.json');
 }
 async function init(){
   if(typeof WebAssembly==='undefined')throw Error('WebAssembly is disabled or unsupported');

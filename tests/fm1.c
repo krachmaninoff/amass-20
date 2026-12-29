@@ -444,8 +444,11 @@ static void living_patchbay(void)
     for (int i=0;i<512;++i) playback[i]=8000000;
     for (int i=0;i<6;++i) block();
     assert(am_bus.signals.linked && am_bus.signals.peak && am_bus.signals.gate);
-    am_draw(); tap(B_GLO); tap(B_ENV); assert(am_ui.page==AM_PREFS);
+    am_draw(); tap(B_GLO); rotate(EN_SELECT,RACK_BELL); tap(B_SEL); block();
+    tap(B_GLO); tap(B_ENV); assert(am_ui.page==AM_PREFS);
     tap(B_EDIT); app_input_only(); app_input_only(); assert(sent_frames==3);
+    tap(B_HOME); tap(B_GLO); rotate(EN_SELECT,-RACK_BELL); tap(B_SEL); block();
+    assert(!am_lib.rack); tap(B_GLO); tap(B_ENV);
     unsigned before=writes;
     tap(B_SEL);
     assert(!app_sysex((const uint8_t *)"unrelated",9));
@@ -457,6 +460,7 @@ static void living_patchbay(void)
         assert(am_ui.staged==(pass==1));
     }
     tap(B_SEL); assert(am_ui.page==AM_PATCH && am_lib.dirty && writes==before);
+    block(); assert(am_lib.rack==RACK_BELL && am_audio.voice.rack.id==RACK_BELL);
     tap(B_PLAY); block(); block();
     tap(B_SAVE); tap(B_SEL); assert(!am_lib.open && st_size(OBJ_BANK)==BANK_BYTES);
     tap(B_GLO); tap(B_GLO); rotate(EN_K1,4); rotate(EN_K3,23); tap(B_EDIT); block();
@@ -467,6 +471,7 @@ static void living_patchbay(void)
     assert(writes==before+1 && st_size(OBJ_BANK)==AM_STORE_BYTES);
     app_init(); block();
     assert(am_extended && !am_ui.blocked && am_ui.recall && am_lib.index==FACTORY_COUNT);
+    assert(am_saved[14]==49 && am_lib.rack==RACK_BELL && am_audio.voice.rack.id==RACK_BELL);
     assert(am_bus.midi.channel==4 && am_bus.midi.bpm==143 && am_bus.mapping[0]==16);
     assert(am_ui.colored && am_ui.analog.drive==55 && am_bus.stable && !am_bus.feedback);
     assert(am_audio.low_first && am_audio.midi.ignore_sustain && am_audio.free_on_loss);
@@ -515,11 +520,30 @@ static void rack_switches(void)
     assert(!am_edit.cables.from[pulled]);
     tap(B_FX); assert(am_edit.cables.from[pulled]==HOLD);
     tap(B_ARP); rotate(EN_PRESET,1); tap(B_SEL); tap(B_SEL); block();
-    assert(am_lib.index==8 && am_audio.rack==15 && am_lib.rack==15);
-    tap(B_PLAY); block(); assert(am_audio.voice.rack.id==15);
-    tap(B_GLO); rotate(EN_SELECT,1); tap(B_SEL); block();
+    assert(am_lib.index==8 && !am_audio.rack && !am_lib.rack);
+    tap(B_PLAY); block(); assert(!am_audio.voice.rack.id);
     assert(am_lib.index==8 && !am_audio.rack && !am_audio.voice.rack.id && writes==before);
     keys=0; app_tick(); block(); boot(); assert(!am_audio.rack && !am_lib.rack);
+    rotate(EN_PRESET,7); tap(B_SEL); block();
+    tap(B_GLO); rotate(EN_SELECT,RACK_FOLD); tap(B_SEL); block();
+    tap(B_PLAY); block(); block();
+    tap(B_SAVE); tap(B_SEL);
+    assert(!am_lib.open && bank_rack(&am_lib.bank,0)==RACK_FOLD);
+    boot(); rotate(EN_PRESET,FACTORY_COUNT); tap(B_SEL); block();
+    assert(am_audio.voice.rack.id==RACK_FOLD && am_edit.cables.from[FREQ]==HOLD);
+    tap(B_GLO); rotate(EN_SELECT,1); tap(B_SEL); block();
+    tap(B_PLAY); block(); block(); tap(B_SAVE); tap(B_SEL);
+    assert(am_lib.status==LIB_OVERWRITE && bank_rack(&am_lib.bank,0)==RACK_FOLD);
+    tap(B_SEL); assert(!am_lib.open && bank_rack(&am_lib.bank,0)==RACK_PHASE);
+    tap(B_GLO); tap(B_ENV); rotate(EN_K4,1); tap(B_SAVE); tap(B_SAVE);
+    app_init(); block(); assert(am_lib.index==FACTORY_COUNT && am_audio.voice.rack.id==RACK_PHASE);
+    am_bus.midi.programs=true;
+    queue(PORT_USB,0x0007c00c,0); block(); app_input_only(); block();
+    assert(am_lib.index==7 && am_audio.voice.rack.id==RACK_CLASSIC);
+    queue(PORT_USB,0x0040c00c,0); block(); app_input_only(); block();
+    assert(am_lib.index==48 && am_audio.voice.rack.id==RACK_FOLD);
+    queue(PORT_USB,0x0030c00c,0); block(); app_input_only(); block();
+    assert(am_lib.index==FACTORY_COUNT && am_audio.voice.rack.id==RACK_PHASE);
 }
 
 int main(void)
@@ -571,5 +595,5 @@ int main(void)
     living_patchbay();
     rack_switches();
     assert(!depth);
-    puts("FM-1 callback simulation passed: 15 cables, verified A/B reboot, 48 programs, scans, MIDI, CC, save races and refusal paths");
+    puts("FM-1 callback simulation passed: 15 cables, verified A/B reboot, rack recall, MIDI, CC, save races and refusal paths");
 }

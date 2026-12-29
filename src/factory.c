@@ -281,9 +281,76 @@ static const Program bank[]={
         .filters={450,.25f,2180,1,PANEL_BUFFERED,0},.lp_eg=.17f,
         .attack2=.021f,.decay=.47f,.sustain=.54f,.release2=.59f,
         .mg_hz=11,.shape=.71f,ESP_IDLE,
-        .cables.from={[CLOCK_IN]=PULSE,[SAMPLE_IN]=WHITE,[LP_CV]=HOLD} }}
+        .cables.from={[CLOCK_IN]=PULSE,[SAMPLE_IN]=WHITE,[LP_CV]=HOLD} }},
+    /* F49–F63. Each patch exercises its rack's control input. */
+    {"RACK","BENT GLASS","TRI SWEEPS THE FOLDS",{
+        .range1=2,.width=.33f,.mix1=.72f,.range2=1,.interval=7,.mix2=.11f,
+        .filters={110,.2f,3300,.34f,PANEL_LOADED,0},.attack2=.035f,.decay=.3f,.sustain=.7f,.release2=.26f,
+        .mg_hz=1.6f,.shape=.42f,.cables.from={[MOD_GAIN]=RAMP},ESP_IDLE}},
+    {"RACK","LUNAR DUST","WHITE STEPS SET THE PM INDEX",{
+        .range1=2,.width=.72f,.mix1=.69f,.wave2=1,.range2=2,.interval=.08f,
+        .filters={80,.14f,5600,.24f,PANEL_BUFFERED,0},.attack2=.003f,.decay=.3f,.sustain=.57f,.release2=.36f,
+        .mg_hz=8,.shape=.5f,.cables.from={[CLOCK_IN]=PULSE,[SAMPLE_IN]=WHITE,[MOD_GAIN]=HOLD},ESP_IDLE}},
+    {"RACK","TOOTH BELT","RISING EG1 DRIVES SYNC RATIO",{
+        .wave1=1,.range1=1,.width=.21f,.mix1=.81f,.range2=0,.interval=7,.mix2=.17f,
+        .filters={58,.17f,2150,.53f,PANEL_LOADED,0},.attack1=.24f,.attack2=.009f,.decay=.43f,.sustain=.68f,.release2=.09f,
+        .mg_hz=4,.shape=.5f,.cables.from={[MOD_GAIN]=INV1},ESP_IDLE}},
+    {"RACK","TIDAL BASS","PULSE CHOPS THE OCTAVE DIVIDER",{
+        .wave1=1,.range1=2,.width=.4f,.mix1=.87f,.wave2=1,.range2=0,.mix2=.14f,
+        .filters={50,.26f,610,.55f,PANEL_LOADED,0},.lp_eg=.19f,.attack2=.004f,.decay=.18f,.sustain=.82f,.release2=.12f,
+        .mg_hz=4,.shape=.6f,.cables.from={[MOD_GAIN]=PULSE},ESP_IDLE}},
+    {"RACK","HIGH LOFT","SLOW TRI OPENS THE UPPER STOPS",{
+        .range1=3,.width=.6f,.mix1=.68f,.range2=2,.interval=7,.mix2=.22f,
+        .filters={420,.24f,2400,.24f,PANEL_BUFFERED,0},.attack2=.42f,.decay=.44f,.sustain=.86f,.release2=.94f,
+        .mg_hz=1.3f,.shape=.51f,.cables.from={[MOD_GAIN]=RAMP},ESP_IDLE}},
+    {"RACK","GILT EDGE","EG1 BRINGS OUT THE METAL PARTIAL",{
+        .range1=3,.width=.28f,.mix1=.75f,.range2=2,.interval=4,
+        .filters={365,.34f,6800,.19f,PANEL_BUFFERED,0},.attack1=.041f,.attack2=.002f,.decay=.55f,.sustain=.38f,.release2=.68f,
+        .mg_hz=4,.shape=.5f,.cables.from={[MOD_GAIN]=INV1},ESP_IDLE}},
+    {"RACK","FELT BRIDGE","EG2 RELEASES THE STRING DAMPER",{
+        .wave1=3,.range1=2,.width=.74f,.mix1=.92f,.range2=1,
+        .filters={320,.44f,4650,.49f,PANEL_BUFFERED,0},.attack2=.003f,.decay=.59f,.sustain=.71f,.release2=.3f,
+        .mg_hz=3,.shape=.5f,.cables.from={[MOD_GAIN]=INV2},ESP_IDLE}},
+    {"RACK","WIND COLUMN","MG PULSE INTERRUPTS THE AIR",{
+        .wave1=1,.range1=2,.width=.76f,.mix1=.92f,.range2=1,.interval=.04f,.mix2=.08f,
+        .filters={190,.41f,3100,.52f,PANEL_LOADED,0},.attack2=.055f,.decay=.26f,.sustain=.83f,.release2=.23f,
+        .mg_hz=5,.shape=.3f,.cables.from={[MOD_GAIN]=PULSE},ESP_IDLE}},
+    {"RACK","OPEN MOUTH","RAMP SHAPES THE VOWEL",{
+        .range1=1,.width=.26f,.mix1=.75f,.range2=1,.interval=7,.mix2=.09f,
+        .filters={600,.48f,1670,.52f,PANEL_LOADED,0},.attack2=.07f,.decay=.4f,.sustain=.76f,.release2=.44f,
+        .mg_hz=2.1f,.shape=.23f,.cables.from={[MOD_GAIN]=RAMP},ESP_IDLE}},
+    {"RACK","DARK BRONZE","MG PULSE CHANGES THE METAL MASS",{
+        .range1=1,.width=.55f,.mix1=.79f,.range2=2,.interval=3,
+        .filters={110,.3f,2900,.33f,PANEL_LOADED,0},.attack2=.003f,.decay=.84f,.sustain=.34f,.release2=.75f,
+        .mg_hz=3,.shape=.55f,.cables.from={[MOD_GAIN]=PULSE},ESP_IDLE}},
+    {"RACK","BIT SPLICE","RAMP TILTS THE XOR COMPARATOR",{
+        .wave1=1,.range1=2,.width=.15f,.mix1=.64f,.wave2=1,.range2=1,.interval=5,.mix2=.15f,
+        .filters={130,.12f,1660,.56f,PANEL_LOADED,0},.attack2=.012f,.decay=.15f,.sustain=.72f,.release2=.13f,
+        .mg_hz=7,.shape=.64f,.cables.from={[MOD_GAIN]=RAMP},ESP_IDLE}},
+    {"RACK","WARP THREAD","PULSE FLIPS THE SAMPLE CLOCK RATE",{
+        .wave1=1,.range1=1,.width=.08f,.mix1=.85f,.range2=2,.interval=8,
+        .filters={62,.32f,4500,.38f,PANEL_BUFFERED,0},.attack2=.015f,.decay=.39f,.sustain=.86f,.release2=.27f,
+        .mg_hz=6,.shape=.45f,.cables.from={[MOD_GAIN]=PULSE},ESP_IDLE}},
+    {"RACK","CHALK STAIRS","PULSE SWITCHES STEP RESOLUTION",{
+        .wave1=1,.range1=3,.mix1=.78f,.range2=1,.interval=7,.mix2=.16f,
+        .filters={165,.22f,4600,.31f,PANEL_BUFFERED,0},.attack2=.09f,.decay=.25f,.sustain=.53f,.release2=.19f,
+        .mg_hz=10,.shape=.32f,.cables.from={[MOD_GAIN]=PULSE},ESP_IDLE}},
+    {"RACK","COAL PULSE","PULSE PLUCKS THE LOW PASS GATE",{
+        .wave1=1,.range1=2,.width=.39f,.mix1=.87f,.range2=2,.interval=7,
+        .filters={135,.27f,2660,.37f,PANEL_LOADED,0},.attack2=.005f,.decay=.36f,.sustain=.85f,.release2=.49f,
+        .mg_hz=6.4f,.shape=.65f,.cables.from={[MOD_GAIN]=PULSE},ESP_IDLE}},
+    {"RACK","NIGHT FLOCK","RAMP SPREADS THE TRIANGLE CLOUD",{
+        .range1=2,.width=.17f,.mix1=.92f,.range2=0,.interval=7,.mix2=.18f,
+        .filters={220,.15f,2200,.32f,PANEL_BUFFERED,0},.attack2=.24f,.decay=.55f,.sustain=.88f,.release2=.96f,
+        .mg_hz=.8f,.shape=.35f,.cables.from={[MOD_GAIN]=RAMP},ESP_IDLE}}
 };
 _Static_assert(sizeof bank/sizeof *bank==FACTORY_COUNT,"factory count mismatch");
+
+unsigned factory_rack(unsigned index)
+{
+    if (index>=FACTORY_COUNT) return RACK_COUNT;
+    return index<CLASSIC_COUNT?RACK_CLASSIC:index-CLASSIC_COUNT+1;
+}
 
 bool factory_load(unsigned index,Sound *dst)
 {

@@ -757,7 +757,7 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
     rack_emblem(t,choice,158,57,4,ink);
     label(t,18,83,r->circuit,1,BONE);
     label(t,18,103,"SELECT BROWSE",1,SILVER);
-    label(t,138,103,choice==active?"CURRENT":"SESSION ONLY",1,ink);
+    label(t,138,103,choice==active?"CURRENT":"SAVE WITH PATCH",1,ink);
     const char *names[]={r->signal,r->control,r->output};
     for (int i=0;i<3;++i) {
         int x=44+76*i;
@@ -1242,9 +1242,9 @@ static void program_list(Tile t,const Library *l,Ink accent)
     label(t,171,33,"U",1,HONEY);
     for (unsigned i=0;i<LIBRARY_COUNT;++i) {
         bool rom=i<FACTORY_COUNT;
-        int x=rom?18+3*(int)i:181+3*(int)(i-FACTORY_COUNT);
+        int x=rom?18+2*(int)i:181+3*(int)(i-FACTORY_COUNT);
         Ink c=rom?(l->saving?STEEL:MINT):HONEY;
-        if (program_name(l,i)) rect(t,x,33,2,7,c);
+        if (program_name(l,i)) rect(t,x,33,rom?1:2,7,c);
         else rect(t,x,38,2,2,SILVER);
         if (i==l->index) {
             rect(t,x,31,2,9,BONE);
@@ -1308,10 +1308,11 @@ static bool program_preview(Tile t,const Library *l)
     int count=0,in=library_input(l,&preview.cables);
     for (int i=1;i<KEY_CV;++i) count+=preview.cables.from[i]!=0;
     int src=preview.cables.from[in];
+    unsigned rack=library_rack(l,l->index);
     int n=l->route+1;
     char position[]={(char)('0'+n/10),(char)('0'+n%10),'/',(char)('0'+count/10),(char)('0'+count%10),0};
     if (l->wiring && l->status==LIB_READY) {
-        Cursor c={.focus=in?in:KEY_CV,.trace=in && l->isolate,.rack=l->rack};
+        Cursor c={.focus=in?in:KEY_CV,.trace=in && l->isolate,.rack=rack};
         bay_draw(t.p,0,0,240,240,&c,&preview.cables,false);
         rect(t,0,0,240,16,BLACK);
         label(t,7,5,"PREVIEW",1,HONEY);
@@ -1326,7 +1327,7 @@ static bool program_preview(Tile t,const Library *l)
         bay_hint(t,BAY_RIGHT,"HOME","BACK",SILVER);
         if (in) {
             bay_info(t,BAY_LEFT,position,NULL,NULL,BAY_WHITE);
-            bay_info(t,BAY_MID,rack_tag(l->rack,src),">",rack_tag(l->rack,in),HONEY);
+            bay_info(t,BAY_MID,rack_tag(rack,src),">",rack_tag(rack,in),HONEY);
             bay_info(t,BAY_RIGHT,"SELECT",NULL,NULL,BAY_WHITE);
         } else bay_info(t,BAY_MID,"NO CABLES   NORMAL ROUTING",NULL,NULL,BAY_WHITE);
         return true;
@@ -1341,10 +1342,10 @@ static bool program_preview(Tile t,const Library *l)
     else {
         label(t,14,y,position,1,SILVER);
         disc(t,57,y+3,3,rubber(src).body);
-        label(t,68,y,rack_tag(l->rack,src),1,BONE);
+        label(t,68,y,rack_tag(rack,src),1,BONE);
         rect(t,104,y+3,23,1,rubber(src).body);
         label(t,126,y,">",1,rubber(src).glint);
-        label(t,138,y,rack_tag(l->rack,in),1,BONE);
+        label(t,138,y,rack_tag(rack,in),1,BONE);
         label(t,183,y,"SELECT",1,MINT);
     }
     return true;
@@ -1358,7 +1359,9 @@ void library_draw(uint16_t *pixels,const Library *l)
     Ink accent=l->saving?HONEY:MINT;
     rect(t,0,0,240,240,COAL);
     rect(t,0,0,240,26,BLACK);
-    label(t,8,10,l->rack?racks[l->rack].name:"AMASS-20",1,l->rack?rack_color(l->rack):HONEY);
+    unsigned rack=l->saving?l->rack:library_rack(l,l->index);
+    if (rack<RACK_COUNT) label(t,8,10,racks[rack].name,1,rack_color(rack));
+    else label(t,8,10,"EMPTY",1,SILVER);
     label(t,64,6,"LIBRARY",2,BONE);
     rect(t,155,6,32,14,accent);
     center(t,171,10,l->saving?"SAVE":"LOAD",1,BLACK);

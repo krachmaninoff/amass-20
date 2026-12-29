@@ -85,7 +85,7 @@ static void am_perform(MidiEvent ev)
     uint8_t *bank=&am_bus.bank[ev.port!=MIDI_TRS][ev.status&15];
     if (kind==12 && am_bus.midi.programs) {
         unsigned id=*bank==1 && cc<BANK_SLOTS?FACTORY_COUNT+cc:
-                    *bank==0 && cc<LIBRARY_COUNT?cc:LIBRARY_COUNT;
+                    *bank==0?library_index(cc):LIBRARY_COUNT;
         am_bus.program=id<LIBRARY_COUNT?id+1:0;
     }
     if (kind!=11) return;
@@ -155,6 +155,7 @@ static void am_publish(void)
     uint32_t token=plat_lock();
     am_merge_cc(); /* a newer audio edit wins even during a UI transaction */
     am_bus.edit=am_edit;
+    am_bus.rack=am_lib.rack;
     am_bus.pending=true;
     plat_unlock(token);
 }
@@ -480,7 +481,7 @@ static void am_pack_prefs(uint8_t *p)
     p[10]=am_ui.analog.character; p[11]=am_ui.analog.drive; p[12]=am_ui.analog.drift;
     p[13]=am_ui.colored | am_ui.travel<<1 | m->programs<<2 | am_bus.stable<<3 |
           am_bus.low_first<<4 | am_bus.ignore_sustain<<5 | am_bus.free_on_loss<<6;
-    p[14]=am_ui.recall?am_lib.index+1:0;
+    p[14]=am_ui.recall?library_address(am_lib.index)+1:0;
     memcpy(p+16,am_bus.mapping,PARAMS);
     plat_unlock(token);
     uint32_t crc=am_crc(p,56);
@@ -500,7 +501,7 @@ static void am_restore_prefs(const uint8_t *p)
     if (p[14]) {
         am_ui.recall=true;
         library_open(&am_lib,false);
-        library_browse(&am_lib,p[14]-1);
+        library_browse(&am_lib,(int)library_index(p[14]-1));
         if (library_confirm(&am_lib,&am_edit,0)==1) am_publish();
         else library_cancel(&am_lib);
     }
@@ -718,6 +719,7 @@ _Static_assert(3*AM_SLICE==BANK_RECORD_BYTES,"SysEx record size");
 static const uint8_t am_tag[]={0x7d,'A','M','2','0',1};
 static uint8_t am_record[BANK_RECORD_BYTES];
 static Sound am_received;
+static unsigned am_received_rack;
 
 static void am_end_transfer(const char *notice)
 {
@@ -748,6 +750,7 @@ int app_sysex(const uint8_t *p,uint32_t n)
         am_check.slot[0][0]='X';
         memcpy(am_check.slot[0]+BANK_NAME_MAX+1,am_record,sizeof am_record);
         if (!bank_get(&am_check,0,&am_received)) goto invalid;
+        am_received_rack=bank_rack(&am_check,0);
         am_end_transfer("SEL REPLACE SOUND   HOME CANCEL");
         am_ui.staged=true;
     }
@@ -841,6 +844,7 @@ void app_input_only(void)
             am_ui.page=AM_TAP(B_GLO)?AM_SETUP:AM_FILTER;
         } else if (am_ui.staged && AM_TAP(B_SEL) && am_session()) {
             am_edit=am_received;
+            am_lib.rack=am_received_rack;
             am_lib.dirty=true;
             am_cursor=(Cursor){.focus=PINK};
             am_end_transfer(0);
@@ -855,7 +859,7 @@ void app_input_only(void)
             if (am_ui.host || !plat_usb_alive()) return;
             am_ui.session=plat_midi_out_link(); am_ui.transfer_at=plat_ms();
             if (AM_TAP(B_EDIT)) {
-                if (!bank_put(&am_check,0,"EXPORT",&am_edit)) { am_end_transfer("INVALID SOUND"); return; }
+                if (!bank_put_rack(&am_check,0,"EXPORT",&am_edit,am_lib.rack)) { am_end_transfer("INVALID SOUND"); return; }
                 memcpy(am_record,am_check.slot[0]+BANK_NAME_MAX+1,sizeof am_record);
                 am_ui.sending=true; am_ui.notice="SENDING PATCH";
             } else { am_ui.receiving=true; am_ui.notice="WAITING FOR PATCH   HOME CANCEL"; }

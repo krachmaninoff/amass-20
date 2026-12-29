@@ -49,7 +49,7 @@ def metadata(path=ROOT / 'fmhub.json'):
     if data != {'author': 'krachmaninoff', 'kinds': ['synth'], 'devices': ['m-vave-fm-1'],
                 'image': 'docs/card.png', 'color': '#FFB64A',
                 'cheat': 'https://raw.githubusercontent.com/krachmaninoff/amass-20/main/'+CHEAT,
-                'sounds': 'own: 48 original AMASS-20 synthesizer presets'}:
+                'sounds': 'own: 63 original AMASS-20 synthesizer presets'}:
         raise ValueError('unexpected card fields; review fmhub.json')
     if not (isinstance(what, str) and 20 <= len(what) <= 300 and
             'AMASS-20' in what and 'FM-1' in what and

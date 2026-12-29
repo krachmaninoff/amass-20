@@ -13,8 +13,11 @@ w.web_init(44100);
 const bytes=(addr,n)=>new Uint8Array(w.memory.buffer,addr,n);
 assert.equal(w.desk_bytes(),2956);
 assert.equal(w.web_audio(2049),0);
-for(let i=0;i<48;i++) assert(w.web_load(i));
-assert(!w.web_load(48));
+const user=w.web_factories();assert.equal(user,63);
+for(let i=0;i<user;i++) {
+    assert(w.web_load(i));assert.equal(w.current_rack(),i<48?0:i-47);
+}
+assert(!w.web_load(user));
 assert(w.web_load(7));
 assert.equal(w.web_from(6),25);
 w.note(0,60);
@@ -39,13 +42,13 @@ assert(w.web_backup());
 const bank=bytes(w.web_bytes(),2956).slice();
 bytes(w.web_bytes(),2956)[81]^=1;
 assert(!w.web_restore(2956));
-assert(w.web_load(48));
+assert(w.web_load(user));
 w.web_init(48000);
-assert(!w.web_load(48));
+assert(!w.web_load(user));
 bytes(w.web_bytes(),2956).set(bank);
 assert(!w.web_restore(2955) && !w.web_restore(2957));
 assert(w.web_restore(2956));
-assert(w.web_load(48) && w.web_from(6)===24);
+assert(w.web_load(user) && w.web_from(6)===24);
 assert(w.web_backup());
 assert.deepEqual(bytes(w.web_bytes(),2956),bank);
 assert.equal(w.web_patch(0),168);
@@ -109,7 +112,11 @@ for(let id=0;id<16;id++){
     assert.equal(w.current_rack(),id);
     assert.equal(w.web_index(),7);
     assert(w.desk_dirty());
-    assert.deepEqual(exportBytes(),program);
+    const saved=exportBytes();
+    assert.deepEqual(saved.slice(5,164),program.slice(5,164));
+    assert(w.choose_rack(0));bytes(w.web_bytes(),168).set(saved);
+    assert(w.web_patch(168));assert.equal(w.current_rack(),id);
+    w.point(178,36);
     const start=w.web_tag(26), title=bytes(start,8);
     labels.add(new TextDecoder().decode(title.subarray(0,title.indexOf(0))));
     graphics.add(Buffer.from(snapshot()).toString('base64'));
@@ -118,8 +125,16 @@ assert.equal(graphics.size,16);
 assert.equal(labels.size,16);
 assert(!w.choose_rack(16));
 assert(w.choose_rack(0));assert.deepEqual(snapshot(),classic);
+assert(w.web_load(7));w.web_pull(3);assert(w.choose_rack(1));
 w.action(3);assert.equal(w.web_from(3),25);
-assert(w.choose_rack(2));assert(w.web_load(4));assert.equal(w.current_rack(),2);
+bytes(w.web_title(),5).set(Buffer.from('Glass'));assert(w.web_save(0,5));
+assert(w.web_load(7));assert.equal(w.current_rack(),0);
+assert(w.web_load(user));assert.equal(w.current_rack(),1);
+assert(w.choose_rack(2));assert(w.web_save(0,5));assert(w.web_backup());
+const alternateBank=bytes(w.web_bytes(),2956).slice();w.web_init(44100);
+bytes(w.web_bytes(),2956).set(alternateBank);assert(w.web_restore(2956));
+assert(w.web_load(user));assert.equal(w.current_rack(),2);
+assert(w.web_load(4));assert.equal(w.current_rack(),0);
 w.desk_open(0);assert(!w.choose_rack(3));w.desk_cancel();
 w.action(0);assert(!w.choose_rack(3));w.action(2);
 for (const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(script);
@@ -130,7 +145,7 @@ if (process.argv.includes('--calibration')) {
     bytes(w.web_bytes(),probes.length).set(probes);
     assert(w.web_restore(probes.length));
     for(let i=0;i<16;++i){
-        assert(w.web_load(48+i));
+        assert(w.web_load(user+i));
         w.note(0,60);
         const samples=[];
         for(let j=0;j<96;++j){
@@ -149,4 +164,4 @@ if (process.argv.includes('--calibration')) {
     }
     console.log('Calibration bank: all 16 slots audible, both 8-foot C4s and both 500 Hz filters within 0.1 cent in WASM');
 }
-console.log('Shared WASM synth, ten views, 48 programs, guarded rewiring and bank recovery passed');
+console.log('Shared WASM synth, ten views, 63 programs, rack recall, guarded rewiring and bank recovery passed');
