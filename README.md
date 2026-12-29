@@ -25,6 +25,8 @@ For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 pyt
 
 ## Controls
 
+**Local development feature · [Patchbay synths](docs/RACKS.md).** The MS-20 remains the default. From a sound page, press **GLO**, turn **SELECT** to browse the 15 optional racks and press **SEL** to apply. **HOME** cancels. Rack selection keeps the current program, cable history and edits. The offline player has the same instruments under **Settings → Patchbay synth**. This feature is newer than the v1.2.1 download and hosted player.
+
 **New in v1.2.1:** Mirrored jack brackets and a two-row patchbay footer separate signal information from control hints. See [patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Back up the device before saving preferences: firmware before v1.2 cannot read the extended device bank.
 
 | FM-1 control | Action |

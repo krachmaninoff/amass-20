@@ -36,7 +36,7 @@ def build():
             text(x+5, y+9, key, 8.6, 'cobo', TEAL, x+69)
             text(x+70, y+9, action, end=x+265)
             y += 10.2
-        return y+6
+        return y+4.5
 
     bar(24, 19, 547, 43, INK)
     page.insert_image((36, 29, 220, 50), filename=str(ROOT/'docs/boot-logo.png'))
@@ -127,7 +127,8 @@ def build():
         ('SEL', 'Switch USB role. Use external power for host.'),
         ('EDIT', 'Feed USB audio to ESP in device mode.'),
         ('LFO', 'ESP: K1 gain, K2 low, K3 high, K4 threshold.'),
-        ('SELECT', 'In ESP: left fast, right smooth tracking.'),
+        ('ESP SELECT', 'Left: fast tracking. Right: smooth tracking.'),
+        ('GLO SELECT', 'Turn to browse racks. SEL applies, HOME exits.'),
     ])
     a = section(24, a, '08   Analog response    ·    FX from setup', [
         ('SEL', 'Toggle analog response.'),
@@ -175,13 +176,13 @@ def build():
         ('Modulation and noise', 'TOTAL', 'TRI, PULS, WHITE, PINK'),
         ('Manual controls', '-', 'WHEEL, SW'),
         ('Sample and hold', 'SAMP, CLOCK', 'HOLD'),
-        ('Modulation VCA', 'SIG, CTRL', 'VCA'),
+        ('Rack module', 'SIG, CTRL on MS-20; varies by rack', 'VCA on MS-20; varies by rack'),
         ('External signal processor', 'INPUT', 'AMP, BAND, CV, ENV, TRIG (detector)'),
     ], 10.7)
     if y > 804:
         raise ValueError(f'Controls overflow the page: {y:.1f}')
     page.draw_line((24, 808), (571, 808), color=TEAL, width=.6)
-    text(24, 822, 'AMASS-20   /   v1.2.1', 9, 'cobo', TEAL)
+    text(24, 822, 'AMASS-20   /   RACKS PREVIEW', 9, 'cobo', TEAL)
     text(375, 822, 'github.com/krachmaninoff/amass-20', 9, 'hebo', TEAL)
     page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(371,810,571,828),
                       'uri':'https://github.com/krachmaninoff/amass-20'})

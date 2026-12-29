@@ -1,0 +1,40 @@
+# Patchbay synths · local development build
+
+The MS-20 is the startup rack, even when boot preferences recall a saved program. The other fifteen are original modular instruments built around the same keyboard, envelopes, patch field, filters and storage. The selectable circuit replaces the modulation VCA in row five and feeds the first oscillator channel. Each has a separate output before the mixer, a signal input, a control input and an illustrated patch suggestion.
+
+## Compare one patch on different instruments
+
+1. Load **F01 Initial** for a clean comparison. Hold a note. **GLO → turn SELECT** opens the picker. The small name after **ON** is the active rack. The large name is the one you are browsing.
+2. Press **SEL** to apply and return to the patch field. **HOME** cancels and returns to setup. Turning PRESET still browses sounds. Pressing SEL in setup *without* entering the rack picker still selects the USB role.
+3. Try **Prism**. Connect TRI to FOLDS. Turn K3 to Probe to watch the control voltage, then return to Patch. Switch to **Orbit** and the same cable now drives INDEX. Turn the MG rate up from HOME → LFO → K1.
+4. Choose **MS-20** to return to the original circuit. The cable is now connected to CTRL. You can still undo it. Switching racks alone never changes a program, its edited flag or its history.
+
+In the offline **Web Player**, open Settings → Patchbay synth, select a rack and click **Apply rack**. The preview changes before the sound does. Finish any pending cable or preset confirmation first. In the Python desktop instrument use **F11** to advance or **Shift+F11** to go back.
+
+## Module guide
+
+The last three sockets of row five stay in the same positions. In the following table the first two names are inputs; the third is an output. Patch the output to EXT to mix it back in, INPUT to analyze it with ESP, or a modulation input to run that destination at audio rate. The default MS-20 module remains SIG, CTRL and VCA.
+
+| Rack | Signal · control → output | Circuit and first experiment |
+|---|---|---|
+| Prism | DRIVE · FOLDS → FOLD | Wavefolder. Patch TRI to FOLDS for swept harmonics. |
+| Orbit | MOD · INDEX → PM | Phase modulation. Send HOLD to INDEX with Glass Dice for stepped sidebands. |
+| Ratchet | BEND · RATIO → SYNC | Hard-sync triangle reset by oscillator 1. Sweep WHEEL into RATIO. |
+| Anchor | CROSS · DEPTH → SUB | Octave divider. Alternate sub levels with PULS into DEPTH. |
+| Chancel | CHIME · STOPS → ORGAN | Additive drawbars. Animate the upper partials with TRI into STOPS. |
+| Alloy | BEND · STRIK → BELL | Inharmonic oscillator pair. Try REV1 into STRIK for a sustained upper tone. |
+| Trestle | EXCIT · DECAY → WIRE | Damped string loop. Replace white excitation with PINK. |
+| Cane | BRETH · AIR → BORE | Nonlinear reed and delay bore. Feed TRI into AIR. |
+| Throat | THRU · MOUTH → VOX | Windowed formant oscillator. Sweep WHEEL into MOUTH. |
+| Gong | BEND · MASS → METAL | Cross-coupled phase and frequency modulation. Patch WHEEL into MASS. |
+| Relay | B · BIAS → XOR | Pulse comparator and exclusive OR. Feed TRI into B. |
+| Loom | SOUND · RATE → LATCH | Pitch-linked sample clock. Feed WHEEL into RATE. |
+| Terrace | ADD · BITS → STAIR | Amplitude quantizer. Alternate resolutions with PULS into BITS. |
+| Ember | FEED · OPEN → LPG | Slewed low-pass gate. Send PULS into OPEN. |
+| Murmur | DRIFT · SPACE → FLOCK | Detuned oscillator cluster. Feed TRI into SPACE for moving beats. |
+
+**Signal path.** On alternate racks oscillator 1 supplies pitch and excitation. Its level sets the module's mixer contribution. Oscillator 2 still has a separate level; its pre-mixer signal normally drives the first module input except on Trestle (WHITE) and Cane (PINK). The second input normally receives REV1 or REV2 as shown on the card. Patching either socket overrides its normal. The controls accept 0–5 virtual volts; negative portions are clipped. The direct audio tap is bounded to ±2.5 V. Feedback follows the existing one-sample cable rule.
+
+The filter header shows **HP>LP** for the classic series path, **LP>HP** for Alloy, Trestle, Cane and Gong, or **HP+LP** for Chancel, Throat and Murmur. Filter knob order stays the same. The two resonator loops fold their delay up by octaves below about 87 Hz at the hardware rate. Digital folding, sync, logic and sampling intentionally add bright discontinuities; start quietly.
+
+**Saving.** The rack is session state. User slots, exported patches, SysEx, MIDI program changes and recipes carry the usual parameters and connections only. Select the same rack again to reproduce an alternate sound after restarting. The 48 factory sounds and ten lessons were designed for the MS-20; a program with the first mixer level down may need that level raised to hear the expansion. No new flash format is required.
