@@ -4,8 +4,8 @@ The MS-20 is the startup rack unless you enable startup preset recall. The other
 
 ## Compare one patch on different instruments
 
-1. Load **F01 Initial** for a clean comparison. Hold a note. **GLO → turn SELECT** opens the picker. The small name after **ON** is the active rack. The large name is the one you are browsing.
-2. Press **SEL** to apply and return to the patch field. **HOME** cancels and returns to setup. Turning PRESET still browses sounds. Pressing SEL in setup *without* entering the rack picker still selects the USB role.
+1. Load **F01 Initial** for a clean comparison. Hold a note. **ARP → EDIT** opens Synths. Turn **PRESET** or **SELECT** to browse. PLAYING shows the active synth; the highlighted row is your candidate.
+2. Press **SEL** to apply and return to the patch field. **HOME** returns to the sound list without switching. **GLO → turn SELECT** still opens the detailed rack cards.
 3. Try **Prism**. Connect TRI to FOLDS. Turn K3 to Probe to watch the control voltage, then return to Patch. Switch to **Orbit** and the same cable now drives INDEX. Turn the MG rate up from HOME → LFO → K1.
 4. Choose **MS-20** to return to the original circuit. The cable is now connected to CTRL. You can still undo it. Switching racks alone never changes a program, its edited flag or its history.
 

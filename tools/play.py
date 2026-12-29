@@ -88,7 +88,7 @@ def bank_fixture(path):
     lib.reset()
     bank=records.BankFile(lib,path)
     lib.desk_open(0)
-    lib.desk_browse(-15)  # F01 -> U02
+    lib.desk_browse(-1)  # F01 -> only occupied user slot, U02
     assert bank.confirm()==1 and lib.desk_name()==b'KOITIAL'
     assert records.encode(lib)==revised
     path.write_bytes(b'torn')
@@ -99,7 +99,7 @@ def bank_fixture(path):
     bank=records.BankFile(lib,path)
     assert bank.warning
     lib.desk_open(0)
-    lib.desk_browse(-15)
+    lib.desk_browse(-1)
     assert bank.confirm()==1 and records.encode(lib)==edited
     assert lib.choose_rack(2)
     records.restore(lib,edited)
@@ -251,7 +251,11 @@ def play(directory,smoke=False):
                     drag=0
                     lib.desk_open(key==pg.K_F7)
                 elif down and lib.desk_mode():
-                    if key in (pg.K_ESCAPE,pg.K_HOME):
+                    if key==pg.K_F11 or (key in (pg.K_ESCAPE,pg.K_HOME) and lib.desk_synths()):
+                        lib.desk_tab()
+                    elif key==pg.K_F1:
+                        lib.desk_all()
+                    elif key in (pg.K_ESCAPE,pg.K_HOME):
                         lib.desk_cancel()
                     elif key==pg.K_TAB:
                         lib.desk_trace(0)
@@ -268,14 +272,18 @@ def play(directory,smoke=False):
                         else:
                             lib.desk_edit(direction,0)
                     elif key in (pg.K_MINUS,pg.K_EQUALS):
-                        lib.desk_edit(0,1 if key==pg.K_EQUALS else -1)
+                        delta=1 if key==pg.K_EQUALS else -1
+                        if lib.desk_mode()==1:
+                            lib.desk_filter(delta)
+                        else:
+                            lib.desk_edit(0,delta)
                     elif key==pg.K_RETURN and not confirmed:
                         # Render the pending question before a second SEL can commit.
                         confirmed=True
                         result=bank.confirm()
-                        if result==1:
+                        if result in (1,3):
                             filters=False
-                        status=bank.error or ('Loaded' if result==1 else 'Saved' if result==2 else '')
+                        status=bank.error or ('Synth changed' if result==3 else 'Loaded' if result==1 else 'Saved' if result==2 else '')
                 elif down and key==pg.K_F11:
                     step=-1 if event.mod & pg.KMOD_SHIFT else 1
                     if lib.choose_rack((lib.current_rack()+step)%16):

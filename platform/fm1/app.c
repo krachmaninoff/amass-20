@@ -125,7 +125,7 @@ static void am_remote(void)
     bool edit=false;
     if (can_load) {
         library_open(&am_lib,false);
-        library_browse(&am_lib,(int)program-1-(int)am_lib.index);
+        library_seek(&am_lib,program-1);
         if (library_confirm(&am_lib,&am_edit,0)==1) {
             int j=library_input(&am_lib,&am_edit.cables);
             am_cursor=(Cursor){.focus=j?j:PINK};
@@ -501,7 +501,7 @@ static void am_restore_prefs(const uint8_t *p)
     if (p[14]) {
         am_ui.recall=true;
         library_open(&am_lib,false);
-        library_browse(&am_lib,(int)library_index(p[14]-1));
+        library_seek(&am_lib,library_index(p[14]-1));
         if (library_confirm(&am_lib,&am_edit,0)==1) am_publish();
         else library_cancel(&am_lib);
     }
@@ -918,6 +918,7 @@ void app_input_only(void)
     }
     if (AM_TAP(B_HOME)) {
         if (am_ui.recipes) { am_ui.recipes=false; am_lib.status=LIB_READY; }
+        else if (am_lib.open && am_lib.synths) library_tab(&am_lib);
         else if (am_lib.open && am_lib.wiring) library_trace(&am_lib,0,true);
         else if (am_lib.open) library_cancel(&am_lib);
         else if (am_cursor.start || am_cursor.confirm) operate(&am_cursor,&am_edit.cables,CANCEL);
@@ -930,6 +931,19 @@ void app_input_only(void)
         library_open(&am_lib,AM_TAP(B_SAVE));
     }
     if (am_lib.open) {
+        if (!am_ui.recipes && !am_lib.saving && AM_TAP(B_EDIT)) {
+            library_tab(&am_lib);
+            return;
+        }
+        if (am_lib.synths) {
+            library_scroll(&am_lib,d[EN_PRESET]+d[EN_SELECT]);
+            if (AM_TAP(B_SEL) && library_confirm(&am_lib,&am_edit,0)==3) {
+                token=plat_lock(); am_bus.rack=am_lib.rack; plat_unlock(token);
+                am_cursor.view=PATCH_GRID;
+                am_ui.page=AM_PATCH;
+            }
+            return;
+        }
         if (!am_lib.saving && AM_TAP(B_ENV)) {
             am_ui.recipes=!am_ui.recipes;
             am_lib.status=LIB_READY;
@@ -940,7 +954,7 @@ void app_input_only(void)
             am_ui.lesson=(am_ui.lesson+RECIPE_COUNT+delta%RECIPE_COUNT)%RECIPE_COUNT;
             const Recipe *r=&recipes[am_ui.lesson];
             if (AM_TAP(B_SEL)) {
-                if (am_lib.index!=(unsigned)r->program) library_browse(&am_lib,r->program-(int)am_lib.index);
+                if (!am_lib.count || am_lib.index!=(unsigned)r->program) library_seek(&am_lib,r->program);
                 if (library_confirm(&am_lib,&am_edit,0)==1) {
                     am_ui.recipes=false;
                     am_cursor=(Cursor){.focus=r->focus};
@@ -950,8 +964,8 @@ void app_input_only(void)
             }
             return;
         }
-        library_group(&am_lib,d[EN_ALGO]);
-        library_browse(&am_lib,d[EN_PRESET]);
+        if (d[EN_ALGO] || d[EN_K1]) library_filter(&am_lib,d[EN_ALGO],d[EN_K1]);
+        library_scroll(&am_lib,d[EN_PRESET]);
         library_trace(&am_lib,d[EN_SELECT],AM_TAP(B_SEQ));
         if (AM_TAP(B_LFO)) library_isolate(&am_lib);
         library_name(&am_lib,d[EN_K1],d[EN_K2]);
@@ -1033,7 +1047,8 @@ static void am_draw(void)
     if (am_ui.page==AM_RACK) rack_picker_draw(am_frame,am_ui.choice,am_lib.rack);
     else if (am_ui.recipes) recipe_draw(am_frame,am_ui.lesson,am_lib.status==LIB_DISCARD);
     else if (am_ui.page==AM_PREFS) prefs_draw(am_frame,am_bus.low_first,am_bus.ignore_sustain,
-        am_bus.free_on_loss,am_ui.recall,am_bus.feedback,am_ui.notice);
+        am_bus.free_on_loss,am_ui.recall,am_bus.feedback,am_ui.notice,
+        am_ui.staged?2:am_ui.receiving || am_ui.sending?3:am_ui.armed?1:0);
     else if (am_lib.open) library_draw(am_frame,&am_lib);
     else if (am_ui.page==AM_ESP || (am_ui.page==AM_PATCH && am_cursor.view)) {
         uint32_t token=plat_lock();

@@ -509,6 +509,17 @@ static void rack_switches(void)
     unsigned history=am_cursor.past, before=writes;
     assert(history && am_lib.dirty);
     keys=1; app_tick(); block();
+    tap(B_ARP); rotate(EN_ALGO,-1); assert(!am_lib.count);
+    tap(B_SEL); assert(am_lib.open && am_lib.status==LIB_READY);
+    tap(B_ARP); rotate(EN_K1,2);
+    assert(am_lib.count==1 && am_lib.index==CLASSIC_COUNT);
+    tap(B_EDIT); assert(am_lib.choice==RACK_FOLD && am_lib.synths);
+    rotate(EN_SELECT,1); block(); assert(!am_audio.rack);
+    tap(B_SEL); block();
+    assert(am_lib.index==7 && am_audio.voice.rack.id==RACK_PHASE && am_audio.note==53);
+    assert(am_lib.dirty && am_cursor.past==history && !memcmp(&am_edit,&edited,sizeof edited));
+    tap(B_ARP); tap(B_EDIT); tap(B_SEL); block();
+    assert(!am_audio.rack && am_lib.dirty && am_cursor.past==history);
     for (unsigned id=1;id<RACK_COUNT;++id) {
         tap(B_GLO); rotate(EN_SELECT,1); block();
         assert(am_ui.page==AM_RACK && am_ui.choice==id && am_audio.voice.rack.id==id-1);
@@ -573,10 +584,16 @@ int main(void)
     boot();
     rotate(EN_PRESET,FACTORY_COUNT); tap(B_SEL); block();
     for (int j=1;j<KEY_CV;++j) assert(am_audio.target.cables.from[j]==WHEEL);
+    bool visited[FACTORY_COUNT]={false};
     for (int i=0;i<FACTORY_COUNT;++i) {
-        rotate(EN_PRESET,i?(int)1:-(int)FACTORY_COUNT); tap(B_SEL); block();
-        assert(am_lib.index==(unsigned)i && !am_lib.open);
+        rotate(EN_PRESET,1); tap(B_SEL); block();
+        assert(am_lib.index<FACTORY_COUNT && !visited[am_lib.index] && !am_lib.open);
+        visited[am_lib.index]=true;
     }
+    tap(B_ARP); rotate(EN_ALGO,1); assert(am_lib.group==GROUP_BASS);
+    rotate(EN_K1,2); assert(am_lib.index==CLASSIC_COUNT);
+    tap(B_EDIT); assert(am_lib.synths); tap(B_HOME); assert(!am_lib.synths && am_lib.open);
+    tap(B_HOME);
     tap(B_GLO); tap(B_SEL); block();
     assert(host && am_audio.midi.usb_role==MIDI_USB_HOST);
     source=PORT_TRS; packet=0x40409009u; block();

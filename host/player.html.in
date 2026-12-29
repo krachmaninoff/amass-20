@@ -115,7 +115,8 @@ function show(n){closeLibrary();$('learn').value=-1;$('page').value=n;w.web_page
 function programs(selected){
   $('preset').replaceChildren();
   const first=w.web_factories();
-  for(let i=0;i<first+16;i++){
+  for(let pos=0;pos<first+16;pos++){
+    const i=w.library_order(pos);
     const title=text(w.web_name(i));if(!title)continue;
     const tag=(i<first?'F':'U')+String(i<first?i+1:i-first+1).padStart(2,'0');
     $('preset').add(new Option(tag+'  '+title+' · '+text(w.rack_name(w.web_preset_rack(i))),i));

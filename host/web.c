@@ -180,7 +180,7 @@ int web_accept(void)
 {
     if (lesson<0 || desk_mode()!=1) return desk_confirm(memory_save);
     const Recipe *r=&recipes[lesson];
-    desk_browse(r->program-(int)programs.index);
+    if (!programs.count || programs.index!=(unsigned)r->program) library_seek(&programs,r->program);
     int result=desk_confirm(memory_save);
     if (result==1) { focus_jack(&cursor,r->focus); lesson=-1; }
     return result;

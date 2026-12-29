@@ -35,18 +35,34 @@ with sync_playwright() as pw:
     logo.save(root / 'docs/boot-logo.png', transparency=logo.getpixel((0, 0)))
     frames = page.locator('#pages canvas').evaluate_all('list => list.map(c=>c.toDataURL())')
     assert len(frames) == 6
-    # Preview F50 Lunar Dust without changing the playing F08 Glass Dice.
+    # Capture the same preset across the list, category and synth-only tabs.
     frames[-1] = page.evaluate('''() => {
-        w.desk_open(0); w.desk_browse(49-w.web_index()); screen();
+        w.desk_open(0); screen();
         const shot=face.toDataURL(); w.desk_cancel(); return shot;
     }''')
     sheet('pages.png', frames)
+    page.click('#arp')
+    page.locator('#presets').press('ArrowUp')
+    page.locator('#presets').press('ArrowUp')
+    assert page.evaluate('w.web_index()===51 && w.current_rack()===0')
+    mixed = page.evaluate('face.toDataURL()')
+    page.locator('#algorithm').press('ArrowUp')
+    bass = page.evaluate('face.toDataURL()')
+    page.click('#osc')
+    assert page.evaluate('w.desk_synths()===1')
+    synths = page.evaluate('face.toDataURL()')
+    page.click('#home')
+    assert page.evaluate('face.toDataURL()') == bass
+    page.click('#home')
+    sheet('inventory.png', [mixed, bass, synths])
 
     # Exercise the actual save and recall flow in a fresh, memory-only tab.
-    page.click('#settings')
-    page.select_option('#rack', '1')
-    picker = page.locator('#rack-art').evaluate('el => el.toDataURL()')
-    page.click('#apply-rack')
+    page.click('#arp')
+    page.click('#osc')
+    page.locator('#presets').press('ArrowUp')
+    picker = page.evaluate('face.toDataURL()')
+    page.click('#sel')
+    assert page.evaluate('w.current_rack()===1 && w.web_index()===7')
     page.click('#store')
     page.click('#sel')
     assert page.evaluate('w.web_index()===w.web_factories() && w.current_rack()===1')
@@ -54,7 +70,7 @@ with sync_playwright() as pw:
     page.click('#load')
     assert page.evaluate('w.current_rack()===0')
     page.click('#arp')
-    page.evaluate('() => {w.desk_browse(w.web_factories()-w.web_index()); refresh()}')
+    page.evaluate('() => {w.desk_group(-1); refresh()}')
     library = page.evaluate('face.toDataURL()')
     page.click('#sel')
     assert page.evaluate('w.current_rack()===1 && w.web_from(3)===25 && w.web_from(6)===25')

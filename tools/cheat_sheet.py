@@ -111,7 +111,7 @@ def build():
         text(x, 51, key, 11, 'cobo', AMBER)
         text(x+7*len(key)+5, 51, action, 10, 'hebo', WHITE)
     bar(24, 62, 547, 15, PALE)
-    text(29, 72.5, 'GLO then turn SELECT: browse racks. SEL applies and keeps edits. HOME cancels. Loading a preset recalls its rack.', 8.5, 'hebo', TEAL)
+    text(29, 72.5, 'ARP opens Sounds. EDIT opens Synths. Turn PRESET and press SEL to switch synth while keeping your patch.', 8.5, 'hebo', TEAL)
     a = section(24, 81, '01   Performance', [
         ('Keys', 'Play F3 to G5. Any control skips the intro.'),
         ('MASTER', 'Set the output level.'),
@@ -130,8 +130,8 @@ def build():
         ('SEL', 'Enter the patch field from a sound page.'),
     ])
     b = section(305, 81, '03   Browse sounds    ·    ARP opens the library', [
-        ('PRESET', 'F01-48: MS-20. F49-63: racks. U01-16: user.'),
-        ('ALGO', 'Jump groups. Rack name appears at top left.'),
+        ('PRESET', 'Browse sounds. ARP resets the filter.'),
+        ('ALGO', 'Filter by type. K1 filters by synth instead.'),
         ('SEQ', 'Toggle the wiring preview.'),
         ('SELECT', 'Inspect a connected input.'),
         ('LFO', 'Isolate the selected route.'),
@@ -263,7 +263,7 @@ def build():
     text(245, 35, '16 SYNTHS   /   63 FACTORY SOUNDS', 11, 'cobo', AMBER)
     text(245, 51, 'F01-F48: MS-20. F49-F63: original racks inspired by the styles below.', 9, 'helv', WHITE)
     bar(24, 62, 547, 17, PALE)
-    text(30, 73, 'Load the preset shown to try each sound. To compare racks on the same patch, press GLO, turn SELECT and press SEL.', 8.6, 'hebo', TEAL)
+    text(30, 73, 'Load a preset to hear its synth. To keep your own patch, press ARP then EDIT, turn PRESET and press SEL.', 8.6, 'hebo', TEAL)
     atlas = pdf.Pixmap(str(ROOT/'docs/patchbays.png'))
     assert atlas.width == atlas.height == 984
     for i, (name, accent, preset) in enumerate(rack_data()):

@@ -8,13 +8,22 @@ AMASS-20 is an independent digital replica of the Korg MS-20 for the M-VAVE FM-1
 
 Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noise into sample-and-hold. Each new value changes both pitch and brightness. Select **FREQ**, press **EDIT**, then **SEL** to remove its cable. The pitch settles while the filter keeps stepping. Press **FX** to undo.
 
-![Native display captures: Glass Dice patch field, filters, oscillator, envelope, modulation and F50 Lunar Dust in the Orbit library](docs/pages.png)
+![Native display captures: Glass Dice patch field, filters, oscillator, envelope, modulation and the sound browser](docs/pages.png)
+
+## Find a sound or change just the synth
+
+Press **ARP** or turn **PRESET**. The mixed list shows a category icon, the original preset number, the sound name and its synth. Turn **ALGO** to filter by category or **K1** to filter by synth. **ARP** clears the filter. Browsing leaves the playing sound alone.
+
+![Mixed sounds, the Bass category and the Synths tab with Anchor selected](docs/inventory.png)
+
+- **SOUNDS → SEL LOAD** recalls the highlighted preset, including its synth and cables.
+- **EDIT → SYNTHS → SEL SWITCH** applies only the synth. Turn PRESET or SELECT to choose one. HOME goes back to your filtered list. EDIT here switches tabs; it does not pull a cable.
 
 ## Save a sound on another rack
 
 **Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** The library shows the highlighted sound's rack in the upper left before you load it.
 
-1. Load **F08 Glass Dice**. Press **GLO**, **turn SELECT** to PRISM, then press **SEL** to apply. HOME cancels. In setup, pressing SEL before turning SELECT switches USB roles instead.
+1. Load **F08 Glass Dice**. Press **ARP**, then **EDIT**. Turn **PRESET** one step to PRISM and press **SEL**. The four Glass Dice cables stay connected.
 2. Release the keys and wait for silence. Press **SAVE**, choose **U01** with **PRESET**, then press **SEL**. If occupied, confirm only if you want to replace it.
 3. Load **F08** to hear the MS-20 original, then **U01** to hear your PRISM variation. To change U01 again, switch to another rack and save over U01.
 
@@ -46,7 +55,8 @@ See [patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Ba
 | FM-1 control | Action |
 | --- | --- |
 | GLO → turn SELECT → SEL | Change rack while keeping the current patch. HOME cancels. |
-| PRESET / ALGO | Browse 63 factory sounds and 16 user slots / jump between groups. Each preset loads its own rack. |
+| PRESET / ALGO / K1 in Sounds | Browse sounds / filter by category / filter by synth. ARP returns to All. Empty slots appear only when saving. |
+| EDIT in Sounds | Switch to Synths. SEL changes the synth and keeps your patch. |
 | SELECT / SEQ / LFO while browsing | Inspect routes / show wiring / isolate one cable. SEL loads the sound with that input selected. |
 | HOME | Cancel a pending operation or return to filters. K1–4 control HP cutoff, HP peak, LP cutoff and LP peak. Hold FX for fine adjustment. |
 | EDIT / ENV / LFO from filters | Open oscillators, envelopes or modulation and external signal processor pages. ALGO cycles all eight edit pages. |

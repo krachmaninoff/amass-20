@@ -4,7 +4,23 @@ Start at low volume: a patch can play without a held key.
 
 ## Patchbay synths
 
-From Patch or a sound page press **GLO**, then **turn SELECT** to open the [rack picker](RACKS.md). Press **SEL** on the picker to switch, or **HOME** to return to setup. Pressing SEL directly on setup still switches USB roles. PRESET always browses programs. Saving captures the active rack. Loading a preset recalls its rack, including on startup when recall is enabled.
+**ARP** opens Sounds. Turn **PRESET** to highlight a sound. The list mixes 63 factory sounds and includes occupied user slots. The counter shows your position in the current list; F and U numbers stay fixed. Browsing never changes what you hear.
+
+![All sounds, Bass filter, and synth-only selection](inventory.png)
+
+| Control | Sounds | Synths |
+|---|---|---|
+| PRESET | Scroll sounds | Scroll instruments |
+| ALGO | All, Bass, Lead, Keys, Pad, Perc, FX, Demo, User | — |
+| K1 | Filter by instrument instead of category | — |
+| ARP | Reset filters | Return to All |
+| EDIT | Open Synths at the highlighted sound's instrument | Return to Sounds |
+| SEL | Load the preset and rack; confirm if discarding edits | Switch only the synth, keeping edits, cables and history |
+| SELECT | Inspect a cable | Scroll instruments |
+| SEQ / LFO | Preview wiring / isolate a route | — |
+| HOME | Close preview or exit | Return to filtered list |
+
+The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, minus/equals for synth filtering, F1 for All and Enter to confirm.
 
 ## Patch field
 

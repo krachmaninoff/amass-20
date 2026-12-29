@@ -258,7 +258,11 @@ API void desk_open(int save)
         for (unsigned i=0;i<sizeof name;++i) programs.name[i]=name[i];
     }
 }
-API void desk_browse(int delta) { library_browse(&programs,delta); }
+API void desk_browse(int delta) { library_scroll(&programs,delta); }
+API void desk_tab(void) { library_tab(&programs); }
+API int desk_synths(void) { return programs.open && programs.synths; }
+API void desk_filter(int delta) { library_filter(&programs,0,delta); }
+API void desk_all(void) { library_filter(&programs,0,0); }
 API void desk_group(int delta) { library_group(&programs,delta); }
 API void desk_trace(int delta) { library_trace(&programs,delta,delta==0); }
 API void desk_isolate(void) { library_isolate(&programs); }
@@ -275,6 +279,10 @@ API int desk_confirm(bool (*persist)(const uint8_t bytes[BANK_BYTES]))
         int input=library_input(&programs,&temp.cables);
         if (input) focus_jack(&cursor,input);
     }
-    if (result) single_slot=false;
+    if (result==3) {
+        switch_rack(programs.rack);
+        page=0;
+        cursor.view=PATCH_GRID;
+    } else if (result) single_slot=false;
     return result;
 }

@@ -26,15 +26,22 @@ expect patches 0
 shot library.png
 turn ALGO 1
 wait 200
-expect preset 17
+expect preset 1
 shot bass.png
+tap EDIT
+wait 250
+shot synths.png
+tap HOME
+wait 200
+expect preset 1
 turn ALGO 1
 wait 200
-expect preset 29
+expect preset 48
 turn ALGO 1
 wait 200
-expect preset 37
-turn PRESET -30
+expect preset 0
+tap ARP
+turn PRESET 7
 wait 200
 expect preset 7
 tap SEQ
@@ -183,6 +190,25 @@ expect rack 1
 expect preset 7
 expect patches 4
 shot prism.png
+tap ARP
+turn K1 2
+wait 300
+shot prism-sounds.png
+tap EDIT
+turn PRESET 1
+wait 250
+expect rack 1
+tap SEL
+wait 250
+expect rack 2
+expect preset 7
+expect patches 4
+tap ARP
+tap EDIT
+turn SELECT 1
+tap SEL
+wait 200
+expect rack 1
 tap GLO
 turn SELECT -1
 tap HOME

@@ -12,7 +12,7 @@ function updateMap(){
   $('synth').textContent='Synth: '+text(w.rack_name(rack));
   $('mode').textContent=(rack?text(w.rack_name(rack))+' · ':'')+(lesson?'Patch recipes':patch?['Patch field','Probe','Routes'][w.web_mode(0)]:view);
   const knobs={master:'Output volume',select:saving?null:mode?'Inspect a route':patch?'Move across columns':null,
-    presets:saving?'Choose a user slot':'Browse sounds',algorithm:saving?null:mode?'Jump sound groups':'Cycle sound pages'};
+    presets:saving?'Choose a user slot':'Browse sounds',algorithm:saving?null:mode?'Filter category':'Cycle sound pages'};
   const assignments=lesson?['Browse recipes']:saving?['Move name cursor','Change character']:mode?[]:patch?['Move across rows','Next connected input','Patch · Probe · Routes','Manual wheel']:
     Array.from({length:4},(_,i)=>text(w.web_knob(i,0))+' · '+text(w.web_knob(i,1)));
   for(let k=0;k<4;k++)knobs['k'+k]=assignments[k];
@@ -23,6 +23,12 @@ function updateMap(){
     env:saving?null:mode?'Patch recipes':'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
   if(lesson){knobs.select=knobs.algorithm=buttons.patch=buttons.mg=null;knobs.presets='Browse recipes';buttons.env=buttons.home='Back to library'}
   const play={arp:'Open preset browser',store:'Save in this tab',glo:'Open browser settings',panic:'Panic · silence',sw:'Hold switch · Space',lower:'Octave down',higher:'Octave up'};
+  if(mode===1&&!lesson){buttons.osc='Choose synth only';play.arp='Show all sounds';knobs.k0='Filter synth'}
+  if(w.desk_synths()){
+    $('mode').textContent='Synths · keep current patch';
+    knobs.select=knobs.presets='Browse synths';knobs.k0=knobs.algorithm=null;
+    buttons.home=buttons.osc='Return to sounds';buttons.sel='Use synth only';buttons.env=buttons.mg=buttons.patch=null;
+  }
   if(patch && w.web_confirm()===-2){
     buttons.sel='Remove cable';buttons.home='Keep cable';buttons.osc=buttons.undo=buttons.patch=null;
   }
@@ -106,11 +112,12 @@ function panel(){
     b.innerHTML=svg(width,height,`<rect x="1" y="1" width="${width-2}" height="${height-2}" rx="7"/><circle class="led" cx="${width-8}" cy="8" r="1.9"/><text x="${width/2}" y="${height/2+5}">${b.dataset.label}</text>`);
   }
   const page=()=>+$('page').value;
-  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESET: slot · K1/K2: name · SEL: store in tab':'PRESET: browse · ENV: recipes · SEL: load · HOME: cancel')}
+  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESET: slot · K1/K2: name · SEL: store in tab':'PRESET: browse · ALGO: category · K1: synth filter · EDIT: switch synth only')}
   function select(){
     if(w.desk_mode()){
       const result=w.web_accept();
-      if(result){
+      if(result===3){show(0);msg('Playing '+text(w.rack_name(w.current_rack()))+' · Kept your patch and cables.')}
+      else if(result){
         current=w.web_index();programs(current);$('name').value=text(w.web_name(current));
         if(result===1){show(0);msg('Loaded '+$('name').value)}
         else{dirtyBank=true;msg('Stored in this tab. Export the bank to keep it.')}
@@ -120,7 +127,7 @@ function panel(){
   }
   dial('navigation','master','MASTER',d=>{$('volume').value=+$('volume').value+d;$('volume').oninput()});master();
   $('sel').onclick=select;
-  dial('navigation','select','SELECT',d=>{if(w.web_recipe(0)>=0)return;if(w.desk_mode())w.desk_trace(d);else if(!page())w.move_focus(d,0)});
+  dial('navigation','select','SELECT',d=>{if(w.web_recipe(0)>=0)return;if(w.desk_synths())w.desk_browse(d);else if(w.desk_mode())w.desk_trace(d);else if(!page())w.move_focus(d,0)});
   dial('navigation','presets','PRESET',d=>{if(w.web_recipe(0)>=0)return w.web_recipe(d);if(!w.desk_mode())library(false);w.desk_browse(d)});
   dial('navigation','algorithm','ALGO',d=>{
     if(w.web_recipe(0)>=0)return;
@@ -129,6 +136,7 @@ function panel(){
   let fine=false;
   for(let k=0;k<4;k++)dial('physical-knobs','k'+k,'K'+(k+1),(d,e)=>{
     if(w.web_recipe(0)>=0){if(!k)w.web_recipe(d)}
+    else if(w.desk_mode()===1){if(!k)w.desk_filter(d)}
     else if(w.desk_mode()){if(k<2)w.desk_edit(k?0:d,k?d:0)}
     else if(page())w.turn(k+1,d,+(fine||e.shiftKey));
     else if(k===0)w.move_focus(0,d);
@@ -138,11 +146,15 @@ function panel(){
   });
   $('home').onclick=()=>{
     if(w.web_recipe(0)>=0)w.web_recipe(-100);
+    else if(w.desk_synths())w.desk_tab();
     else if(w.desk_mode()&&w.web_wiring())w.desk_trace(0);
     else if(w.desk_mode()){w.desk_cancel();msg('Library closed.')}
     else if(w.web_pending())w.action(2);else show(1);refresh();
   };
-  $('store').onclick=()=>library(true);$('arp').onclick=()=>library(false);
+  $('store').onclick=()=>library(true);$('arp').onclick=()=>{
+    if(w.desk_mode()===1 && !w.desk_synths() && w.web_recipe(0)<0){w.desk_all();refresh()}
+    else library(false);
+  };
   $('patch').onclick=()=>{
     if(w.web_recipe(0)>=0)return;
     if(w.desk_mode())w.desk_trace(0);else if(page())show(0);else if(!w.web_confirm())w.action(4);refresh();
@@ -152,7 +164,11 @@ function panel(){
   button($('undo'),held=>{fine=held});
   $('undo').onclick=()=>{if(!page())w.action(w.web_mode(0)===2?12:3);refresh()};
   for(const [id,base] of [['osc',2],['env',6],['mg',8]])$(id).onclick=()=>{
-    if(w.desk_mode()){if(id==='env')w.web_recipe(w.web_recipe(0)>=0?-100:10);else if(id==='mg'&&w.web_recipe(0)<0)w.desk_isolate()}
+    if(w.desk_mode()){
+      if(id==='osc'&&w.web_recipe(0)<0)w.desk_tab();
+      else if(id==='env'&&!w.desk_synths())w.web_recipe(w.web_recipe(0)>=0?-100:10);
+      else if(id==='mg'&&w.web_recipe(0)<0)w.desk_isolate();
+    }
     else if(!page()&&id!=='env')w.action(id==='mg'?6:1);
     else show(page()===base?base+1:base);refresh();
   };

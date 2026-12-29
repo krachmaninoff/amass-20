@@ -152,6 +152,7 @@ static void transactions(void)
     old=initial_sound();
     Sound initial=old;
     library_open(&l,false);
+    library_seek(&l,FACTORY_COUNT);
     assert(!library_confirm(&l,&old,forbidden) && l.status==LIB_READ_FAILED);
     same_sound(&old,&initial);
     library_open(&l,true);
@@ -292,9 +293,9 @@ static void raster(void)
         for (int p=1;p<=PIXELS;++p) assert(frame[p]);
         library_browse(&l,1);
     }
-    /* Solid selection margin after the last column of a maximum-width W. */
-    for (int y=89;y<103;++y) for (int x=229;x<232;++x)
-        assert(frame[1+y*240+x]==frame[1+84*240+52]);
+    /* A 15-character name must leave a gap before the synth separator. */
+    for (int y=131;y<138;++y) for (int x=150;x<158;++x)
+        assert(frame[1+y*240+x]==frame[1+126*240+52]);
 }
 
 int main(void)
@@ -307,11 +308,24 @@ int main(void)
     Sound full=dense(0);
     assert(bank_put(&l.bank,0,"FULL",&full));
     library_open(&l,false);
-    const unsigned groups[]={17,29,37,44,46,CLASSIC_COUNT,FACTORY_COUNT};
-    for (unsigned i=0;i<sizeof groups/sizeof *groups;++i) {
-        library_group(&l,1);
-        assert(l.index==groups[i]);
+    assert(l.count==FACTORY_COUNT+1 && l.rows[1]==CLASSIC_COUNT);
+    bool seen[LIBRARY_COUNT]={0};
+    for (unsigned i=0;i<l.count;++i) {
+        assert(!seen[l.index]); seen[l.index]=true;
+        library_scroll(&l,1);
     }
+    for (unsigned i=1;i<GROUP_COUNT;++i) {
+        library_group(&l,1);
+        assert(l.group==i && l.count);
+        for (unsigned j=0;j<l.count;++j) assert(library_category(l.rows[j])==i);
+    }
+    assert(l.index==FACTORY_COUNT);
+    for (unsigned id=0;id<RACK_COUNT;++id) {
+        library_filter(&l,0,1);
+        assert(!l.group && l.count);
+        for (unsigned j=0;j<l.count;++j) assert(library_rack(&l,l.rows[j])==id);
+    }
+    library_group(&l,-1);
     library_trace(&l,0,true);
     library_isolate(&l);
     assert(l.wiring && l.isolate);

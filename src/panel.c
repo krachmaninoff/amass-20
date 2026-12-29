@@ -624,6 +624,16 @@ static void bay_hint(Tile t,int cx,const char *control,const char *action,Ink in
     label(t,x+w+3,227,action,1,BONE);
 }
 
+/* Fixed lower rail: the same filled control and outlined verb as Patch. */
+static void menu_bar(Tile t,const char *key1,const char *verb1,const char *key2,const char *verb2,const char *back)
+{
+    rect(t,0,220,240,20,BLACK);
+    rect(t,0,220,240,1,STEEL);
+    if (key1) bay_hint(t,BAY_LEFT,key1,verb1,SILVER);
+    if (key2) bay_hint(t,key1?BAY_MID:60,key2,verb2,MINT);
+    bay_hint(t,key1?BAY_RIGHT:180,"HOME",back,SILVER);
+}
+
 static void caption(Tile t,const Cursor *c,const Patch *p)
 {
     static const char *const kind[]={"AUDIO","CV","+CV","-CV","HZ/V","OCT/V","2 OCT/V","GATE"};
@@ -1153,6 +1163,7 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
     rect(t,0,184,240,56,BLACK);
     center(t,120,190,rack_family[choice],1,BONE);
     center(t,120,205,r->tip,1,ink);
+    rect(t,0,220,240,1,STEEL);
     bay_hint(t,60,"SEL","USE SYNTH",MINT); bay_hint(t,180,"HOME","CANCEL",SILVER);
 }
 
@@ -1178,8 +1189,7 @@ void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
     label(t,10,154,overruns?"BLOCK OVERRUN":"NO BLOCK OVERRUN",1,overruns?HONEY:SILVER);
     label(t,10,177,host?"SEL  RETURN TO DEVICE":"SEL  HOST WITH EXTERNAL POWER",1,HONEY);
     label(t,10,192,host?"ENV SETTINGS   LFO ESP":"EDIT USB IN   ENV SETTINGS   LFO ESP",1,BONE);
-    rect(t,0,211,240,29,BLACK);
-    center(t,120,222,"FX ANALOG   GLO MIDI   HOME FILTER",1,BONE);
+    menu_bar(t,"FX","ANALOG","GLO","MIDI","FILTER");
 }
 
 static void midi_num(Tile t,int x,int y,int n,Ink ink)
@@ -1298,11 +1308,12 @@ void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s)
     midi_num(t,181,161,(int)(s->threshold*75+.5f),MINT);
     label(t,9,181,"K1 GAIN   K2 LOW   K3 HIGH   K4 THR",1,BONE);
     label(t,9,197,"SELECT TRACKING    GLO PORTS",1,SILVER);
-    rect(t,0,213,240,27,BLACK);
-    center(t,120,223,src?"PATCH OVERRIDES USB INPUT":s->usb?"USB INPUT   GLO EDIT TO DISABLE":"GLO THEN EDIT FOR USB INPUT",1,HONEY);
+    bay_strip(t);
+    center(t,120,209,src?"PATCH OVERRIDES USB INPUT":s->usb?"USB INPUT   GLO EDIT TO DISABLE":"GLO THEN EDIT FOR USB INPUT",1,HONEY);
+    menu_bar(t,"FX","FINE","GLO","PORTS","FILTER");
 }
 
-void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,bool feedback,const char *notice)
+void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,bool feedback,const char *notice,int prompt)
 {
     Tile t={pixels,0,0,240,240};
     rect(t,0,0,240,240,COAL); rect(t,0,0,240,26,BLACK);
@@ -1316,8 +1327,11 @@ void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,boo
     rect(t,8,136,224,1,STEEL);
     label(t,10,147,"USB PATCH   EDIT SEND   SEL RECEIVE",1,SILVER);
     label(t,10,166,"SAVE SETTINGS WHEN QUIET",1,BONE);
-    rect(t,0,208,240,32,BLACK);
-    center(t,120,220,notice?notice:"HOME EXIT   PLAY PANIC",1,notice?HONEY:BONE);
+    bay_strip(t);
+    center(t,120,209,notice?notice:"PLAY PANIC",1,notice?HONEY:BONE);
+    if (prompt==2) menu_bar(t,NULL,NULL,"SEL","REPLACE","CANCEL");
+    else if (prompt==3) menu_bar(t,NULL,NULL,"PLAY","PANIC","CANCEL");
+    else menu_bar(t,"GLO","BACK","SAVE",prompt?"CONFIRM":"STORE","EXIT");
 }
 
 void recipe_draw(uint16_t *pixels,int index,bool discard)
@@ -1335,8 +1349,9 @@ void recipe_draw(uint16_t *pixels,int index,bool discard)
         label(t,10,y,titles[i],1,HONEY); rect(t,55,y+3,175,1,STEEL);
         label(t,10,y+15,lines[i],1,BONE);
     }
-    rect(t,0,208,240,32,BLACK);
-    center(t,120,220,discard?"SEL DISCARD EDITS   HOME CANCEL":"SEL LOAD AND FOCUS   HOME BACK",1,discard?HONEY:MINT);
+    bay_strip(t);
+    center(t,120,209,discard?"DISCARD EDITS?":"LOAD AND FOCUS THE PATCH JACK",1,discard?HONEY:MINT);
+    menu_bar(t,"K1","BROWSE","SEL",discard?"DISCARD":"LOAD","BACK");
 }
 
 void analog_draw(uint16_t *pixels,Analog a,bool enabled,bool travel,PanelModel model)
@@ -1360,8 +1375,7 @@ void analog_draw(uint16_t *pixels,Analog a,bool enabled,bool travel,PanelModel m
     label(t,12,168,"K4  KNOB MODE",1,BONE);
     label(t,129,168,travel?"POT TRAVEL":"STANDARD",1,HONEY);
     label(t,12,192,"SEL  A/B     FX  RETURN",1,MINT);
-    rect(t,0,211,240,29,BLACK);
-    center(t,120,222,"SESSION ONLY   HOME FILTER",1,BONE);
+    menu_bar(t,"FX","BACK","SEL",enabled?"BYPASS":"ENABLE","FILTER");
 }
 
 void midi_draw(uint16_t *pixels,const PanelMidi *m,const char *group,const char *name)
@@ -1390,7 +1404,7 @@ void midi_draw(uint16_t *pixels,const PanelMidi *m,const char *group,const char 
     label(t,10,159,"FX PROGRAM CHANGE",1,BONE); label(t,135,159,m->programs?"ON":"OFF",1,HONEY);
     label(t,10,174,"ENV USB CLOCK OUT",1,BONE); label(t,135,174,m->transmit?"ON":"OFF",1,HONEY);
     label(t,10,193,m->source?"TRANSPORT FROM INPUT":"SEL START / STOP   REC CONTINUE",1,MINT);
-    rect(t,0,211,240,29,BLACK); center(t,120,222,"GLO PORTS   HOME EXIT   PLAY PANIC",1,BONE);
+    menu_bar(t,"GLO","PORTS","PLAY","PANIC","EXIT");
 }
 
 static int mark(Readout r, int span) { return (int)(r.pos*span+0.5f); }
@@ -1695,7 +1709,7 @@ static bool program_preview(Tile t,const Library *l)
     unsigned rack=library_rack(l,l->index);
     int n=l->route+1;
     char position[]={(char)('0'+n/10),(char)('0'+n%10),'/',(char)('0'+count/10),(char)('0'+count%10),0};
-    if (l->wiring && l->status==LIB_READY) {
+    {
         Cursor c={.focus=in?in:KEY_CV,.trace=in && l->isolate,.rack=rack};
         bay_draw(t.p,0,0,240,240,&c,&preview.cables,false);
         rect(t,0,0,240,16,BLACK);
@@ -1715,51 +1729,165 @@ static bool program_preview(Tile t,const Library *l)
             bay_info(t,BAY_RIGHT,"SELECT",NULL,NULL,BAY_WHITE);
         } else bay_info(t,BAY_MID,"NO CABLES   NORMAL ROUTING",NULL,NULL,BAY_WHITE);
         return true;
+    }
+}
+
+/* Small engraved category silhouettes. Shape and text duplicate the color cue. */
+static void inventory_icon(Tile t,int x,int y,unsigned group,Ink ink)
+{
+    static const uint16_t marks[GROUP_COUNT][9]={
+        {0x1ff,0x101,0x155,0x101,0x1ff,0x101,0x155,0x101,0x1ff},
+        {0x070,0x088,0x104,0x104,0x104,0x088,0x070,0x000,0x1ff},
+        {0x003,0x007,0x00d,0x019,0x031,0x061,0x0c1,0x181,0x101},
+        {0x1ff,0x155,0x155,0x155,0x155,0x155,0x129,0x129,0x1ff},
+        {0x000,0x038,0x044,0x183,0x101,0x1ff,0x000,0x0fe,0x000},
+        {0x002,0x004,0x008,0x1ff,0x101,0x155,0x129,0x101,0x1ff},
+        {0x010,0x092,0x054,0x038,0x1ff,0x038,0x054,0x092,0x010},
+        {0x100,0x1c0,0x1f0,0x1fc,0x1ff,0x1fc,0x1f0,0x1c0,0x100},
+        {0x1fe,0x112,0x112,0x101,0x1ff,0x183,0x183,0x183,0x1ff}
+    };
+    for (int r=0;r<9;++r) for (int k=0;k<9;++k)
+        if (marks[group][r]&(1u<<(8-k))) dot(t,x+k,y+r,ink);
+}
+
+static void inventory_draw(Tile t,const Library *l)
+{
+    static const Ink colors[GROUP_COUNT]={BONE,RGB(0xff9372),HONEY,RGB(0x87ceff),
+        RGB(0xd0a6ff),RGB(0xffdc76),MINT,RGB(0xafe686),RGB(0xffa6c4)};
+    bool synth=l->synths;
+    int count=synth?RACK_COUNT:l->count, at=synth?l->choice:l->position;
+    rect(t,0,0,240,240,BLACK);
+    rect(t,5,4,230,18,COAL);
+    rect(t,synth?79:5,4,72,18,MINT);
+    center(t,41,9,"SOUNDS",1,synth?SILVER:BLACK);
+    center(t,115,9,"SYNTHS",1,synth?BLACK:SILVER);
+    if (l->dirty) label(t,157,9,"EDITS",1,HONEY);
+    int n=count?at+1:0;
+    char pos[]={'0'+n/10,'0'+n%10,'/','0'+count/10,'0'+count%10,0};
+    label(t,199,9,pos,1,BONE);
+    if (synth) {
+        label(t,9,29,"PLAYING",1,SILVER); label(t,58,29,racks[l->rack].name,1,MINT);
+        label(t,139,29,"KEEP MY PATCH",1,HONEY);
     } else {
-        rect(t,7,149,226,32,BLACK);
-        label(t,13,170,l->index<FACTORY_COUNT?factory_category(l->index):"USER",1,HONEY);
-        label(t,62,170,"ALGO GROUP",1,SILVER);
-        label(t,131,170,"SEQ MAP  ENV BOOK",1,MINT);
+        label(t,9,29,"TYPE",1,SILVER); label(t,40,29,group_names[l->group],1,colors[l->group]);
+        label(t,82,29,"SYNTH",1,SILVER);
+        label(t,120,29,l->synth_filter?racks[l->synth_filter-1].name:"ALL",1,MINT);
+        label(t,179,29,"ARP RESET",1,HONEY);
     }
-    int y=155;
-    if (!in) center(t,120,y,"NO CABLES   NORMAL ROUTING",1,SILVER);
-    else {
-        label(t,14,y,position,1,SILVER);
-        disc(t,57,y+3,3,rubber(src).body);
-        label(t,68,y,rack_tag(rack,src),1,BONE);
-        rect(t,104,y+3,23,1,rubber(src).body);
-        label(t,126,y,">",1,rubber(src).glint);
-        label(t,138,y,rack_tag(rack,in),1,BONE);
-        label(t,183,y,"SELECT",1,MINT);
+    rect(t,5,42,230,106,STEEL); rect(t,6,43,228,104,COAL);
+    if (!count) {
+        center(t,120,75,"NO SAVED SOUNDS",2,BONE);
+        center(t,120,104,"SAVE STORES YOUR CURRENT PATCH",1,SILVER);
     }
-    return true;
+    int first=at-2;
+    if (first>count-5) first=count-5;
+    if (first<0) first=0;
+    for (int row=0;row<5 && row<count;++row) {
+        int rank=first+row,y=45+row*20;
+        unsigned id=synth?(unsigned)rank:l->rows[rank];
+        unsigned rack=synth?id:library_rack(l,id);
+        if (rack>=RACK_COUNT) continue;
+        unsigned group=synth?0:library_category(id);
+        Ink color=synth?rack_color(rack):colors[group];
+        bool selected=rank==at;
+        rect(t,7,y,219,19,selected?color:row&1?RGB(0x172125):RGB(0x10191d));
+        Ink fg=selected?BLACK:BONE,mark=selected?BLACK:color;
+        if (selected) label(t,9,y+6,">",1,BLACK);
+        if (synth) {
+            rack_emblem(t,rack,19,y+5,1,mark);
+            label(t,42,y+6,racks[rack].name,1,fg);
+            label(t,98,y+6,racks[rack].circuit,1,mark);
+        } else {
+            inventory_icon(t,19,y+5,group,mark);
+            int num=(id<FACTORY_COUNT?id:id-FACTORY_COUNT)+1;
+            char code[]={id<FACTORY_COUNT?'F':'U','0'+num/10,'0'+num%10,0};
+            label(t,35,y+6,code,1,mark);
+            const char *name=program_name(l,id);
+            for (int j=0;name && j<BANK_NAME_MAX && name[j];++j)
+                library_glyph(t,60+j*6,y+6,(unsigned char)name[j],1,fg);
+            rect(t,158,y+3,1,13,selected?BLACK:STEEL);
+            center(t,192,y+6,racks[rack].name,1,selected?BLACK:rack_color(rack));
+        }
+    }
+    if (count==1) {
+        unsigned rack=library_rack(l,l->index);
+        if (rack<RACK_COUNT) {
+            rack_emblem(t,rack,16,85,4,rack_color(rack));
+            label(t,89,85,racks[rack].name,2,rack_color(rack));
+            label(t,89,108,racks[rack].circuit,1,BONE);
+            center(t,120,133,rack_family[rack],1,SILVER);
+        }
+    } else if (count>1) {
+        rect(t,229,45,3,100,BLACK);
+        int offset=at*90/(count-1);
+        rect(t,229,45+offset,3,10,MINT);
+    }
+    bay_strip(t);
+    if (synth) {
+        const RackSpec *r=&racks[at];
+        center(t,120,156,rack_family[at],1,rack_color(at));
+        center(t,120,173,r->tip,1,BONE);
+        center(t,120,191,"PARAMETERS AND CABLES STAY",1,SILVER);
+        center(t,120,209,"PRESET OR SELECT   BROWSE SYNTHS",1,BONE);
+        menu_bar(t,"EDIT","SOUNDS","SEL","SWITCH","BACK");
+        return;
+    }
+    if (count) {
+        unsigned g=library_category(l->index);
+        inventory_icon(t,9,155,g,colors[g]); label(t,25,156,group_names[g],1,colors[g]);
+        const char *help=factory_help(l->index);
+        center(t,120,190,help?help:"USER PATCH",1,BONE);
+        static Sound preview;
+        if (library_preview(l,&preview)) {
+            int in=library_input(l,&preview.cables);
+            if (in) {
+                unsigned rack=library_rack(l,l->index);
+                label(t,78,156,"SELECT",1,SILVER);
+                label(t,131,156,rack_tag(rack,preview.cables.from[in]),1,MINT);
+                label(t,169,156,">",1,SILVER);
+                label(t,185,156,rack_tag(rack,in),1,HONEY);
+            } else label(t,90,156,"NORMAL ROUTING",1,SILVER);
+        }
+    }
+    if (l->status==LIB_READ_FAILED) {
+        center(t,120,209,"READ FAILED   SOUND KEPT",1,HONEY);
+        menu_bar(t,"PRESET","NEXT","ARP","ALL","EXIT");
+    } else if (l->status==LIB_DISCARD) {
+        rect(t,5,150,230,53,BLACK);center(t,120,159,"DISCARD EDITS?",2,HONEY);
+        center(t,120,186,"LOAD THE HIGHLIGHTED PRESET",1,BONE);
+        menu_bar(t,NULL,NULL,"SEL","DISCARD","CANCEL");
+    } else {
+        if (count) center(t,120,174,"SEQ MAP   LFO ISOLATE   ENV BOOK",1,SILVER);
+        center(t,120,209,count?"PRESET SCROLL   ALGO TYPE   K1 SYNTH":"ALGO TYPE   K1 SYNTH",1,SILVER);
+        menu_bar(t,"EDIT","SYNTHS",count?"SEL":"ARP",count?"LOAD":"ALL","EXIT");
+    }
 }
 
 void library_draw(uint16_t *pixels,const Library *l)
 {
     if (!pixels || !l || !l->open || l->index>=LIBRARY_COUNT || l->rack>=RACK_COUNT ||
+        l->group>=GROUP_COUNT || l->synth_filter>RACK_COUNT || l->choice>=RACK_COUNT ||
+        l->count>LIBRARY_COUNT || (l->count && l->position>=l->count) ||
         (l->saving && l->index<FACTORY_COUNT)) return;
     Tile t={pixels,0,0,240,240};
-    Ink accent=l->saving?HONEY:MINT;
+    if (!l->saving) {
+        if (!l->wiring || l->status!=LIB_READY || !l->count || !program_preview(t,l))
+            inventory_draw(t,l);
+        return;
+    }
+    Ink accent=HONEY;
     rect(t,0,0,240,240,COAL);
     rect(t,0,0,240,26,BLACK);
-    unsigned rack=l->saving?l->rack:library_rack(l,l->index);
-    if (rack<RACK_COUNT) label(t,8,10,racks[rack].name,1,rack_color(rack));
-    else label(t,8,10,"EMPTY",1,SILVER);
+    label(t,8,10,racks[l->rack].name,1,rack_color(l->rack));
     label(t,64,6,"LIBRARY",2,BONE);
     rect(t,155,6,32,14,accent);
-    center(t,171,10,l->saving?"SAVE":"LOAD",1,BLACK);
+    center(t,171,10,"SAVE",1,BLACK);
     disc(t,197,13,5,STEEL); disc(t,197,13,4,l->dirty?HONEY:BLACK);
     if (l->dirty) rect(t,195,11,3,2,BONE);
     label(t,205,10,l->dirty?"EDITS":"CLEAN",1,l->dirty?HONEY:SILVER);
     program_list(t,l,accent);
 
-    bool available=true;
-    if (l->saving) program_editor(t,l);
-    else {
-        available=program_preview(t,l);
-        if (available && l->wiring && l->status==LIB_READY) return;
-    }
+    program_editor(t,l);
     const char *warning=NULL;
     switch (l->status) {
     case LIB_DISCARD: warning="DISCARD EDITS?"; break;
@@ -1776,21 +1904,9 @@ void library_draw(uint16_t *pixels,const Library *l)
             rect(t,221+(22-j)%8,184+j,4,1,BLACK);
         }
         center(t,120,189,warning,2,BLACK);
-    } else if (l->saving) {
+    } else {
         key(t,48,192,0,true,HONEY,BLACK); label(t,61,192,"CURSOR",1,BONE);
         key(t,126,192,1,true,HONEY,BLACK); label(t,139,192,"CHARACTER",1,BONE);
-    } else {
-        const char *help=factory_help(l->index);
-        center(t,120,192,help?help:available?"USER PROGRAM":"PRESET TO CHOOSE ANOTHER SLOT",1,BONE);
     }
-    rect(t,0,211,240,29,BLACK);
-    rect(t,7,218,42,14,SILVER); center(t,28,222,"PRESET",1,BLACK);
-    label(t,53,222,"SLOT",1,BONE);
-    if (available) {
-        bool armed=l->status==LIB_DISCARD || l->status==LIB_OVERWRITE;
-        rect(t,88,218,24,14,armed?HONEY:accent); center(t,100,222,"SEL",1,BLACK);
-        label(t,116,222,armed?"CONFIRM":l->saving?"SAVE":"LOAD",1,BONE);
-    }
-    rect(t,164,218,30,14,SILVER); center(t,179,222,"HOME",1,BLACK);
-    label(t,198,222,"CANCEL",1,BONE);
+    menu_bar(t,"PRESET","SLOT","SEL",l->status==LIB_OVERWRITE?"CONFIRM":"SAVE","CANCEL");
 }

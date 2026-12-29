@@ -31,18 +31,111 @@ unsigned library_rack(const Library *l,unsigned index)
     return index<FACTORY_COUNT?factory_rack(index):bank_rack(&l->bank,index-FACTORY_COUNT);
 }
 
+const char *const group_names[GROUP_COUNT]={"ALL","BASS","LEAD","KEYS","PAD","PERC","FX","DEMO","USER"};
+
+unsigned library_category(unsigned index)
+{
+    static const uint8_t alternate[]={GROUP_LEAD,GROUP_FX,GROUP_LEAD,GROUP_BASS,GROUP_KEYS,
+        GROUP_PERC,GROUP_KEYS,GROUP_LEAD,GROUP_LEAD,GROUP_PERC,GROUP_LEAD,GROUP_FX,
+        GROUP_KEYS,GROUP_PERC,GROUP_PAD};
+    _Static_assert(sizeof alternate==FACTORY_COUNT-CLASSIC_COUNT,"Classify the new sounds");
+    if (index>=FACTORY_COUNT) return GROUP_USER;
+    if (index>=CLASSIC_COUNT) return alternate[index-CLASSIC_COUNT];
+    const char *name=factory_category(index);
+    for (unsigned g=1;g<GROUP_USER;++g) {
+        unsigned i=0;
+        while (name[i] && group_names[g][i]==name[i]) ++i;
+        if (!name[i] && !group_names[g][i]) return g;
+    }
+    return GROUP_ALL;
+}
+
+/* Deterministic listening order: alternate circuits and sound families
+   interspersed with classic programs. Rotate back one step for user slots. */
+static const uint8_t mixed[]={
+    0,48,1,49,2,50,3,7,8,51,4,52,5,53,6,54,9,55,10,56,11,57,12,58,13,59,14,60,15,61,16,62,
+    17,29,37,44,18,30,38,46,19,31,39,45,20,32,40,47,21,33,41,22,34,42,23,35,43,24,36,25,26,27,28
+};
+_Static_assert(sizeof mixed==FACTORY_COUNT,"Review mixed program order");
+
+unsigned library_order(unsigned pos) { return pos<FACTORY_COUNT?mixed[pos]:pos; }
+
+static void inventory(Library *l)
+{
+    l->position=l->count=0;
+    for (unsigned i=0;i<LIBRARY_COUNT;++i) {
+        unsigned id=library_order(i);
+        if (l->group && library_category(id)!=l->group) continue;
+        unsigned rack=library_rack(l,id);
+        if (rack>=RACK_COUNT || (l->synth_filter && rack+1!=l->synth_filter)) continue;
+        if (id==l->index) l->position=l->count;
+        l->rows[l->count++]=(uint8_t)id;
+    }
+    if (l->count) l->index=l->rows[l->position];
+    l->route=0;
+    l->wiring=l->isolate=false;
+    l->status=LIB_READY;
+}
+
+void library_filter(Library *l,int category,int synth)
+{
+    if (!l || !l->open || l->saving || l->synths) return;
+    /* One active filter: never strand the player in a hidden intersection. */
+    l->group=category?turn(l->group,category,GROUP_COUNT):0;
+    l->synth_filter=!category && synth?turn(l->synth_filter,synth,RACK_COUNT+1):0;
+    inventory(l);
+}
+
+void library_tab(Library *l)
+{
+    if (!l || !l->open || l->saving) return;
+    l->synths=!l->synths;
+    unsigned rack=l->count?library_rack(l,l->index):RACK_COUNT;
+    l->choice=rack<RACK_COUNT?rack:l->rack;
+    l->status=LIB_READY;
+    l->wiring=l->isolate=false;
+}
+
+void library_scroll(Library *l,int delta)
+{
+    if (!l || !l->open || !delta) return;
+    if (l->saving) { library_browse(l,delta); return; }
+    if (l->synths) { l->choice=turn(l->choice,delta,RACK_COUNT); return; }
+    if (!l->count) return;
+    l->position=turn(l->position,delta,l->count);
+    l->index=l->rows[l->position];
+    l->route=0;
+    l->status=LIB_READY;
+}
+
+void library_seek(Library *l,unsigned index)
+{
+    if (!l || !l->open || l->saving || index>=LIBRARY_COUNT) return;
+    l->index=index;
+    l->synths=false;
+    library_filter(l,0,0);
+    /* Empty addresses from MIDI must not fall through to Initial. */
+    if (l->index!=index) { l->index=index; l->count=0; }
+}
+
 void library_open(Library *l, bool save)
 {
     if (!l) return;
     if (l->index >= LIBRARY_COUNT) l->index = 0;
     if (!l->open) l->origin = l->index;
+    else if (!l->saving && (l->synths || !l->count)) l->index=l->origin;
     l->open = true;
     l->wiring=l->isolate=false;
     l->route=0;
     l->status = LIB_READY;
+    l->synths=false;
+    if (!save) {
+        l->saving=false;
+        library_filter(l,0,0);
+        return;
+    }
     if (l->saving == save) return;
     l->saving = save;
-    if (!save) return;
 
     /* A copy takes its name from the playing sound, not the destination. */
     const char *src = l->origin < FACTORY_COUNT ? factory_name(l->origin) :
@@ -67,25 +160,19 @@ void library_browse(Library *l, int delta)
     unsigned first = l->saving ? FACTORY_COUNT : 0;
     if (l->index < first) return;
     l->index = first + turn(l->index - first, delta, LIBRARY_COUNT - first);
+    if (!l->saving) { library_seek(l,l->index); return; }
     l->route=0;
     l->status = LIB_READY;
 }
 
-/* Preserve the original teaching programs' order. ALGO jumps to the first
-   program of a contiguous collection; PRESET always steps individual sounds. */
 void library_group(Library *l,int delta)
 {
-    static const unsigned first[]={0,17,29,37,44,46,CLASSIC_COUNT,FACTORY_COUNT};
-    if (!l || !l->open || l->saving || !delta) return;
-    unsigned g=0;
-    while (g+1<sizeof first/sizeof *first && l->index>=first[g+1]) ++g;
-    unsigned to=first[turn(g,delta,sizeof first/sizeof *first)];
-    library_browse(l,(int)to-(int)l->index);
+    if (delta) library_filter(l,delta,0);
 }
 
 bool library_preview(const Library *l,Sound *out)
 {
-    if (!l || !l->open || l->saving || !out) return false;
+    if (!l || !l->open || l->saving || l->synths || (!l->count && l->group) || !out) return false;
     return l->index<FACTORY_COUNT ? factory_load(l->index,out) :
            bank_get(&l->bank,l->index-FACTORY_COUNT,out);
 }
@@ -100,7 +187,7 @@ int library_input(const Library *l,const Patch *patch)
 
 void library_isolate(Library *l)
 {
-    if (!l || !l->open || l->saving) return;
+    if (!l || !l->open || l->saving || l->synths || !l->count) return;
     Sound s;
     if (!library_preview(l,&s) || !library_input(l,&s.cables)) return;
     l->isolate=!l->wiring || !l->isolate;
@@ -110,7 +197,7 @@ void library_isolate(Library *l)
 
 void library_trace(Library *l,int delta,bool toggle)
 {
-    if (!l || !l->open || l->saving) return;
+    if (!l || !l->open || l->saving || l->synths || !l->count) return;
     if (toggle) {
         l->wiring=!l->wiring;
         l->isolate=false;
@@ -148,13 +235,20 @@ void library_cancel(Library *l)
 {
     if (!l || !l->open) return;
     l->index = l->origin;
-    l->open = l->saving = l->wiring = l->isolate = false;
+    l->open = l->saving = l->wiring = l->isolate = l->synths = false;
     l->status = LIB_READY;
 }
 
 int library_confirm(Library *l, Sound *sound, bool (*persist)(const uint8_t bytes[BANK_BYTES]))
 {
     if (!l || !l->open || !sound || l->index >= LIBRARY_COUNT) return 0;
+    if (l->synths) {
+        if (l->choice>=RACK_COUNT || l->saving) return 0;
+        l->rack=l->choice;
+        library_cancel(l);
+        return 3;
+    }
+    if (!l->saving && !l->count && (l->group || l->synth_filter)) return 0;
     bool user = l->index >= FACTORY_COUNT;
     unsigned slot = user ? l->index - FACTORY_COUNT : 0;
     bool occupied = user && bank_name(&l->bank, slot);
