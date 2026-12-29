@@ -310,7 +310,16 @@ async function init(){
   w.web_load(7);current=7;programs(current);$('name').value=text(w.web_name(current));
   msg('Glass Dice ready. Hold A or play a key.');connect();refresh();
   pagePreviews();boot();
-  setInterval(()=>{if(audible&&(+$('page').value>=2||w.web_mode(0)===1))screen()},50);
+  // Present at most one new audio snapshot per browser paint.
+  let painted=-1;
+  function liveScreen(){
+    if(audible && ac && !w.desk_mode() && (+$('page').value>=2 || w.web_mode(0)===1)){
+      const block=Math.floor(ac.currentTime*ac.sampleRate/1024);
+      if(block!==painted){painted=block;screen()}
+    }
+    requestAnimationFrame(liveScreen);
+  }
+  requestAnimationFrame(liveScreen);
 }
 function boot(){
   let frame;

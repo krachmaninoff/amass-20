@@ -1122,9 +1122,12 @@ void app_frame(void)
         if (am_bus.gate || elapsed>=STARTUP_TOTAL_MS) am_skip_intro();
         else { am_intro_frame(elapsed); return; }
     }
+    /* Only schedule a fresh scope after all pending strips have drained.
+       Fall back to the original cadence when audio headroom is low. */
+    unsigned interval=am_ui.page==AM_MODULE && !am_bus.overruns && am_bus.peak_ticks<104448u?60u:100u;
     if (!am_ui.strips && (am_ui.redraw || am_bus.gate!=am_ui.trace_gate ||
         ((am_ui.page>=AM_MODULE || (am_ui.page==AM_PATCH && am_cursor.view==PATCH_PROBE)) &&
-          !am_lib.open && plat_ms()-am_ui.last_draw>=100))) {
+          !am_lib.open && plat_ms()-am_ui.last_draw>=interval))) {
         am_draw();
         am_ui.strips=(1u<<AM_ROWS)-1;
     }

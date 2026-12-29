@@ -128,14 +128,20 @@ with sync_playwright() as pw:
         w.web_page(i+2); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();
     })''')
     sheet('algo.png', algo, columns=4)
-    comparison = demo.evaluate('''() => [2,9].flatMap(view=>[48,49,62,52].map(slot=>{
+    comparison = demo.evaluate('''() => [1,2,9].flatMap(view=>[48,49,62,52].map(slot=>{
         w.panic(); if(!w.web_load(slot)) throw Error('Preset '+slot);
         if(view===9 && w.web_pair(23,15)!==1) throw Error('WHITE to INPUT');
         w.web_page(view); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();
     }))''')
     sheet('instruments.png', comparison, columns=4)
-    scenes = [(48, 2), (49, 3), (62, 2), (49, 9), (52, 7)]
-    stills = [wiring]
+    all_views = demo.evaluate('''() => [1,2,3,4,5,6,7,8,9].map(view=>[7,...Array.from({length:15},(_,i)=>48+i)].map(slot=>{
+        w.panic(); if(!w.web_load(slot)) throw Error('Preset '+slot);
+        w.web_page(view); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();
+    }))''')
+    for view, frames in enumerate(all_views, 1):
+        sheet(root / f'build/rack-view-{view}.png', frames, columns=4)
+    scenes = [(48, 2), (49, 3), (62, 2), (49, 9), (52, 7), (62, 8)]
+    stills = []
     movie = '--video' in sys.argv
     if movie:
         encoder = subprocess.Popen([
@@ -143,7 +149,7 @@ with sync_playwright() as pw:
             '-s', '240x240', '-r', '25', '-i', '-', '-vf', 'scale=720:720:flags=neighbor',
             '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
             str(root / 'build/AMASS-20-tour.mp4')], stdin=subprocess.PIPE)
-        for data in (mixed, bass, sorted_bass, numbered, wiring, synths, bays[4]):
+        for data in (mixed, bass, sorted_bass, numbered, wiring, synths, bays[4], *comparison[:4]):
             encoder.stdin.write(capture(data).tobytes()*50)
     for slot, view in scenes:
         assert demo.evaluate('([slot,view])=>{w.panic();if(!w.web_load(slot))return false;'

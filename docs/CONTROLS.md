@@ -32,7 +32,9 @@ The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. P
 
 ![The eight ALGO screens in order](algo.png)
 
-The top counter and eight segments show your position from **1/8** to **8/8**. Turn past either end to wrap around. [Print the editor guide](AMASS-20-cheat-sheet.pdf#page=3) for all 32 knob assignments.
+The header shows your position from **1/8** to **8/8**. Turn past either end to wrap around. [Print the editor guide](AMASS-20-cheat-sheet.pdf#page=3) for all 32 knob assignments.
+
+**HOME** opens the selected instrument's filters. K1/K2 set high-pass cutoff and peak; K3/K4 set low-pass cutoff and peak. The solid line is high pass, the broken line low pass. On split panels like ORBIT, K1/K2 sit above the display and K3/K4 below it. On CHANCEL the display sits below all four drawbars.
 
 Turn **ALGO** through the eight editors. **Oscillator 1/2** show the mixed output and the selected oscillator's phase. **Pitch** and **Filter modulation** meter the labeled signals. **EG1/EG2** show a schematic contour: widths represent knob travel, not elapsed seconds. The stage name and level bar follow the actual envelope. **MG** shows shape and phase. **ESP** meters the input, amplifier, band and follower. The filter page shows the rack's filter order or parallel path.
 

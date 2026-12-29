@@ -36,7 +36,7 @@ Hold a note and press **EDIT** to see the output waveform and oscillator phase. 
 
 Turn **ALGO** outside the library to cycle through [eight numbered editors](docs/algo.png). [Page 3 of the guide](docs/AMASS-20-cheat-sheet.pdf#page=3) explains the knobs on each screen.
 
-![Oscillator 1 and ESP across Prism, Orbit, Murmur and Chancel, with WHITE patched to INPUT for ESP](docs/instruments.png)
+![HOME filters, Oscillator 1 and ESP across Prism, Orbit, Murmur and Chancel, with WHITE patched to INPUT for ESP](docs/instruments.png)
 
 Legacy patches load on MS-20. **Back up before saving an alternate rack:** earlier firmware cannot read a bank containing an alternate-rack patch. See [format and MIDI compatibility](docs/RACKS.md#save-a-variation).
 

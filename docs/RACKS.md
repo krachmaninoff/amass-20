@@ -21,7 +21,9 @@ Compare the [eight ALGO editors](algo.png) on different synths. **EDIT** opens t
 
 For a live comparison, patch **WHITE → INPUT**, then open **8/8**. PRISM uses needle meters, ORBIT shows signed voltages, MURMUR spreads the strands with signal level and CHANCEL uses four columns. The inputs are the same in each case.
 
-![Oscillator and ESP comparison](instruments.png)
+**HOME** uses the same controls as the instrument's ALGO pages. Read the rows below as filters, oscillator 1 and ESP. The header on HOME shows the filter revision and path: HP>LP, LP>HP or HP+LP (parallel).
+
+![Filters, oscillator and ESP comparison](instruments.png)
 
 The references below describe the synthesis technique or instrument family that inspired each original rack. They do not imply a circuit-accurate reproduction. The first two jack names are inputs; the third is an output. Patch the output to EXT to mix it back in, INPUT to analyze it with ESP, or a modulation input to run that destination at audio rate.
 
