@@ -884,7 +884,7 @@ static void dial(Tile t, int x, int y, Readout r, Ink accent)
 static void meter(Tile t,int y,const char *name,float level);
 
 /* Widths show knob travel, not seconds. The stage and level are live. */
-static void contour(Tile t,unsigned eg,const PanelKnob *k,const PanelMotion *m,Ink ink)
+static void contour(Tile t,unsigned eg,const PanelKnob *k,const PanelMotion *m,Ink ink,unsigned style,Ink fill,Ink text)
 {
     static const char *const names[]={"IDLE","DELAY","ATTACK","DECAY","SUSTAIN","RELEASE"};
     unsigned stage=m->stage[eg];
@@ -899,38 +899,86 @@ static void contour(Tile t,unsigned eg,const PanelKnob *k,const PanelMotion *m,I
                 x<d?sustain:sustain*(215-x)/(215-d);
         int y=96-(int)(36*v);
         unsigned part=x<a?1:x<b?2:x<c?3:x<d?4:5;
-        if (!(x%3)) rect(t,12+x,y,1,97-y,part==stage?STEEL:COAL);
-        rect(t,12+x,y<last?y:last,1,2+(y<last?last-y:y-last),part==stage?HONEY:ink);
+        Ink line=part==stage?text:ink;
+        if (style==1) {
+            if (!(x%6)) rect(t,12+x,y,4,2,ink);
+            if (part==stage) dot(t,12+x,99,ink);
+        } else if (style==2) {
+            for (int j=0;j<7;++j) dot(t,12+x,96-(((96-y)*(10+j))>>4),j==6?text:ink);
+        } else if (style==3) {
+            if (!(x&3)) rect(t,12+x,y,3,97-y,line);
+        } else {
+            if (!(x%3)) rect(t,12+x,y,1,97-y,part==stage?STEEL:fill);
+            rect(t,12+x,y<last?y:last,1,2+(y<last?last-y:y-last),line);
+        }
         last=y;
     }
-    label(t,13,43,names[stage],1,HONEY);
-    rect(t,74,43,153,7,COAL);
+    label(t,13,43,names[stage],1,text);
+    rect(t,74,43,153,7,fill);
     rect(t,74,43,(int)(153*m->level[eg]),7,ink);
 }
 
-enum { CAP, FADER, LADDER, RING_DIAL, STRIP };
+enum { CAP, FADER, LADDER, RING_DIAL, STRIP, MATRIX, SILK };
 enum { MIRROR, VECTOR, STEPPED, STACK, BLOCKS };
 static const struct { uint8_t control,scope; } decks[RACK_COUNT]={
-    [RACK_FOLD]={CAP,MIRROR}, [RACK_PHASE]={RING_DIAL,VECTOR},
+    [RACK_FOLD]={CAP,MIRROR}, [RACK_PHASE]={MATRIX,VECTOR},
     [RACK_SYNC]={FADER,STEPPED}, [RACK_SUB]={STRIP,BLOCKS},
     [RACK_CHOIR]={FADER,BLOCKS}, [RACK_BELL]={RING_DIAL,STACK},
-    [RACK_PLUCK]={STRIP,STACK}, [RACK_REED]={CAP,VECTOR},
-    [RACK_VOWEL]={FADER,MIRROR}, [RACK_GONG]={RING_DIAL,MIRROR},
+    [RACK_PLUCK]={SILK,STACK}, [RACK_REED]={CAP,VECTOR},
+    [RACK_VOWEL]={SILK,MIRROR}, [RACK_GONG]={RING_DIAL,MIRROR},
     [RACK_LOGIC]={LADDER,STEPPED}, [RACK_CLOCK]={LADDER,STACK},
     [RACK_STEPS]={LADDER,BLOCKS}, [RACK_GATE]={CAP,STACK},
-    [RACK_SWARM]={STRIP,VECTOR}
+    [RACK_SWARM]={SILK,VECTOR}
 };
+
+/* A two-line LCD and four membrane edit stations. Each row is a real
+   parameter, with an absolute position strip and a separate unit readout. */
+static void matrix_key(Tile t,int k,const PanelKnob *knob,bool active)
+{
+    int x=6+116*(k%2),y=125+55*(k/2);
+    Ink edge=active?RGB(0xff9bbb):RGB(0x9ec9ff);
+    char tag[]={'K','1'+k,0};
+    rect(t,x,y,112,51,RGB(0x26344a));
+    rect(t,x,y,112,2,edge);
+    rect(t,x+5,y+7,22,13,edge); center(t,x+16,y+10,tag,1,BLACK);
+    center(t,x+69,y+10,knob->name,1,RGB(0xe4efff));
+    center(t,x+56,y+26,knob->value,1,edge);
+    for (int j=0;j<20;++j) rect(t,x+7+5*j,y+39,3,6,j<20*knob->position?edge:BLACK);
+}
+
+static void silk_key(Tile t,unsigned id,int k,const PanelKnob *knob,bool active)
+{
+    int x=6+116*(k%2),y=125+55*(k/2);
+    Ink ink=rack_color(id),text=fascias[id].print;
+    char tag[]={'K','1'+k,0};
+    rect(t,x,y,112,51,fascias[id].patch);
+    int cx=x+25,cy=y+25;
+    disc(t,cx,cy,19,BLACK);
+    for (int j=0;j<=32;++j) {
+        float a=(j-16)*.152f;
+        disc(t,cx+(int)roundf(19*sinf(a)),cy-(int)roundf(19*cosf(a)),j<=32*knob->position?1:0,
+             j<=32*knob->position?ink:SILVER);
+    }
+    float a=(knob->position-.5f)*4.864f;
+    disc(t,cx+(int)roundf(14*sinf(a)),cy-(int)roundf(14*cosf(a)),3,text);
+    center(t,cx,cy-3,tag,1,ink);
+    center(t,x+78,y+12,knob->name,1,text);
+    center(t,x+78,y+31,knob->value,1,ink);
+    if (active) rect(t,x+51,y+24,54,1,ink);
+}
 
 static void deck_control(Tile t,unsigned id,int k,const PanelKnob *knob,bool active)
 {
     int kind=decks[id].control,x=30+60*k;
+    if (kind==MATRIX) { matrix_key(t,k,knob,active); return; }
+    if (kind==SILK) { silk_key(t,id,k,knob,active); return; }
     Ink color=k<2?rack_color(id):fascias[id].print;
     float p=knob->position;
     char tag[]={'K','1'+k,0};
     if (kind==STRIP) {
         int y=125+28*k;
-        rect(t,5,y,230,25,BLACK);
-        hint(t,41,y+6,tag,knob->name,active?HONEY:color);
+        rect(t,6,y,228,25,BLACK);
+        hint(t,44,y+6,tag,knob->name,active?HONEY:color);
         rect(t,84,y+11,87,3,STEEL);
         int w=(int)(86*p);
         rect(t,84,y+11,w,3,color);
@@ -939,15 +987,16 @@ static void deck_control(Tile t,unsigned id,int k,const PanelKnob *knob,bool act
         center(t,205,y+9,knob->value,1,BONE);
         return;
     }
-    rect(t,x-28,126,56,109,BLACK);
-    rect(t,x-27,127,54,15,active?HONEY:color);
+    x=33+58*k;
+    rect(t,x-27,125,54,106,BLACK);
+    rect(t,x-27,125,54,17,active?HONEY:color);
     center(t,x,131,knob->name,1,BLACK);
     center(t,x,148,tag,1,active?HONEY:SILVER);
-    center(t,x,221,knob->value,1,BONE);
+    center(t,x,220,knob->value,1,fascias[id].print);
     if (kind==FADER) {
         rect(t,x-4,161,9,52,COAL);
         for (int j=0;j<=10;++j) for (int side=-1;side<=1;side+=2)
-            rect(t,x+side*15-3,162+j*5,j%5?4:8,1,SILVER);
+            rect(t,x+side*15-(j%5?2:4),162+j*5,j%5?4:8,1,color);
         int y=212-(int)(50*p);
         rect(t,x-1,y,3,213-y,color);
         rect(t,x-13,y-5,27,11,color); rect(t,x-12,y-1,25,2,BLACK);
@@ -1021,40 +1070,199 @@ static void deck_scope(Tile t,unsigned id,const float *samples,Ink ink)
     }
 }
 
+/* A thread samples a different delay of the same block. No frame clock,
+   history buffer or synthetic motion; silence collapses the strands. */
+static void threads(Tile t,unsigned id,const float *scope,const PanelMotion *m,bool mg,float skew)
+{
+    Ink ink=rack_color(id);
+    float peak=.08f;
+    if (!mg) for (int i=0;i<216;++i) if (fabsf(scope[i])>peak) peak=fabsf(scope[i]);
+    unsigned phase=m->phase[2]>>24;
+    for (int x=0;x<216;++x) {
+        int base=x*148/216;
+        for (int j=0;j<13;++j) {
+            float p=(x+j*3)%216/216.f;
+            float v=mg?2*(p<skew?p/skew:(1-p)/(1-skew))-1:scope[base+5*j]/peak;
+            int y=72+(int)(v*(id==RACK_PLUCK?20:12+j));
+            if (id==RACK_VOWEL) y+=(j-6)/2;
+            Ink color=j==6?BONE:j%3?ink:fascias[id].print;
+            if (j==6 || (x+3*j)%5<3) dot(t,12+x,y,color);
+            if (mg && x==phase*216/256) disc(t,12+x,y,1,BONE);
+        }
+    }
+}
+
+static void needle(Tile t,int x,int y,float p,Ink ink)
+{
+    float a=2.2f*p-1.1f,dx=sinf(a),dy=cosf(a);
+    for (int j=0;j<=21;++j) dot(t,x+(int)roundf(dx*j),y-(int)roundf(dy*j),ink);
+    disc(t,x,y,2,ink);
+}
+
+/* Four signal taps, one physical scale per instrument family. */
+static void instruments(Tile t,unsigned id,const int *taps,const PanelSignals *s,Ink ink,Ink text)
+{
+    int kind=decks[id].control;
+    for (int i=0;i<4;++i) {
+        int j=taps[i],x=33+58*i,y=42+15*i;
+        const char *tag=jack[j].tag;
+        float volts=s->volts[j],p=fabsf(volts)*.2f;
+        if (p>1) p=1;
+        if (kind==MATRIX) {
+            int left=13+108*(i%2),top=40+31*(i/2);
+            int v=(int)roundf(fabsf(volts)*100);
+            if (v>999) v=999;
+            char value[]={volts<0?'-':'+','0'+v/100,'.','0'+v/10%10,'0'+v%10,'V',0};
+            label(t,left,top,tag,1,text); label(t,left+58,top,value,1,ink);
+            for (int b=0;b<19;++b) rect(t,left+5*b,top+12,4,6,b<19*p?ink:RGB(0x86a678));
+        } else if (kind==SILK) {
+            label(t,13,y,tag,1,text);
+            for (int a=0;a<170;++a) {
+                int span=a<85?a:169-a;
+                int d=(int)(p*span*(85-span)/330.f);
+                dot(t,56+a,y+3,a%4?STEEL:ink);
+                for (int b=-d;b<=d;b+=2) dot(t,56+a,y+3+b,(a+b)%3?ink:text);
+            }
+            disc(t,56+(int)(169*p),y+3,2,text);
+        } else if (kind==CAP) {
+            rect(t,x-26,40,52,56,fascias[id].print);
+            center(t,x,45,tag,1,BLACK);
+            for (int b=-5;b<=5;++b) {
+                float a=b*.22f;
+                disc(t,x+(int)roundf(24*sinf(a)),84-(int)roundf(24*cosf(a)),b%5?0:1,BLACK);
+            }
+            needle(t,x,84,p,RGB(0x842421));
+        } else if (kind==RING_DIAL) {
+            for (int b=0;b<=24;++b) {
+                float a=(b-12)*.21f;
+                disc(t,x+(int)roundf(20*sinf(a)),64-(int)roundf(20*cosf(a)),1,b<24*p?ink:STEEL);
+            }
+            center(t,x,61,tag,1,text);
+            rect(t,x-18,91,36,3,STEEL); rect(t,x-18,91,(int)(36*p),3,ink);
+        } else if (kind==STRIP) {
+            label(t,13,y,tag,1,text);
+            rect(t,54,y+3,172,1,STEEL);
+            int w=(int)(83*p);
+            rect(t,volts<0?140-w:140,y,1+w,7,ink);
+            rect(t,140,y-2,1,11,text);
+        } else if (kind==LADDER) {
+            label(t,13,y,tag,1,text);
+            for (int b=0;b<24;++b) {
+                int left=57+7*b;
+                if (b<24*p) rect(t,left,y,5,7,ink);
+                else rect(t,left,y+3,5,1,STEEL);
+            }
+        } else {
+            center(t,x,89,tag,1,text);
+            for (int b=0;b<10;++b) rect(t,x-15,80-4*b,30,3,b<p*10?ink:COAL);
+            rect(t,x-20,44,2,39,STEEL); rect(t,x+18,44,2,39,STEEL);
+        }
+    }
+}
+
+static void alternate_display(Tile t,unsigned id,unsigned page,const PanelKnob *k,const float *samples,
+                              const PanelMotion *m,const PanelSignals *s,const int *taps)
+{
+    int kind=decks[id].control;
+    bool lcd=kind==MATRIX;
+    Ink ink=lcd?RGB(0x122719):rack_color(id),text=lcd?RGB(0x243521):fascias[id].print;
+    Ink background=lcd?RGB(0xc0df94):BLACK;
+    rect(t,6,35,228,85,background);
+    if (lcd) {
+        rect(t,10,99,220,1,ink);
+        label(t,14,106,"OP 02",1,ink); label(t,188,106,"OP 01",1,ink);
+        rect(t,50,109,130,1,ink); label(t,178,106,">",1,ink);
+        rect(t,86,103,68,13,ink); center(t,120,106,"PHASE MOD",1,background);
+    } else {
+        if (kind==SILK) {
+            rect(t,6,35,228,85,fascias[id].patch);
+            rect(t,6,102,228,1,BLACK);
+        }
+        center(t,120,106,racks[id].circuit,1,text);
+    }
+    if (taps) { instruments(t,id,taps,s,ink,text); return; }
+    if (page==4 || page==5) {
+        contour(t,page-4,k,m,ink,lcd?1:kind==SILK?2:kind==LADDER||kind==FADER?3:0,
+                lcd?RGB(0x86a678):COAL,text);
+        return;
+    }
+    bool mg=page==6;
+    unsigned phase=m->phase[mg?2:page]>>24;
+    float skew=1-k[1].position;
+    if (kind==SILK) {
+        threads(t,id,samples,m,mg,skew);
+        rect(t,12,39,216,1,STEEL); disc(t,14+(int)(phase*211/256),39,2,text);
+    } else if (lcd) {
+        label(t,13,42,mg?"MG CYCLE":"XY  +24",1,ink);
+        for (int j=0;j<25;++j) rect(t,102+5*j,42,4,7,j*256<25*(int)phase?ink:RGB(0x86a678));
+        if (mg) {
+            for (int i=0;i<72;++i) {
+                float p=i/72.f;
+                int y=94-(int)(36*(p<skew?p/skew:(1-p)/(1-skew)));
+                rect(t,12+i*3,y,2,3,ink);
+            }
+        } else {
+            float peak=.08f;
+            for (int i=0;i<216;++i) if (fabsf(samples[i])>peak) peak=fabsf(samples[i]);
+            for (int i=0;i<192;++i) rect(t,119+(int)(96*samples[i]/peak),74-(int)(19*samples[i+24]/peak),2,2,ink);
+        }
+    } else {
+        if (mg) label(t,13,42,"MG CYCLE",1,text);
+        else deck_scope(t,id,samples,ink);
+        rect(t,86,45,139,1,STEEL);
+        disc(t,87+(int)(phase*138/256),45,3,ink);
+        if (mg) for (int i=0;i<216;++i) {
+            float p=i/216.f;
+            int y=95-(int)(39*(p<skew?p/skew:(1-p)/(1-skew)));
+            if (kind==LADDER || kind==FADER) {
+                if (!(i%6)) rect(t,12+i,y,4,97-y,ink);
+            } else {
+                rect(t,12+i,y,1,2,ink);
+                if (!(i%4)) dot(t,12+i,i<216*skew?56:95,text);
+            }
+        }
+    }
+}
+
 void module_draw(uint16_t *pixels,unsigned id,unsigned page,const PanelKnob controls[4],
                  int focus,const float scope[216],const PanelMotion *m,const PanelSignals *s)
 {
     Tile t={pixels,0,0,240,240};
     Ink ink=rack_color(id),paper=fascias[id].patch;
-    rect(t,0,0,240,240,paper);
+    rect(t,0,0,240,240,id && decks[id].control==SILK?BLACK:paper);
     rect(t,0,0,240,27,BLACK);
     rect(t,5,5,59,17,ink);
     center(t,34,10,racks[id].name,1,BLACK);
-    label(t,69,10,pages[page],1,BONE);
+    center(t,126,10,pages[page],1,fascias[id].print);
     char counter[]={'1'+page,'/','0'+PAGES,0};
-    label(t,191,10,counter,1,HONEY);
+    center(t,200,10,counter,1,ink);
     for (int i=0;i<PAGES;++i) rect(t,8+i*28,28,26,3,i==(int)page?ink:STEEL);
     disc(t,222,13,6,STEEL); disc(t,222,13,4,m->gate?HONEY:BLACK);
+    static const int taps[][4]={{TOTAL,FREQ,BOTH_HZ,TWO_HZ},{HP_CV,LP_CV,INV2,RAMP},{ESP_IN,AMP,BAND,FOLLOW}};
+    const int *signals=page==2?taps[0]:page==3?taps[1]:page==7?taps[2]:NULL;
+    if (id) {
+        alternate_display(t,id,page,controls,scope,m,s,signals);
+        for (int k=0;k<4;++k) deck_control(t,id,k,&controls[k],k+1==focus);
+        return;
+    }
     rect(t,7,34,226,86,ink); rect(t,8,35,224,84,BLACK);
     rack_emblem(t,id,15,105,1,ink);
     center(t,124,106,racks[id].circuit,1,fascias[id].print);
-    if (page==4 || page==5) contour(t,page-4,controls,m,ink);
-    else if (page==2 || page==3 || page==7) {
-        static const int taps[][4]={{TOTAL,FREQ,BOTH_HZ,TWO_HZ},{HP_CV,LP_CV,INV2,RAMP},{ESP_IN,AMP,BAND,FOLLOW}};
+    if (page==4 || page==5) contour(t,page-4,controls,m,ink,0,COAL,HONEY);
+    else if (signals) {
         for (int i=0;i<4;++i) {
-            int j=taps[page==2?0:page==3?1:2][i];
+            int j=signals[i];
             meter(t,41+15*i,jack[j].tag,fabsf(s->volts[j])*.2f);
         }
     } else {
         bool mg=page==6;
-        if (!id || mg) label(t,13,42,mg?"MG CYCLE":"OUTPUT",1,SILVER);
+        label(t,13,42,mg?"MG CYCLE":"OUTPUT",1,SILVER);
         label(t,87,42,mg?"MG":page?"OSC2":"OSC1",1,ink);
         rect(t,119,44,106,3,STEEL);
         disc(t,120+(int)((m->phase[mg?2:page]>>24)*104/256),45,3,HONEY);
         int last=76;
         float skew=1-controls[1].position;
-        if (id && !mg) deck_scope(t,id,scope,ink);
-        else for (int i=0;i<216;++i) {
+        for (int i=0;i<216;++i) {
             int x=12+i;
             if (!(i%24)) rect(t,x,55,1,44,COAL);
             for (int y=56;y<99;y+=10) dot(t,x,y,COAL);
@@ -1062,12 +1270,7 @@ void module_draw(uint16_t *pixels,unsigned id,unsigned page,const PanelKnob cont
             float v=mg?2*(p<skew?p/skew:(1-p)/(1-skew))-1:scope[i]*1.6f;
             int y=76-(int)(20*(v<-1?-1:v>1?1:v));
             if (!i) last=y;
-            if (fascias[id].hardware==PIN || fascias[id].hardware==SQUARE) {
-                if (!(i%4)) rect(t,x,y<76?y:76,2,1+(y<76?76-y:y-76),ink);
-            } else {
-                if (id && !(i%3)) rect(t,x,y<76?y:76,1,1+(y<76?76-y:y-76),paper);
-                rect(t,x,y<last?y:last,1,2+(y<last?last-y:y-last),ink);
-            }
+            rect(t,x,y<last?y:last,1,2+(y<last?last-y:y-last),ink);
             last=y;
         }
         if (mg) rect(t,12+(int)((m->phase[2]>>24)*216/256),55,1,44,HONEY);
@@ -1075,7 +1278,6 @@ void module_draw(uint16_t *pixels,unsigned id,unsigned page,const PanelKnob cont
     for (int k=0;k<4;++k) {
         int cx=30+60*k;
         bool selected=k+1==focus;
-        if (id) { deck_control(t,id,k,&controls[k],selected); continue; }
         Ink accent=k<2?MINT:HONEY;
         rect(t,cx-28,127,56,89,paper);
         rect(t,cx-28,127,56,14,accent);
@@ -1686,8 +1888,7 @@ static bool program_preview(Tile t,const Library *l)
         center(t,120,158,program_name(l,l->index)?"READ FAILED":"EMPTY SLOT",2,BONE);
         return false;
     }
-    int count=0,in=library_input(l,&preview.cables);
-    for (int i=1;i<KEY_CV;++i) count+=preview.cables.from[i]!=0;
+    int count=library_routes(&preview.cables),in=library_input(l,&preview.cables);
     int src=preview.cables.from[in];
     unsigned rack=library_rack(l,l->index);
     int n=l->route+1;
@@ -1696,25 +1897,34 @@ static bool program_preview(Tile t,const Library *l)
         Cursor c={.focus=in?in:KEY_CV,.trace=in && l->isolate,.rack=rack};
         bay_draw(t.p,0,0,240,240,&c,&preview.cables,false);
         /* Surround the read-only diagram without obscuring jack legends. */
-        rect(t,0,0,240,17,HONEY);
-        rect(t,0,17,3,188,HONEY); rect(t,237,17,3,188,HONEY);
-        rect(t,0,202,240,3,HONEY);
-        label(t,6,5,"MAP PREVIEW",1,BLACK);
-        rect(t,78,3,1,11,BLACK);
+        Ink rim=RGB(0x648990),mist=RGB(0xade0df);
+        rect(t,0,0,240,17,BLACK);
+        rect(t,1,16,238,1,rim); rect(t,1,203,238,1,rim);
+        for (int side=0;side<2;++side) {
+            int x=side?238:1;
+            rect(t,x,16,1,188,rim);
+            for (int end=0;end<2;++end) {
+                rect(t,side?227:1,end?203:16,12,1,mist);
+                rect(t,x,end?192:16,1,12,mist);
+            }
+        }
+        center(t,40,5,"MAP PREVIEW",1,mist);
         const char *name=program_name(l,l->index);
+        int length=0;
+        while (name && length<BANK_NAME_MAX && name[length]) ++length;
         for (int i=0;name && i<BANK_NAME_MAX && name[i];++i)
-            library_glyph(t,84+6*i,5,(unsigned char)name[i],1,BLACK);
-        rect(t,177,1,61,15,BLACK);
-        hint(t,207,2,"SEQ","LIST",BONE);
+            library_glyph(t,124-length*3+6*i,5,(unsigned char)name[i],1,BONE);
+        hint(t,204,2,"SEQ","LIST",mist);
         bay_strip(t);
-        if (in) bay_hint(t,BAY_LEFT,"LFO",l->isolate?"SHOW ALL":"ISOLATE",SILVER);
+        if (count>1) bay_hint(t,BAY_LEFT,"LFO",l->isolate?"SHOW ALL":"ISOLATE",SILVER);
         else bay_hint(t,BAY_LEFT,"PRESET","NEXT",SILVER);
         bay_hint(t,BAY_MID,"SEL","LOAD",MINT);
         bay_hint(t,BAY_RIGHT,"HOME","BACK",SILVER);
         if (in) {
             bay_info(t,BAY_LEFT,position,NULL,NULL,BAY_WHITE);
             bay_info(t,BAY_MID,rack_tag(rack,src),">",rack_tag(rack,in),HONEY);
-            hint(t,BAY_RIGHT,206,"SELECT","ROUTE",SILVER);
+            if (count>1) hint(t,BAY_RIGHT,206,"SELECT","ROUTE",SILVER);
+            else bay_info(t,BAY_RIGHT,"ONE CABLE",NULL,NULL,mist);
         } else bay_info(t,BAY_MID,"NO CABLES   NORMAL ROUTING",NULL,NULL,BAY_WHITE);
         return true;
     }
@@ -1746,29 +1956,30 @@ static void inventory_draw(Tile t,const Library *l)
     int count=synth?RACK_COUNT:l->count, at=synth?l->choice:l->position;
     rect(t,0,0,240,240,BLACK);
     rect(t,5,4,230,18,COAL);
-    rect(t,synth?79:5,4,72,18,MINT);
-    center(t,41,9,"SOUNDS",1,synth?SILVER:BLACK);
-    center(t,115,9,"SYNTHS",1,synth?BLACK:SILVER);
-    if (l->dirty) label(t,157,9,"EDITS",1,HONEY);
+    rect(t,synth?85:5,4,70,18,MINT);
+    center(t,40,10,"SOUNDS",1,synth?SILVER:BLACK);
+    center(t,120,10,"SYNTHS",1,synth?BLACK:SILVER);
+    if (l->dirty) label(t,157,10,"EDITS",1,HONEY);
     int n=count?at+1:0;
     char pos[]={'0'+n/10,'0'+n%10,'/','0'+count/10,'0'+count%10,0};
-    label(t,199,9,pos,1,BONE);
+    center(t,215,10,pos,1,BONE);
     if (synth) {
-        label(t,9,29,"PLAYING",1,SILVER); label(t,58,29,racks[l->rack].name,1,MINT);
-        label(t,139,29,"KEEP MY PATCH",1,HONEY);
+        center(t,40,29,"PLAYING",1,SILVER); center(t,120,29,racks[l->rack].name,1,MINT);
+        center(t,200,29,"KEEP PATCH",1,HONEY);
     } else {
-        static const char *const orders[]={"SORT MIX","SORT NUM","SORT SYNTH","SORT A-Z"};
-        hint(t,l->group?36:60,26,"ALGO",group_names[l->group],colors[l->group]);
-        hint(t,l->group?117:180,26,"K1",orders[l->order],MINT);
-        if (l->group) hint(t,204,26,"ARP","ALL",SILVER);
+        static const char *const orders[]={"MIXED","NUMBER","SYNTH","A-Z"};
+        hint(t,40,26,"ALGO",group_names[l->group],colors[l->group]);
+        hint(t,120,26,"K1",orders[l->order],MINT);
+        hint(t,200,26,"ARP","ALL",l->group?MINT:SILVER);
     }
     rect(t,5,42,230,106,STEEL); rect(t,6,43,228,104,COAL);
     if (!count) {
         center(t,120,75,"NO SAVED SOUNDS",2,BONE);
         center(t,120,104,"SAVE STORES YOUR CURRENT PATCH",1,SILVER);
     }
-    int first=count>=5?at-2:0;
-    int y=45+(5-(count<5?count:5))*8;
+    int preceding=count>=5?2:count>=3?1:0;
+    int first=at-preceding;
+    int y=77-16*preceding;
     for (int row=0;row<5 && row<count;++row) {
         int rank=(first+row+count)%count;
         unsigned id=synth?(unsigned)rank:l->rows[rank];
@@ -1784,9 +1995,9 @@ static void inventory_draw(Tile t,const Library *l)
             label(t,59,y+4,racks[rack].name,2,BLACK);
             label(t,59,y+23,racks[rack].circuit,1,BLACK);
         } else if (synth) {
-            rack_emblem(t,rack,19,y+5,1,mark);
-            label(t,42,y+6,racks[rack].name,1,fg);
-            label(t,98,y+6,racks[rack].circuit,1,mark);
+            rack_emblem(t,rack,19,y+3,1,mark);
+            label(t,42,y+4,racks[rack].name,1,fg);
+            label(t,98,y+4,racks[rack].circuit,1,mark);
         } else {
             int num=(id<FACTORY_COUNT?id:id-FACTORY_COUNT)+1;
             char code[]={id<FACTORY_COUNT?'F':'U','0'+num/10,'0'+num%10,0};
@@ -1795,7 +2006,7 @@ static void inventory_draw(Tile t,const Library *l)
                 label(t,17,y+4,code+1,2,BLACK);
                 inventory_icon(t,13,y+22,group,BLACK);
                 label(t,29,y+23,group_names[group],1,BLACK);
-                label(t,174,y+23,racks[rack].name,1,BLACK);
+                center(t,192,y+23,racks[rack].name,1,BLACK);
             } else {
                 inventory_icon(t,19,y+3,group,mark);
                 label(t,35,y+4,code,1,mark);
@@ -1825,8 +2036,8 @@ static void inventory_draw(Tile t,const Library *l)
         center(t,120,156,rack_family[at],1,rack_color(at));
         center(t,120,173,r->tip,1,BONE);
         center(t,120,191,"PARAMETERS AND CABLES STAY",1,SILVER);
-        hint(t,60,206,"PRESET","SCROLL",SILVER);
-        hint(t,180,206,"SELECT","SCROLL",SILVER);
+        hint(t,60,203,"PRESET","SCROLL",SILVER);
+        hint(t,180,203,"SELECT","SCROLL",SILVER);
         menu_bar(t,"EDIT","SOUNDS","SEL","SWITCH","BACK");
         return;
     }
@@ -1838,10 +2049,17 @@ static void inventory_draw(Tile t,const Library *l)
             int in=library_input(l,&preview.cables);
             if (in) {
                 unsigned rack=library_rack(l,l->index);
-                hint(t,61,173,"SELECT","ROUTE",SILVER);
-                center(t,134,176,rack_tag(rack,preview.cables.from[in]),1,MINT);
-                label(t,160,176,">",1,SILVER);
-                center(t,191,176,rack_tag(rack,in),1,HONEY);
+                int routes=library_routes(&preview.cables);
+                if (routes>1) {
+                    int r=l->route+1;
+                    char pos[]={'0'+(r>=10),'0'+r-10*(r>=10),'/',
+                                '0'+(routes>=10),'0'+routes-10*(routes>=10),0};
+                    hint(t,40,173,"SELECT","ROUTE",SILVER);
+                    center(t,200,176,pos,1,BONE);
+                }
+                center(t,95,176,rack_tag(rack,preview.cables.from[in]),1,MINT);
+                center(t,120,176,">",1,SILVER);
+                center(t,145,176,rack_tag(rack,in),1,HONEY);
             } else center(t,120,176,"NORMAL ROUTING",1,SILVER);
         }
     }
@@ -1854,11 +2072,8 @@ static void inventory_draw(Tile t,const Library *l)
         menu_bar(t,NULL,NULL,"SEL","DISCARD","CANCEL");
     } else {
         if (count) {
-            hint(t,58,200,"PRESET","SCROLL",SILVER);
-            rect(t,129,196,98,21,HONEY);
-            rect(t,162,198,63,17,BLACK);
-            center(t,146,203,"SEQ",1,BLACK);
-            center(t,194,200,"MAP",2,HONEY);
+            hint(t,60,203,"PRESET","SCROLL",SILVER);
+            hint(t,180,203,"SEQ","MAP",HONEY);
         }
         menu_bar(t,"EDIT","SYNTHS",count?"SEL":"ARP",count?"LOAD":"ALL","EXIT");
     }

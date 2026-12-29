@@ -16,13 +16,15 @@ Start at low volume: a patch can play without a held key.
 | ARP | Show all categories, keeping the sound and sort order | — |
 | EDIT | Open Synths at the highlighted sound's instrument | Return to Sounds |
 | SEL | Load the preset and rack; confirm if discarding edits | Switch only the synth, keeping edits, cables and history |
-| SELECT | Inspect a cable | Scroll instruments |
+| SELECT | Step through numbered routes when there are two or more cables | Scroll instruments |
 | SEQ / LFO | MAP opens the wiring preview, LIST returns to Sounds / isolate a route | — |
 | HOME | Close preview or exit | Return to filtered list |
 
 ![Tidal Bass retained while sorting by number, showing all categories and previewing the wiring](sorting.png)
 
-**HOME** backs out. Reopen Sounds with **ARP** to resume the last selection during this session. Each category remembers its last sound. The amber **MAP PREVIEW** frame means you are inspecting saved wiring. **SEQ LIST** goes back; **SEL LOAD** recalls the sound.
+**HOME** backs out. Reopen Sounds with **ARP** to resume the last selection during this session. Each category remembers its last sound. The blue-grey **MAP PREVIEW** frame marks saved wiring. **SEQ LIST** goes back; **SEL LOAD** recalls the sound.
+
+![Glass Dice: SELECT changes HOLD to FREQ into HOLD to LPF in the route readout; MAP shows the second route](routes.png)
 
 The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, minus/equals to sort, F1 for All and Enter to confirm.
 

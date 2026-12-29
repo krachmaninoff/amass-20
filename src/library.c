@@ -218,11 +218,19 @@ int library_input(const Library *l,const Patch *patch)
     return NORMAL;
 }
 
+int library_routes(const Patch *patch)
+{
+    int n=0;
+    for (int j=1;j<KEY_CV;++j) n+=patch->from[j]!=0;
+    return n;
+}
+
 void library_isolate(Library *l)
 {
     if (!l || !l->open || l->saving || l->synths || !l->count) return;
     Sound s;
     if (!library_preview(l,&s) || !library_input(l,&s.cables)) return;
+    if (library_routes(&s.cables)<2) { l->wiring=true; l->isolate=false; return; }
     l->isolate=!l->wiring || !l->isolate;
     l->wiring=true;
     l->status=LIB_READY;
@@ -239,8 +247,7 @@ void library_trace(Library *l,int delta,bool toggle)
     if (!delta) return;
     Sound s;
     if (!library_preview(l,&s)) return;
-    int n=0;
-    for (int j=1;j<KEY_CV;++j) n+=s.cables.from[j]!=0;
+    int n=library_routes(&s.cables);
     if (n) l->route=(int)turn((unsigned)l->route,delta,n);
 }
 

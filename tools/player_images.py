@@ -48,6 +48,9 @@ with sync_playwright() as pw:
     page.locator('#presets').press('ArrowUp')
     assert page.evaluate('w.web_index()===51 && w.current_rack()===0')
     mixed = page.evaluate('face.toDataURL()')
+    assert page.evaluate('w.web_routes()===1')
+    page.locator('#select').press('ArrowUp')
+    assert page.evaluate('face.toDataURL()') == mixed
     page.click('#patch')
     wiring = page.evaluate('face.toDataURL()')
     page.click('#patch')
@@ -74,6 +77,16 @@ with sync_playwright() as pw:
     for _ in range(2):
         page.locator('#presets').press('ArrowDown')
     assert page.evaluate('w.web_index()===7')
+    assert page.evaluate('w.web_routes()===4')
+    routes = [page.evaluate('face.toDataURL()')]
+    page.locator('#select').press('ArrowUp')
+    routes.append(page.evaluate('face.toDataURL()'))
+    page.click('#patch')
+    routes.append(page.evaluate('face.toDataURL()'))
+    sheet('routes.png', routes)
+    page.click('#patch')
+    page.locator('#select').press('ArrowDown')
+    assert page.evaluate('face.toDataURL()') == routes[0]
     page.click('#home')
     sheet('inventory.png', [mixed, bass, synths])
 
@@ -115,7 +128,13 @@ with sync_playwright() as pw:
         w.web_page(i+2); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();
     })''')
     sheet('algo.png', algo, columns=4)
-    scenes = [(48, 2), (49, 3), (58, 2), (62, 8), (52, 7)]
+    comparison = demo.evaluate('''() => [2,9].flatMap(view=>[48,49,62,52].map(slot=>{
+        w.panic(); if(!w.web_load(slot)) throw Error('Preset '+slot);
+        if(view===9 && w.web_pair(23,15)!==1) throw Error('WHITE to INPUT');
+        w.web_page(view); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();
+    }))''')
+    sheet('instruments.png', comparison, columns=4)
+    scenes = [(48, 2), (49, 3), (62, 2), (49, 9), (52, 7)]
     stills = [wiring]
     movie = '--video' in sys.argv
     if movie:
@@ -128,6 +147,7 @@ with sync_playwright() as pw:
             encoder.stdin.write(capture(data).tobytes()*50)
     for slot, view in scenes:
         assert demo.evaluate('([slot,view])=>{w.panic();if(!w.web_load(slot))return false;'
+                             'if(view===9 && w.web_pair(23,15)!==1)return false;'
                              'w.web_page(view);w.note(0,53);return true}', [slot, view])
         frames = demo.evaluate('''() => Array.from({length:50},(_,i)=>{
             if(i===18) w.note(0,-1);

@@ -133,7 +133,7 @@ def build():
         ('PRESET', 'Scroll sounds. ARP shows all categories.'),
         ('ALGO', 'Filter by type. Each type remembers its place.'),
         ('SEQ', 'MAP previews wiring. LIST returns to Sounds.'),
-        ('SELECT', 'Inspect a connected input.'),
+        ('SELECT', 'Step through routes when two or more exist.'),
         ('LFO', 'Isolate the selected route.'),
         ('SEL', 'Load sound and rack. Confirm to discard edits.'),
         ('K1', 'Sort: mixed, number, synth or A-Z.'),

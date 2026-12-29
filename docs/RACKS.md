@@ -17,7 +17,11 @@ In the offline **Web Player**, click **Synth** at the top, choose a rack and cli
 
 Every rack puts its module in row five, columns four through six: **SIG, CTRL → VCA** on MS-20. Turn **SELECT** horizontally and **K1** vertically. Both skip blank cells. Light text marks inputs; reversed labels mark outputs. On switching synths, the panel colors and three module labels change while the cables and jacks stay in place.
 
-Compare the [eight ALGO editors](algo.png) on different synths. **EDIT** opens the oscillators. PRISM mirrors the output magnitude, ORBIT plots the output against itself 24 samples later, and RELAY draws a stepped trace. The alternate scopes scale to the signal peak. **ENV** highlights the active stage and meters its level. **LFO** shows the modulation cycle with a moving phase marker. [Page 3 of the guide](AMASS-20-cheat-sheet.pdf#page=3) covers every control.
+Compare the [eight ALGO editors](algo.png) on different synths. **EDIT** opens the oscillators. PRISM mirrors the output magnitude, ORBIT plots the output against itself 24 samples later, and MURMUR draws strands from overlapping windows of the output. The alternate scopes scale to the signal peak. **ENV** shows stage and level. **LFO** shows the modulation cycle. [Page 3 of the guide](AMASS-20-cheat-sheet.pdf#page=3) covers every control.
+
+For a live comparison, patch **WHITE → INPUT**, then open **8/8**. PRISM uses needle meters, ORBIT shows signed voltages, MURMUR spreads the strands with signal level and CHANCEL uses four columns. The inputs are the same in each case.
+
+![Oscillator and ESP comparison](instruments.png)
 
 The references below describe the synthesis technique or instrument family that inspired each original rack. They do not imply a circuit-accurate reproduction. The first two jack names are inputs; the third is an output. Patch the output to EXT to mix it back in, INPUT to analyze it with ESP, or a modulation input to run that destination at audio rate.
 

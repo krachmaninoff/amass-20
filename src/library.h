@@ -48,6 +48,7 @@ void library_trace(Library *l,int delta,bool toggle);
 void library_isolate(Library *l);
 /* Selected destination, in the same order as the route counter. Zero if absent. */
 int library_input(const Library *l,const Patch *patch);
+int library_routes(const Patch *patch);
 bool library_preview(const Library *l,Sound *out);
 void library_name(Library *l, int cursor_delta, int char_delta);
 void library_cancel(Library *l);

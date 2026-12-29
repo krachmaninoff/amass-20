@@ -9,7 +9,7 @@ from check import ROOT, OUT, CORE
 EXPORTS = ('web_init web_view web_intro intro_duration web_model web_audio web_bytes web_title web_backup web_restore web_patch web_midi '
            'web_save web_name web_load web_page web_page_name web_knob web_knob_position web_tag '
            'web_from web_pair web_pull web_confirm web_step web_focus web_index web_accept web_wiring web_pending web_mode web_discard desk_disarm '
-           'desk_mode desk_open desk_browse desk_group desk_trace desk_isolate desk_edit desk_cancel '
+           'desk_mode desk_open desk_browse desk_group desk_trace desk_isolate desk_edit desk_cancel web_routes '
            'desk_tab desk_synths desk_filter desk_all library_order '
            'choose_rack current_rack rack_name web_rack_card web_rack_tip web_factories web_preset_rack '
            'move_focus note panic manual turn point action desk_dirty desk_bytes').split()

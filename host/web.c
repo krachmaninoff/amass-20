@@ -155,6 +155,11 @@ int web_confirm(void) { return cursor.confirm; }
 int web_pending(void) { return cursor.start || cursor.confirm; }
 int web_index(void) { return programs.index; }
 int web_wiring(void) { return programs.wiring; }
+int web_routes(void)
+{
+    Sound preview;
+    return library_preview(&programs,&preview)?library_routes(&preview.cables):0;
+}
 int web_focus(void) { return cursor.focus; }
 void web_step(int delta)
 {

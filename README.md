@@ -17,7 +17,7 @@ Press **ARP** to resume browsing. **PRESET** chooses a sound, **ALGO** filters b
 ![Mixed sounds, the Bass category and the Synths tab with Anchor selected](docs/inventory.png)
 
 - **SOUNDS → SEL LOAD** recalls the highlighted preset, including its synth and cables.
-- **SEQ MAP** previews its wiring without loading. Turn **SELECT** to step through routes, **LFO** to isolate one, then **SEQ LIST** to return.
+- **SEQ MAP** previews wiring inside a thin blue-grey frame. With multiple cables, turn **SELECT** to step through numbered routes or press **LFO** to isolate one. **SEQ LIST** returns to the list.
 - **EDIT → SYNTHS → SEL SWITCH** applies only the synth. Turn PRESET or SELECT to choose one. HOME goes back to your filtered list. EDIT here switches tabs; it does not pull a cable.
 
 ## Save a sound on another rack
@@ -36,7 +36,7 @@ Hold a note and press **EDIT** to see the output waveform and oscillator phase. 
 
 Turn **ALGO** outside the library to cycle through [eight numbered editors](docs/algo.png). [Page 3 of the guide](docs/AMASS-20-cheat-sheet.pdf#page=3) explains the knobs on each screen.
 
-![Wiring preview, Prism, Orbit and Relay oscillators, Murmur modulation and Chancel envelope](docs/editors.png)
+![Oscillator 1 and ESP across Prism, Orbit, Murmur and Chancel, with WHITE patched to INPUT for ESP](docs/instruments.png)
 
 Legacy patches load on MS-20. **Back up before saving an alternate rack:** earlier firmware cannot read a bank containing an alternate-rack patch. See [format and MIDI compatibility](docs/RACKS.md#save-a-variation).
 
