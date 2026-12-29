@@ -1,6 +1,6 @@
 # <img src="docs/boot-logo.png" alt="AMASS-20" width="368"> for M-VAVE FM-1
 
-**[Play v1.2.1 online](https://krachmaninoff.github.io/amass-20/) · [Controls and synth guide (2-page PDF)](docs/AMASS-20-cheat-sheet.pdf) · [Rack guide](docs/RACKS.md) · [Play offline](#play-on-a-computer) · [Installation](#installation) · [Build from source](#build-from-source)**
+**[Play v1.2.1 online](https://krachmaninoff.github.io/amass-20/) · [Controls, synths and editors (3-page PDF)](docs/AMASS-20-cheat-sheet.pdf) · [Rack guide](docs/RACKS.md) · [Play offline](#play-on-a-computer) · [Installation](#installation) · [Build from source](#build-from-source)**
 
 AMASS-20 is an independent digital replica of the Korg MS-20 for the M-VAVE FM-1. Mix two oscillators, push a resonant high-pass filter into a low-pass filter, and change the signal path with virtual patch cables.
 
@@ -12,7 +12,7 @@ Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noi
 
 ## Find a sound or change just the synth
 
-Press **ARP** or turn **PRESET**. The mixed list shows a category icon, the original preset number, the sound name and its synth. Turn **ALGO** to filter by category or **K1** to filter by synth. **ARP** clears the filter. Browsing leaves the playing sound alone.
+Press **ARP** or turn **PRESET**. Turn **ALGO** to filter by category or **K1** to group sounds by synth and jump between groups. **PRESET** scrolls across group boundaries, including saved variations. **ARP** restores the mixed order. Browsing leaves the playing sound alone.
 
 ![Mixed sounds, the Bass category and the Synths tab with Anchor selected](docs/inventory.png)
 
@@ -34,7 +34,9 @@ Press **ARP** or turn **PRESET**. The mixed list shows a category icon, the orig
 
 Hold a note and press **EDIT** to see the output waveform and oscillator phase. Press **ENV** for the envelope stage and level or **LFO** for the modulation cycle. Each synth has its own editor colors and instrument markings.
 
-![Wiring preview, Prism and Relay oscillators, Orbit envelope, Murmur modulation and Trestle filters](docs/editors.png)
+Turn **ALGO** outside the library to cycle through [eight numbered editors](docs/algo.png). [Page 3 of the guide](docs/AMASS-20-cheat-sheet.pdf#page=3) explains the knobs on each screen.
+
+![Wiring preview, Prism, Orbit and Relay oscillators, Murmur modulation and Chancel envelope](docs/editors.png)
 
 Legacy patches load on MS-20. **Back up before saving an alternate rack:** earlier firmware cannot read a bank containing an alternate-rack patch. See [format and MIDI compatibility](docs/RACKS.md#save-a-variation).
 
@@ -60,7 +62,7 @@ See [patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Ba
 | FM-1 control | Action |
 | --- | --- |
 | GLO → turn SELECT → SEL | Change rack while keeping the current patch. HOME cancels. |
-| PRESET / ALGO / K1 in Sounds | Browse sounds / filter by category / filter by synth. ARP returns to All. Empty slots appear only when saving. |
+| PRESET / ALGO / K1 in Sounds | Browse sounds / filter by category / jump by synth. ARP returns to All. Empty slots appear only when saving. |
 | EDIT in Sounds | Switch to Synths. SEL changes the synth and keeps your patch. |
 | SELECT / SEQ / LFO while browsing | Inspect routes / show wiring / isolate one cable. SEL loads the sound with that input selected. |
 | HOME | Cancel a pending operation or return to filters. K1–4 control HP cutoff, HP peak, LP cutoff and LP peak. Hold FX for fine adjustment. |

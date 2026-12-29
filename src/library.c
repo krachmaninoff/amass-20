@@ -64,13 +64,22 @@ static void inventory(Library *l)
 {
     l->position=l->count=0;
     for (unsigned i=0;i<LIBRARY_COUNT;++i) {
-        unsigned id=library_order(i);
+        unsigned id=l->synth_filter?i:library_order(i);
         if (l->group && library_category(id)!=l->group) continue;
         unsigned rack=library_rack(l,id);
-        if (rack>=RACK_COUNT || (l->synth_filter && rack+1!=l->synth_filter)) continue;
-        if (id==l->index) l->position=l->count;
-        l->rows[l->count++]=(uint8_t)id;
+        if (rack>=RACK_COUNT) continue;
+        unsigned at=l->count++;
+        /* In rack order insert saved variations after their factory sounds. */
+        if (l->synth_filter && id>=FACTORY_COUNT)
+            while (at && library_rack(l,l->rows[at-1])>rack) {
+                l->rows[at]=l->rows[at-1]; --at;
+            }
+        l->rows[at]=(uint8_t)id;
     }
+    for (unsigned i=0;i<l->count;++i)
+        if (l->synth_filter?library_rack(l,l->rows[i])+1==l->synth_filter:l->rows[i]==l->index) {
+            l->position=i; break;
+        }
     if (l->count) l->index=l->rows[l->position];
     l->route=0;
     l->wiring=l->isolate=false;
@@ -80,9 +89,10 @@ static void inventory(Library *l)
 void library_filter(Library *l,int category,int synth)
 {
     if (!l || !l->open || l->saving || l->synths) return;
-    /* One active filter: never strand the player in a hidden intersection. */
+    /* K1 jumps to a section, so PRESET can scroll straight into the next. */
     l->group=category?turn(l->group,category,GROUP_COUNT):0;
-    l->synth_filter=!category && synth?turn(l->synth_filter,synth,RACK_COUNT+1):0;
+    l->synth_filter=!category && synth?1+turn(l->synth_filter?l->synth_filter-1:
+        (synth>0?RACK_COUNT-1:0),synth,RACK_COUNT):0;
     inventory(l);
 }
 
@@ -104,6 +114,7 @@ void library_scroll(Library *l,int delta)
     if (!l->count) return;
     l->position=turn(l->position,delta,l->count);
     l->index=l->rows[l->position];
+    if (l->synth_filter) l->synth_filter=1+library_rack(l,l->index);
     l->route=0;
     l->status=LIB_READY;
 }

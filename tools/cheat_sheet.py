@@ -131,7 +131,7 @@ def build():
     ])
     b = section(305, 81, '03   Browse sounds    ·    ARP opens the library', [
         ('PRESET', 'Browse sounds. ARP resets the filter.'),
-        ('ALGO', 'Filter by type. K1 filters by synth instead.'),
+        ('ALGO', 'Filter by type. K1 jumps between synth groups.'),
         ('SEQ', 'MAP previews wiring. LIST returns to Sounds.'),
         ('SELECT', 'Inspect a connected input.'),
         ('LFO', 'Isolate the selected route.'),
@@ -250,7 +250,7 @@ def build():
     def footer(number):
         page.draw_line((24, 808), (571, 808), color=TEAL, width=.6)
         text(24, 822, 'AMASS-20   /   RACKS PREVIEW', 9, 'cobo', TEAL)
-        text(284, 822, f'{number} / 2', 9, 'cobo', TEAL)
+        text(284, 822, f'{number} / 3', 9, 'cobo', TEAL)
         text(375, 822, 'github.com/krachmaninoff/amass-20', 9, 'hebo', TEAL)
         page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(371,810,571,828),
                           'uri':'https://github.com/krachmaninoff/amass-20'})
@@ -291,10 +291,61 @@ def build():
         page.draw_line((x+80,y+80),(x+266,y+80),color=PALE,width=1)
     text(28, 797, 'Same grid on every synth. Row 5 ends with the rack module. Editors: EDIT output, ENV stage and level, LFO cycle.', 8.5, 'hebo', TEAL)
     footer(2)
+    page = doc.new_page(width=595, height=842)
+    bar(24, 19, 547, 43, INK)
+    page.insert_image((36, 29, 220, 50), filename=str(ROOT/'docs/boot-logo.png'))
+    text(36, 57, 'M-VAVE FM-1    SOUND EDITORS', 8, 'cobo', WHITE)
+    text(245, 35, 'ALGO   /   EIGHT SOUND PAGES', 11, 'cobo', AMBER)
+    text(245, 51, 'Turn either way. The top counter wraps from 8/8 to 1/8.', 9, 'helv', WHITE)
+    bar(24, 62, 547, 21, PALE)
+    text(30, 76, 'From HOME: EDIT toggles 1/2, ENV toggles 5/6, LFO toggles 7/8. Hold FX while turning a knob for fine steps.', 9, 'hebo', TEAL)
+    editors = [
+        ('Oscillator 1', 'K1 Wave   K2 Scale   K3 Width   K4 Level',
+         'Choose a waveform and octave. With pulse selected, turn Width to thin or thicken the tone. Level feeds the mixer.'),
+        ('Oscillator 2', 'K1 Wave   K2 Scale   K3 Pitch   K4 Level',
+         'Mix in the second voice. Tune it just off unison for slow beats, or up seven semitones for a fifth.'),
+        ('Pitch control', 'K1 Tune   K2 Glide   K3 MG/T   K4 EG1/EXT',
+         'Tune both oscillators. Glide slides between notes. Raise MG/T for vibrato or EG1/EXT for a pitch sweep.'),
+        ('Filter modulation', 'K1 HP MG   K2 HP EG2   K3 LP MG   K4 LP EG2',
+         'K1 and K2 move the high-pass cutoff. K3 and K4 move the low-pass cutoff. Try K4 with a short decay on page 6.'),
+        ('EG1 and EG2 hold', 'K1 Delay   K2 Attack   K3 Release   K4 Hold 2',
+         'Delay postpones EG1, Attack sets its rise and Release its fall. K4 belongs to EG2: it delays release after key-up.'),
+        ('Envelope 2', 'K1 Attack   K2 Decay   K3 Sustain   K4 Release',
+         'Shape loudness over a note. Lower Sustain and shorten Decay for a pluck. Watch the stage name and live level bar.'),
+        ('Modulation and ESP', 'K1 MG rate   K2 Shape   K3 Amp   K4 Threshold',
+         'Set modulation speed and skew. The marker tracks the cycle. Amp and Threshold set external signal gain and trigger level.'),
+        ('ESP and filter type', 'K1 Low cut   K2 High cut   K3 CV adj   K4 Filter',
+         'Narrow the external signal band and scale its pitch voltage. K4 switches the main filters between Early and Late.')]
+    atlas = pdf.Pixmap(str(ROOT/'docs/algo.png'))
+    assert (atlas.width, atlas.height)==(984,488)
+    for i,(name,knobs,help_text) in enumerate(editors):
+        x,y=24+281*(i%2),96+170*(i//2)
+        heading(x,y,f'0{i+1}   {name}')
+        sx,sy=248*(i%4),248*(i//4)
+        crop=pdf.Pixmap(pdf.csRGB,pdf.IRect(sx,sy,sx+240,sy+240),False)
+        crop.copy(atlas,crop.irect)
+        page.insert_image((x,y+22,x+110,y+132),pixmap=crop)
+        lines=['']
+        for word in help_text.split():
+            trial=(lines[-1]+' '+word).strip()
+            if pdf.get_text_length(trial,fontsize=10)>144:
+                lines.append(word)
+            else:
+                lines[-1]=trial
+        assert len(lines)<=8
+        for n,line in enumerate(lines):
+            text(x+118,y+34+13*n,line,10,end=x+266)
+        bar(x,y+138,266,19,PALE)
+        text(x+5,y+151,knobs,9,'hebo',TEAL,x+264)
+    text(28,790,'HOME returns to filters. SEQ opens the patch field. In Sounds, ALGO filters by category instead of changing pages.',9,'hebo',TEAL)
+    footer(3)
     doc.save(DEST, garbage=4, deflate=True, no_new_id=True)
     doc.close()
     with pdf.open(DEST) as result:
-        assert len(result)==2 and 'MIDI and clock' in result[0].get_text()
+        assert len(result)==3 and 'MIDI and clock' in result[0].get_text()
+        assert len([im for im in result[2].get_images() if im[2:4]==(240,240)])==8
+        assert all(name in result[2].get_text() for name,_,_ in editors)
+        result[2].get_pixmap().save(ROOT/'build/cheat-sheet-editors.png')
         assert all(name in result[1].get_text() for name in GUIDE)
         assert len([im for im in result[1].get_images() if im[2:4]==(240,240)])==16
         (ROOT/'build').mkdir(exist_ok=True)

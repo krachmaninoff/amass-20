@@ -517,7 +517,7 @@ static void rack_switches(void)
     tap(B_ARP); rotate(EN_ALGO,-1); assert(!am_lib.count);
     tap(B_SEL); assert(am_lib.open && am_lib.status==LIB_READY);
     tap(B_ARP); rotate(EN_K1,2);
-    assert(am_lib.count==1 && am_lib.index==CLASSIC_COUNT);
+    assert(am_lib.count==FACTORY_COUNT && am_lib.index==CLASSIC_COUNT);
     tap(B_EDIT); assert(am_lib.choice==RACK_FOLD && am_lib.synths);
     rotate(EN_SELECT,1); block(); assert(!am_audio.rack);
     tap(B_SEL); block();

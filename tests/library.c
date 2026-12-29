@@ -325,9 +325,15 @@ int main(void)
     assert(l.index==FACTORY_COUNT);
     for (unsigned id=0;id<RACK_COUNT;++id) {
         library_filter(&l,0,1);
-        assert(!l.group && l.count);
-        for (unsigned j=0;j<l.count;++j) assert(library_rack(&l,l.rows[j])==id);
+        assert(!l.group && l.count==FACTORY_COUNT+1);
+        assert(library_rack(&l,l.index)==id);
+        for (unsigned j=1;j<l.count;++j)
+            assert(library_rack(&l,l.rows[j-1])<=library_rack(&l,l.rows[j]));
     }
+    library_scroll(&l,1);
+    assert(l.index==0);
+    library_filter(&l,0,1);
+    assert(l.index==CLASSIC_COUNT);
     library_group(&l,-1);
     library_trace(&l,0,true);
     library_isolate(&l);

@@ -17,7 +17,7 @@ In the offline **Web Player**, click **Synth** at the top, choose a rack and cli
 
 Every rack puts its module in row five, columns four through six: **SIG, CTRL → VCA** on MS-20. Turn **SELECT** horizontally and **K1** vertically. Both skip blank cells. Light text marks inputs; reversed labels mark outputs. On switching synths, the panel colors and three module labels change while the cables and jacks stay in place.
 
-The [editing pages](editors.png) show the rack's circuit and live signals. Try comparing the same sound on PRISM and RELAY with **EDIT**. The first draws a continuous output trace; the second shows sampled bars. **ENV** highlights the active stage and meters its level. **LFO** shows the modulation cycle with a moving phase marker.
+Compare the [eight ALGO editors](algo.png) on different synths. **EDIT** opens the oscillators. PRISM mirrors the output magnitude, ORBIT plots the output against itself 24 samples later, and RELAY draws a stepped trace. The alternate scopes scale to the signal peak. **ENV** highlights the active stage and meters its level. **LFO** shows the modulation cycle with a moving phase marker. [Page 3 of the guide](AMASS-20-cheat-sheet.pdf#page=3) covers every control.
 
 The references below describe the synthesis technique or instrument family that inspired each original rack. They do not imply a circuit-accurate reproduction. The first two jack names are inputs; the third is an output. Patch the output to EXT to mix it back in, INPUT to analyze it with ESP, or a modulation input to run that destination at audio rate.
 

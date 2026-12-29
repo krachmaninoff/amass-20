@@ -95,7 +95,12 @@ with sync_playwright() as pw:
     demo.wait_for_selector('#pages button:nth-child(6)')
     demo.wait_for_timeout(2500)
     demo.evaluate('w.web_init(44100)')
-    scenes = [(48, 2), (49, 7), (58, 2), (62, 8), (54, 1)]
+    algo = demo.evaluate('''() => [48,49,51,58,52,53,62,7].map((slot,i)=>{
+        w.panic(); if(!w.web_load(slot)) throw Error('Preset '+slot);
+        w.web_page(i+2); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();
+    })''')
+    sheet('algo.png', algo, columns=4)
+    scenes = [(48, 2), (49, 3), (58, 2), (62, 8), (52, 7)]
     stills = [wiring]
     movie = '--video' in sys.argv
     if movie:

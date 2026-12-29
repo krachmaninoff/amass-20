@@ -12,7 +12,7 @@ Start at low volume: a patch can play without a held key.
 |---|---|---|
 | PRESET | Scroll sounds | Scroll instruments |
 | ALGO | All, Bass, Lead, Keys, Pad, Perc, FX, Demo, User | — |
-| K1 | Filter by instrument instead of category | — |
+| K1 | Group all sounds by synth and jump to a group. PRESET scrolls across groups. | — |
 | ARP | Reset filters | Return to All |
 | EDIT | Open Synths at the highlighted sound's instrument | Return to Sounds |
 | SEL | Load the preset and rack; confirm if discarding edits | Switch only the synth, keeping edits, cables and history |
@@ -20,11 +20,13 @@ Start at low volume: a patch can play without a held key.
 | SEQ / LFO | MAP opens the wiring preview, LIST returns to Sounds / isolate a route | — |
 | HOME | Close preview or exit | Return to filtered list |
 
-The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, minus/equals for synth filtering, F1 for All and Enter to confirm.
+The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, minus/equals to jump by synth, F1 for All and Enter to confirm.
 
 ## Reading the editors
 
-![SEQ LIST in the map and five rack editor examples](editors.png)
+![The eight ALGO screens in order](algo.png)
+
+The top counter and eight segments show your position from **1/8** to **8/8**. Turn past either end to wrap around. [Print the editor guide](AMASS-20-cheat-sheet.pdf#page=3) for all 32 knob assignments.
 
 Turn **ALGO** through the eight editors. **Oscillator 1/2** show the mixed output and the selected oscillator's phase. **Pitch** and **Filter modulation** meter the labeled signals. **EG1/EG2** show a schematic contour: widths represent knob travel, not elapsed seconds. The stage name and level bar follow the actual envelope. **MG** shows shape and phase. **ESP** meters the input, amplifier, band and follower. The filter page shows the rack's filter order or parallel path.
 

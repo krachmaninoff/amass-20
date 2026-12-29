@@ -908,18 +908,132 @@ static void contour(Tile t,unsigned eg,const PanelKnob *k,const PanelMotion *m,I
     rect(t,74,43,(int)(153*m->level[eg]),7,ink);
 }
 
+enum { CAP, FADER, LADDER, RING_DIAL, STRIP };
+enum { MIRROR, VECTOR, STEPPED, STACK, BLOCKS };
+static const struct { uint8_t control,scope; } decks[RACK_COUNT]={
+    [RACK_FOLD]={CAP,MIRROR}, [RACK_PHASE]={RING_DIAL,VECTOR},
+    [RACK_SYNC]={FADER,STEPPED}, [RACK_SUB]={STRIP,BLOCKS},
+    [RACK_CHOIR]={FADER,BLOCKS}, [RACK_BELL]={RING_DIAL,STACK},
+    [RACK_PLUCK]={STRIP,STACK}, [RACK_REED]={CAP,VECTOR},
+    [RACK_VOWEL]={FADER,MIRROR}, [RACK_GONG]={RING_DIAL,MIRROR},
+    [RACK_LOGIC]={LADDER,STEPPED}, [RACK_CLOCK]={LADDER,STACK},
+    [RACK_STEPS]={LADDER,BLOCKS}, [RACK_GATE]={CAP,STACK},
+    [RACK_SWARM]={STRIP,VECTOR}
+};
+
+static void deck_control(Tile t,unsigned id,int k,const PanelKnob *knob,bool active)
+{
+    int kind=decks[id].control,x=30+60*k;
+    Ink color=k<2?rack_color(id):fascias[id].print;
+    float p=knob->position;
+    char tag[]={'K','1'+k,0};
+    if (kind==STRIP) {
+        int y=125+28*k;
+        rect(t,5,y,230,25,BLACK);
+        hint(t,41,y+6,tag,knob->name,active?HONEY:color);
+        rect(t,84,y+11,87,3,STEEL);
+        int w=(int)(86*p);
+        rect(t,84,y+11,w,3,color);
+        for (int j=0;j<=10;++j) rect(t,84+j*86/10,y+5,1,j%5?2:4,SILVER);
+        rect(t,80+w,y+8,9,12,color); rect(t,84+w,y+9,1,10,BLACK);
+        center(t,205,y+9,knob->value,1,BONE);
+        return;
+    }
+    rect(t,x-28,126,56,109,BLACK);
+    rect(t,x-27,127,54,15,active?HONEY:color);
+    center(t,x,131,knob->name,1,BLACK);
+    center(t,x,148,tag,1,active?HONEY:SILVER);
+    center(t,x,221,knob->value,1,BONE);
+    if (kind==FADER) {
+        rect(t,x-4,161,9,52,COAL);
+        for (int j=0;j<=10;++j) for (int side=-1;side<=1;side+=2)
+            rect(t,x+side*15-3,162+j*5,j%5?4:8,1,SILVER);
+        int y=212-(int)(50*p);
+        rect(t,x-1,y,3,213-y,color);
+        rect(t,x-13,y-5,27,11,color); rect(t,x-12,y-1,25,2,BLACK);
+        rect(t,x-11,y-4,23,1,BONE);
+    } else if (kind==LADDER) {
+        for (int j=0;j<13;++j) {
+            int y=209-4*j;
+            rect(t,x-15,y,31,3,j<p*13?color:COAL);
+            if (!(j%3)) rect(t,x+18,y+1,4,1,SILVER);
+        }
+        rect(t,x-22,209-(int)(48*p),5,3,HONEY);
+    } else {
+        bool ring=kind==RING_DIAL;
+        disc(t,x,187,19,ring?COAL:color);
+        disc(t,x,187,16,ring?BLACK:fascias[id].patch);
+        for (int j=0;j<=20;++j) {
+            float a=(j-10)*.255f;
+            int dx=(int)roundf(23*sinf(a)),dy=(int)roundf(23*cosf(a));
+            disc(t,x+dx,187-dy,ring?2:!(j%5),ring && j>20*p?STEEL:color);
+        }
+        float a=(p-.5f)*5.1f;
+        for (int j=0;j<=15;++j)
+            disc(t,x+(int)roundf(j*sinf(a)),187-(int)roundf(j*cosf(a)),ring?1:3,ring?color:BONE);
+        disc(t,x,187,ring?4:6,ring?color:BONE);
+        disc(t,x,187,2,BLACK);
+    }
+}
+
+/* A delayed copy of the output forms the Y axis of the phase portrait.
+   All other plots retain chronological sample order. */
+static void deck_scope(Tile t,unsigned id,const float *samples,Ink ink)
+{
+    int mode=decks[id].scope;
+    static const char *const titles[]={"MIRROR","XY  +24","STEPS","3 SWEEPS","LEVELS"};
+    label(t,13,42,titles[mode],1,SILVER);
+    float peak=.08f;
+    for (int i=0;i<216;++i) if (fabsf(samples[i])>peak) peak=fabsf(samples[i]);
+    rect(t,12,76,216,1,COAL);
+    if (mode==VECTOR) {
+        rect(t,120,54,1,45,STEEL);
+        for (int i=0;i<192;++i) {
+            int x=120+(int)(85*samples[i]/peak),y=76-(int)(20*samples[i+24]/peak);
+            rect(t,x,y,2,2,i<96?fascias[id].print:ink);
+        }
+        return;
+    }
+    int last=76;
+    for (int i=0;i<216;++i) {
+        int x=12+i,v=(int)(20*samples[i]/peak);
+        if (mode==MIRROR) {
+            int h=v<0?-v:v;
+            rect(t,x,76-h,1,2*h+1,fascias[id].patch);
+            rect(t,x,76-h,1,2,ink); rect(t,x,76+h,1,2,BONE);
+        } else if (mode==BLOCKS) {
+            if (i%6) continue;
+            rect(t,x,76,4,1,SILVER);
+            for (int h=1;h<=(v<0?-v:v);h+=4) rect(t,x,v<0?76+h:74-h,4,3,v<0?BONE:ink);
+        } else if (mode==STEPPED) {
+            if (i%6) continue;
+            int y=76-v;
+            rect(t,x,y,6,2,ink);
+            if (i) rect(t,x,y<last?y:last,1,1+(y<last?last-y:y-last),ink);
+            last=y;
+        } else {
+            int y=62+14*(i/72)-v/3;
+            if (!(i%72)) last=y;
+            rect(t,12+3*(i%72),y,3,1,i<72?SILVER:ink);
+            rect(t,12+3*(i%72),y<last?y:last,1,1+(y<last?last-y:y-last),ink);
+            last=y;
+        }
+    }
+}
+
 void module_draw(uint16_t *pixels,unsigned id,unsigned page,const PanelKnob controls[4],
                  int focus,const float scope[216],const PanelMotion *m,const PanelSignals *s)
 {
     Tile t={pixels,0,0,240,240};
     Ink ink=rack_color(id),paper=fascias[id].patch;
     rect(t,0,0,240,240,paper);
-    if (id) rack_stock(t,id,26,212);
-    rect(t,0,212,240,28,paper);
     rect(t,0,0,240,27,BLACK);
     rect(t,5,5,59,17,ink);
     center(t,34,10,racks[id].name,1,BLACK);
-    label(t,72,10,pages[page],1,BONE);
+    label(t,69,10,pages[page],1,BONE);
+    char counter[]={'1'+page,'/','0'+PAGES,0};
+    label(t,191,10,counter,1,HONEY);
+    for (int i=0;i<PAGES;++i) rect(t,8+i*28,28,26,3,i==(int)page?ink:STEEL);
     disc(t,222,13,6,STEEL); disc(t,222,13,4,m->gate?HONEY:BLACK);
     rect(t,7,34,226,86,ink); rect(t,8,35,224,84,BLACK);
     rack_emblem(t,id,15,105,1,ink);
@@ -933,13 +1047,14 @@ void module_draw(uint16_t *pixels,unsigned id,unsigned page,const PanelKnob cont
         }
     } else {
         bool mg=page==6;
-        label(t,13,42,mg?"MG CYCLE":"OUTPUT",1,SILVER);
+        if (!id || mg) label(t,13,42,mg?"MG CYCLE":"OUTPUT",1,SILVER);
         label(t,87,42,mg?"MG":page?"OSC2":"OSC1",1,ink);
         rect(t,119,44,106,3,STEEL);
         disc(t,120+(int)((m->phase[mg?2:page]>>24)*104/256),45,3,HONEY);
         int last=76;
         float skew=1-controls[1].position;
-        for (int i=0;i<216;++i) {
+        if (id && !mg) deck_scope(t,id,scope,ink);
+        else for (int i=0;i<216;++i) {
             int x=12+i;
             if (!(i%24)) rect(t,x,55,1,44,COAL);
             for (int y=56;y<99;y+=10) dot(t,x,y,COAL);
@@ -959,8 +1074,9 @@ void module_draw(uint16_t *pixels,unsigned id,unsigned page,const PanelKnob cont
     }
     for (int k=0;k<4;++k) {
         int cx=30+60*k;
-        Ink accent=id?(k<2?ink:fascias[id].print):(k<2?MINT:HONEY);
         bool selected=k+1==focus;
+        if (id) { deck_control(t,id,k,&controls[k],selected); continue; }
+        Ink accent=k<2?MINT:HONEY;
         rect(t,cx-28,127,56,89,paper);
         rect(t,cx-28,127,56,14,accent);
         center(t,cx,131,controls[k].name,1,BLACK);
@@ -1657,7 +1773,7 @@ static void inventory_draw(Tile t,const Library *l)
         label(t,139,29,"KEEP MY PATCH",1,HONEY);
     } else {
         hint(t,40,26,"ALGO",l->group?group_names[l->group]:"TYPE",colors[l->group]);
-        hint(t,120,26,"K1",l->synth_filter?racks[l->synth_filter-1].name:"SYNTH",MINT);
+        hint(t,120,26,"K1",l->synth_filter?"JUMP":"BY SYNTH",MINT);
         hint(t,200,26,"ARP","ALL",SILVER);
     }
     rect(t,5,42,230,106,STEEL); rect(t,6,43,228,104,COAL);

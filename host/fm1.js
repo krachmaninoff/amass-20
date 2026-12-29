@@ -23,7 +23,7 @@ function updateMap(){
     env:saving?null:mode?'Patch recipes':'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
   if(lesson){knobs.select=knobs.algorithm=buttons.patch=buttons.mg=null;knobs.presets='Browse recipes';buttons.env=buttons.home='Back to library'}
   const play={arp:'Open preset browser',store:'Save in this tab',glo:'Open browser settings',panic:'Panic · silence',sw:'Hold switch · Space',lower:'Octave down',higher:'Octave up'};
-  if(mode===1&&!lesson){buttons.osc='Choose synth only';play.arp='Show all sounds';knobs.k0='Filter synth'}
+  if(mode===1&&!lesson){buttons.osc='Choose synth only';play.arp='Restore mixed order';knobs.k0='Jump by synth'}
   if(w.desk_synths()){
     $('mode').textContent='Synths · keep current patch';
     knobs.select=knobs.presets='Browse synths';knobs.k0=knobs.algorithm=null;
@@ -112,7 +112,7 @@ function panel(){
     b.innerHTML=svg(width,height,`<rect x="1" y="1" width="${width-2}" height="${height-2}" rx="7"/><circle class="led" cx="${width-8}" cy="8" r="1.9"/><text x="${width/2}" y="${height/2+5}">${b.dataset.label}</text>`);
   }
   const page=()=>+$('page').value;
-  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESET: slot · K1/K2: name · SEL: store in tab':'PRESET: browse · ALGO: category · K1: synth filter · EDIT: switch synth only')}
+  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESET: slot · K1/K2: name · SEL: store in tab':'PRESET: browse · ALGO: category · K1: jump by synth · EDIT: switch synth only')}
   function select(){
     if(w.desk_mode()){
       const result=w.web_accept();
