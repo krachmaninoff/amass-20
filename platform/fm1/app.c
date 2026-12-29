@@ -4,7 +4,7 @@
 #include "controls.h"
 #include "library.h"
 
-enum { AM_PATCH, AM_FILTER, AM_MODULE, AM_SETUP, AM_MIDI, AM_ANALOG, AM_ESP, AM_PREFS };
+enum { AM_PATCH, AM_FILTER, AM_MODULE, AM_SETUP, AM_MIDI, AM_ANALOG, AM_ESP, AM_PREFS, AM_RACK };
 enum { AM_STRIP=8, AM_ROWS=240/AM_STRIP };
 static PLAT_POOL Engine am_audio;
 static PLAT_POOL Library am_lib;
@@ -24,6 +24,7 @@ static Cursor am_cursor;
 static struct {
     uint32_t buttons, keys, last_draw, strips;
     int octave, page, module, focus, wheel, lesson;
+    unsigned choice;
     bool recipes;
     bool recall, armed, receiving, staged;
     unsigned chunk;
@@ -44,6 +45,7 @@ typedef struct { uint32_t keys, at, link; int octave; } AmScan;
    a bounded private batch. No LCD, engine or store operations under lock. */
 static struct {
     Sound edit;
+    unsigned rack;
     bool pending, panic, host, usb_changed, esp, gate, active, saving, reset_wheel, manual_pending;
     unsigned cc_pending;
     float wheel, cc_hz, cc_peak;
@@ -361,6 +363,7 @@ void app_render(int32_t *lr,uint32_t frames,uint32_t master)
     Engine *e=&am_audio;
     uint32_t token=plat_lock();
     bool panic=am_bus.panic;
+    unsigned rack=am_bus.rack;
     e->voice.analog=am_bus.analog;
     e->voice.stable_pitch=am_bus.stable;
     float wheel=am_bus.wheel;
@@ -372,6 +375,7 @@ void app_render(int32_t *lr,uint32_t frames,uint32_t master)
     plat_unlock(token);
     bool send=am_receive(e,panic);
     if (am_bus.saving) { memset(lr,0,2*frames*sizeof *lr); return; }
+    engine_rack(e,rack);
     if (am_bus.pending) {
         engine_sound(e,&am_bus.edit);
         am_bus.pending=false;
@@ -813,6 +817,24 @@ void app_input_only(void)
     if (wheel!=am_bus.wheel) { am_bus.manual_pending=true; am_bus.wheel=wheel; }
     plat_unlock(token);
     if (AM_TAP(B_PLAY)) { am_end_transfer(0); return; }
+    /* SELECT was unused in setup. PRESET still reaches the library, even
+       while browsing racks. Never send a program load on rack selection. */
+    if (!am_lib.open && (am_ui.page==AM_RACK || (am_ui.page==AM_SETUP && d[EN_SELECT]))) {
+        if (am_ui.page==AM_SETUP) am_ui.choice=am_lib.rack;
+        if (AM_TAP(B_HOME) || AM_TAP(B_GLO)) { am_ui.page=AM_SETUP; return; }
+        if (AM_TAP(B_SAVE) || AM_TAP(B_ARP) || d[EN_PRESET]) am_ui.page=AM_SETUP;
+        else {
+            am_ui.page=AM_RACK;
+            am_ui.choice=((int)am_ui.choice+RACK_COUNT+d[EN_SELECT]%RACK_COUNT)%RACK_COUNT;
+            if (AM_TAP(B_SEL)) {
+                am_lib.rack=am_ui.choice;
+                token=plat_lock(); am_bus.rack=am_ui.choice; plat_unlock(token);
+                am_cursor.view=PATCH_GRID;
+                am_ui.page=AM_PATCH;
+            }
+            return;
+        }
+    }
     if (am_ui.page==AM_PREFS && !am_lib.open) {
         if (AM_TAP(B_HOME) || AM_TAP(B_GLO)) {
             am_end_transfer(0);
@@ -1003,7 +1025,9 @@ void app_input_only(void)
 
 static void am_draw(void)
 {
-    if (am_ui.recipes) recipe_draw(am_frame,am_ui.lesson,am_lib.status==LIB_DISCARD);
+    am_cursor.rack=am_lib.rack;
+    if (am_ui.page==AM_RACK) rack_picker_draw(am_frame,am_ui.choice,am_lib.rack);
+    else if (am_ui.recipes) recipe_draw(am_frame,am_ui.lesson,am_lib.status==LIB_DISCARD);
     else if (am_ui.page==AM_PREFS) prefs_draw(am_frame,am_bus.low_first,am_bus.ignore_sustain,
         am_bus.free_on_loss,am_ui.recall,am_bus.feedback,am_ui.notice);
     else if (am_lib.open) library_draw(am_frame,&am_lib);
@@ -1015,7 +1039,7 @@ static void am_draw(void)
         else inspect_draw(am_frame,&am_cursor,&am_edit.cables,&signals);
     }
     else if (am_ui.page==AM_PATCH) bay_draw(am_frame,0,0,240,240,&am_cursor,&am_edit.cables,am_bus.gate);
-    else if (am_ui.page==AM_FILTER) panel_draw(am_frame,0,0,240,240,PANEL_BENCH,&am_edit.filters);
+    else if (am_ui.page==AM_FILTER) rack_filter_draw(am_frame,am_lib.rack,&am_edit.filters);
     else if (am_ui.page==AM_ANALOG)
         analog_draw(am_frame,am_ui.analog,am_ui.colored,am_ui.travel,am_edit.filters.model);
     else if (am_ui.page==AM_MIDI) {
@@ -1040,6 +1064,7 @@ static void am_draw(void)
         for (unsigned i=0;i<216;++i) scope[i]=copy[i]*(1.f/32768);
         for (int k=0;k<4;++k) control_readout(&am_edit,4*am_ui.module+k,&controls[k]);
         module_draw(am_frame,pages[am_ui.module],controls,am_ui.focus,scope,am_bus.gate);
+        rack_module_header(am_frame,am_lib.rack);
     }
     am_ui.redraw=false;
     am_ui.trace_gate=am_bus.gate;
@@ -1186,6 +1211,7 @@ int app_expect(const char *what,int *got)
 {
     if (!strcmp(what,"note")) *got=am_audio.note;
     else if (!strcmp(what,"preset")) *got=(int)am_lib.index;
+    else if (!strcmp(what,"rack")) *got=(int)am_audio.voice.rack.id;
     else if (!strcmp(what,"dirty")) *got=am_lib.dirty;
     else if (!strcmp(what,"open")) *got=am_lib.open;
     else if (!strcmp(what,"preview")) *got=am_lib.open && am_lib.wiring;

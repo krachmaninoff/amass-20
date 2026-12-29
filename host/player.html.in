@@ -50,7 +50,11 @@ p,summary,#message {font-size:13px;color:#b8c5c6;margin:9px 0}
 <div class="under-panel"><div role="status" id="message">Open build/AMASS-20.html in a browser with JavaScript and WebAssembly enabled.</div><b id="oct"></b></div>
 <p>Play the letter keys shown above. Drag a knob, scroll or use the arrow keys. Display enlarges the live screen.</p>
 </section><details id="desk"><summary>Settings · Sound, bank & MIDI</summary><section>
-<article><label>Master volume<input type="range" id="volume" min="0" max="100" value="18"></label>
+<article><h2>01 / Patchbay synth</h2>
+<div class="row"><select id="rack" aria-label="Patchbay synth"></select><button id="apply-rack">Apply rack</button></div>
+<div id="rack-card"><canvas id="rack-art" width="240" height="240" aria-label="Rack wiring and patch suggestion"></canvas></div>
+<p id="rack-status"></p><p>Session only. Changing racks keeps your preset, edits and cables. Save stores the sound for use on any rack.</p>
+<label>Master volume<input type="range" id="volume" min="0" max="100" value="18"></label>
 <div class="row"><label for="wheel">Patch wheel</label><input id="wheel" type="range" min="-100" max="100" value="0"><button id="solo">Isolate route</button></div>
 <div id="routes" aria-label="Connected cables"></div>
 </article>
@@ -284,7 +288,7 @@ function connect(){
       dirtyBank=false;programs(0);msg('Bank imported. Select a sound and load it.');
     }catch(err){msg(err.message)}
   };
-  $('report').onclick=()=>download(JSON.stringify({version:1,sampleRate:ac?.sampleRate,slots:Array.from({length:16},(_,i)=>!!w.web_name(i+48)),routes:Array.from({length:15},(_,i)=>w.web_from(i+1))},null,2),'AMASS-20-diagnostics.json');
+  $('report').onclick=()=>download(JSON.stringify({version:1,rack:text(w.rack_name(w.current_rack())),sampleRate:ac?.sampleRate,slots:Array.from({length:16},(_,i)=>!!w.web_name(i+48)),routes:Array.from({length:15},(_,i)=>w.web_from(i+1))},null,2),'AMASS-20-diagnostics.json');
 }
 async function init(){
   if(typeof WebAssembly==='undefined')throw Error('WebAssembly is disabled or unsupported');

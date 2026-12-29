@@ -8,7 +8,8 @@ function updateMap(){
   const mode=w.desk_mode(), saving=mode===2, page=+$('page').value, patch=!mode&&!page;
   const view=saving?'Save':mode?(w.web_wiring()?'Wiring preview':'Preset browser'):text(w.web_page_name(page));
   const lesson=w.web_recipe(0)>=0;
-  $('mode').textContent=lesson?'Patch recipes':patch?['Patch field','Probe','Routes'][w.web_mode(0)]:view;
+  const rack=w.current_rack();
+  $('mode').textContent=(rack?text(w.rack_name(rack))+' · ':'')+(lesson?'Patch recipes':patch?['Patch field','Probe','Routes'][w.web_mode(0)]:view);
   const knobs={master:'Output volume',select:saving?null:mode?'Inspect a route':patch?'Move across columns':null,
     presets:saving?'Choose a user slot':'Browse sounds',algorithm:saving?null:mode?'Jump sound groups':'Cycle sound pages'};
   const assignments=lesson?['Browse recipes']:saving?['Move name cursor','Change character']:mode?[]:patch?['Move across rows','Next connected input','Patch · Probe · Routes','Manual wheel']:
@@ -70,6 +71,25 @@ function updateDial(k,name,value){
   b.setAttribute('aria-label',`K${k+1}: ${b.title}`);
 }
 function closeLibrary(){w.web_recipe(-100);if(w.desk_mode())w.desk_cancel()}
+function rackSettings(){
+  const selector=$('rack'),canvas=$('rack-art'),status=$('rack-status');
+  for(let i=0;w.rack_name(i);i++)selector.add(new Option(text(w.rack_name(i)),i));
+  function preview(){
+    screen(w.web_rack_card(+selector.value));
+    canvas.getContext('2d').drawImage(face,0,0);
+    screen();
+    status.textContent='Playing '+text(w.rack_name(w.current_rack()))+' · '+text(w.web_rack_tip());
+  }
+  selector.onchange=preview;
+  $('apply-rack').onclick=()=>{
+    if(drag||!w.choose_rack(+selector.value)){
+      status.textContent='Finish the cable or close the preset browser first.';return;
+    }
+    refresh();preview();msg(status.textContent);
+    $('apply-rack').focus();
+  };
+  preview();
+}
 function panel(){
   document.querySelector('h1').innerHTML=logo();
   $('zoom').onclick=()=>{$('zoom').textContent=$('instrument').classList.toggle('zoom')?'Stage':'Display'};
@@ -122,7 +142,8 @@ function panel(){
     if(w.web_recipe(0)>=0)return;
     if(w.desk_mode())w.desk_trace(0);else if(page())show(0);else if(!w.web_confirm())w.action(4);refresh();
   };
-  $('glo').onclick=()=>{$('desk').open=true;$('analog').scrollIntoView({block:'center'});msg('Browser settings · USB roles and clock require hardware.')};
+  rackSettings();
+  $('glo').onclick=()=>{$('desk').open=true;$('rack').scrollIntoView({block:'center'});msg('Browser settings · USB roles and clock require hardware.')};
   button($('undo'),held=>{fine=held});
   $('undo').onclick=()=>{if(!page())w.action(w.web_mode(0)===2?12:3);refresh()};
   for(const [id,base] of [['osc',2],['env',6],['mg',8]])$(id).onclick=()=>{

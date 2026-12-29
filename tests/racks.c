@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "factory.h"
+#include "controls.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -66,6 +67,16 @@ int main(void)
     }
     assert(closest>.002f);
     printf("Closest pair RMS distance %.6f\n",closest);
+    /* A program may deliberately mute the oscillator bus. Check boundedness,
+       not mandatory audible differences, for the full program cross-product. */
+    for (unsigned id=0;id<RACK_COUNT;++id) for (int i=0;i<FACTORY_COUNT;++i) {
+        Sound s;
+        assert(factory_load(i,&s));
+        render(id,s,scratch);
+        assert(patch_valid(&voice.sound.cables));
+        assert(voice.rack.id==id);
+    }
+    printf("%d rack/program combinations passed\n",RACK_COUNT*FACTORY_COUNT);
     static Engine engine;
     int32_t block[512];
     engine_init(&engine,24000000.f/544);
@@ -77,7 +88,8 @@ int main(void)
         engine_render(&engine,block,NULL,19,4096,now);
         now+=19*544;
         assert(engine.note==60 && engine.voice.gate);
-        assert(!memcmp(&engine.target,&init,sizeof init));
+        for (int k=0;k<PARAMS;++k) assert(control_get(&engine.target,k)==control_get(&init,k));
+        assert(!memcmp(&engine.target.cables,&init.cables,sizeof(Patch)));
     }
     engine_render(&engine,block,NULL,256,4096,now);
     assert(engine.voice.rack.id==RACK_COUNT-1 && !engine.fade);

@@ -18,6 +18,7 @@ h1.identity {width:190px;margin-right:auto}svg {display:block;width:100%;pointer
 .zoom #face {width:480px;height:480px}
 .under-panel {display:flex;align-items:center;justify-content:space-between;font:13px var(--mono)}
 #oct {white-space:nowrap}p,#message {margin:3px 0}summary {color:var(--amber);font:600 14px var(--mono);padding:10px 0;border-top:1px solid var(--edge)}
+#rack-card {margin:12px auto;width:min(240px,100%)}#rack-art {cursor:default}#rack-status {color:var(--mint)}
 #desk>section {display:grid;grid-template-columns:1fr 1fr;gap:10px}article {margin:0}
 #map {padding:20px 0;border-block:1px solid var(--edge)}#map h2 {font-size:16px;color:inherit}#mode {margin-left:10px;font-size:13px;color:var(--mint)}
 .groups {display:grid;grid-template-columns:repeat(3,1fr);gap:24px}h3 {font:600 14px var(--mono);color:var(--amber);margin:0 0 8px}

@@ -20,6 +20,7 @@ typedef struct {
     unsigned origin, cursor;
     char name[BANK_NAME_MAX+1];
     LibraryStatus status;
+    unsigned rack; /* Render wiring using the active instrument's legends. */
 } Library;
 
 void library_open(Library *l, bool save);

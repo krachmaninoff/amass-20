@@ -13,6 +13,7 @@ for name in ('audio','screen','note','reset','action','move_focus','turn','manua
              'desk_open','desk_browse','desk_edit','desk_cancel','desk_disarm','intro','desk_group','desk_trace','desk_isolate'):
     getattr(lib, name).restype = None
 lib.desk_name.restype=ct.c_char_p
+lib.rack_name.restype=ct.c_char_p
 lib.reset()
 pixels = (ct.c_uint16 * (240 * 240))()
 samples = (ct.c_int16 * 512)()
@@ -269,6 +270,12 @@ def play(directory,smoke=False):
                         if result==1:
                             filters=False
                         status=bank.error or ('Loaded' if result==1 else 'Saved' if result==2 else '')
+                elif down and key==pg.K_F11:
+                    step=-1 if event.mod & pg.KMOD_SHIFT else 1
+                    if lib.choose_rack((lib.current_rack()+step)%16):
+                        status='Rack: '+lib.rack_name(lib.current_rack()).decode('ascii')
+                    else:
+                        status='Finish the cable first'
                 elif down and key in (pg.K_F5,pg.K_F9):
                     if key!=confirm:
                         confirm=key

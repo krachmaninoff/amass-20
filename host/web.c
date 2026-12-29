@@ -19,6 +19,7 @@ void web_init(int hz)
 }
 const uint16_t *web_view(void)
 {
+    cursor.rack=programs.rack;
     if (lesson>=0 && programs.open) recipe_draw(frame,lesson,programs.status==LIB_DISCARD);
     else if (!programs.open && !page && cursor.view) {
         PanelSignals signals={0};
@@ -150,7 +151,14 @@ int web_midi(unsigned status,unsigned d1,unsigned d2,int learn)
     }
     return 0;
 }
-const char *web_tag(unsigned id) { return id && id<JACK_COUNT?jack[id].tag:NULL; }
+const char *web_tag(unsigned id) { return id && id<JACK_COUNT?rack_tag(programs.rack,id):NULL; }
+const uint16_t *web_rack_card(unsigned id)
+{
+    if (id>=RACK_COUNT) return NULL;
+    rack_picker_draw(frame,id,programs.rack);
+    return frame;
+}
+const char *web_rack_tip(void) { return racks[programs.rack].tip; }
 unsigned web_from(int id) { return inlet(id)?voice.sound.cables.from[id]:0; }
 int web_confirm(void) { return cursor.confirm!=0; }
 int web_pending(void) { return cursor.start || cursor.confirm; }

@@ -36,7 +36,11 @@ int bay_move(int jack_id, int column, int row);
 typedef struct {
     float volts[JACK_COUNT], hz, confidence, threshold;
     bool peak, gate, usb, linked, stable;
+    unsigned rack;
 } PanelSignals;
+void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active);
+void rack_filter_draw(uint16_t *pixels,unsigned rack,const PanelFilter *filters);
+void rack_module_header(uint16_t *pixels,unsigned rack);
 void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSignals *s);
 void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s);
 void recipe_draw(uint16_t *pixels,int index,bool discard);

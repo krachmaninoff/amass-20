@@ -495,13 +495,14 @@ static void caption(Tile t,const Cursor *c,const Patch *p)
     static const char *const kind[]={"AUDIO","CV","+CV","-CV","HZ/V","OCT/V","2 OCT/V","GATE"};
     int j=c->focus, src=inlet(j)?p->from[j]:0;
     bay_strip(t);
-    bay_info(t,BAY_LEFT,inlet(j)?"IN":"OUT",jack[j].tag,NULL,HONEY);
-    bay_info(t,BAY_MID,kind[jack[j].kind],NULL,NULL,BAY_WHITE);
+    unsigned rack=c->rack;
+    bay_info(t,BAY_LEFT,inlet(j)?"IN":"OUT",rack_tag(rack,j),NULL,HONEY);
+    bay_info(t,BAY_MID,rack && (j==MOD_IN || j==MOD_OUT)?"AUDIO":kind[jack[j].kind],NULL,NULL,BAY_WHITE);
     if (c->confirm) bay_info(t,BAY_RIGHT,c->confirm<0?"CLEAR ALL?":"REPLACE?",NULL,NULL,HONEY);
     else if (c->start) {
-        bay_info(t,BAY_RIGHT,jack[c->start].tag,">",inlet(j)!=inlet(c->start)?jack[j].tag:inlet(j)?"OUT?":"IN?",HONEY);
+        bay_info(t,BAY_RIGHT,rack_tag(rack,c->start),">",inlet(j)!=inlet(c->start)?rack_tag(rack,j):inlet(j)?"OUT?":"IN?",HONEY);
     } else if (inlet(j)) {
-        bay_info(t,BAY_RIGHT,src?"FROM":"NORM",src?jack[src].tag:jack[j].normal,NULL,src?MINT:BAY_WHITE);
+        bay_info(t,BAY_RIGHT,src?"FROM":"NORM",src?rack_tag(rack,src):rack_normal(rack,j),NULL,src?MINT:BAY_WHITE);
     } else {
         int n=0;
         for (int i=1;i<KEY_CV;++i) if (p->from[i]==j) ++n;
@@ -527,6 +528,35 @@ static void caption(Tile t,const Cursor *c,const Patch *p)
     }
 }
 
+/* Piecewise-linear front-panel engravings, not sampled audio. */
+static void rack_emblem(Tile t,unsigned rack,int x,int y,int scale,Ink ink)
+{
+    const char *shape=racks[rack].shape;
+    int last=y+9*scale-(shape[0]-'0')*scale;
+    for (int i=0;i<15;++i) {
+        int delta=shape[i+1]-shape[i];
+        for (int k=0;k<scale;++k) {
+            int next=last-delta;
+            rect(t,x++,next<last?next:last,1,1+(delta<0?-delta:delta),ink);
+            last=next;
+        }
+    }
+}
+
+static Ink rack_color(unsigned rack) { return RGB(racks[rack].color); }
+
+static void rack_plate(Tile t,unsigned rack,int x,int y,int w,int h)
+{
+    Ink color=rack_color(rack);
+    rect(t,x,y,w,h,BLACK);
+    rect(t,x,y,w,1,color);
+    rect(t,x,y+h-1,w,1,color);
+    for (int i=0;i<4;++i) {
+        int xx=x+(i&1?w-4:3), yy=y+(i&2?h-5:4);
+        disc(t,xx,yy,2,STEEL); dot(t,xx,yy,SILVER);
+    }
+}
+
 bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
               const Cursor *c,const Patch *p,bool gate)
 {
@@ -537,16 +567,31 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
     Point pos[JACK_COUNT]={{0}};
     bool plugged[JACK_COUNT]={false};
     int focus=c->focus;
+    unsigned rack=c->rack;
+    if (rack>=RACK_COUNT) return false;
+    Ink finish=rack_color(rack);
     int source=!c->start && inlet(focus)?p->from[focus]:0;
     rect(t,0,0,240,240,COAL);
     rect(t,0,0,240,16,BLACK);
-    label(t,6,5,"AMASS-20",1,BONE); label(t,68,5,c->trace?"CABLE TRACE":"PATCH FIELD",1,HONEY);
+    if (rack) {
+        rect(t,3,2,62,12,finish);
+        center(t,34,5,racks[rack].name,1,BLACK);
+        rack_emblem(t,rack,70,3,1,finish);
+        label(t,94,5,c->trace?"TRACE":"PATCH",1,BONE);
+    } else {
+        label(t,6,5,"AMASS-20",1,BONE); label(t,68,5,c->trace?"CABLE TRACE":"PATCH FIELD",1,HONEY);
+    }
     label(t,156,5,"IN",1,BONE); rect(t,176,3,26,11,BONE); label(t,181,5,"OUT",1,BLACK);
     disc(t,224,8,5,STEEL); disc(t,224,8,4,gate?HONEY:BLACK);
     if (gate) rect(t,222,6,3,2,BONE);
     for (int r=0;r<6;++r) {
         int sy=36+31*r;
-        rect(t,3,sy-19,234,1,r==5?HONEY:STEEL);
+        rect(t,3,sy-19,234,1,r==5?finish:STEEL);
+        if (rack && r==4) {
+            rect(t,120,sy-19,117,31,BLACK);
+            rect(t,120,sy-19,117,1,finish);
+            rect(t,235,sy-18,2,30,finish);
+        }
         for (int k=0;k<6;++k) {
             int j=field[r][k];
             Point q=socket_at(r,k);
@@ -589,10 +634,12 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
     for (int i=1;i<JACK_COUNT;++i) {
         Point q=pos[i];
         bool target=c->start && inlet(i)!=inlet(c->start);
-        Ink accent=focus==i || c->start==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:c->start?STEEL:BONE;
-        int half=width(jack[i].tag,1)/2+2;
-        rect(t,q.x-half,q.y-18,2*half+1,9,inlet(i)?COAL:accent);
-        center(t,q.x,q.y-17,jack[i].tag,1,inlet(i)?accent:BLACK);
+        bool special=rack && (i==MOD_IN || i==MOD_GAIN || i==MOD_OUT);
+        Ink accent=focus==i || c->start==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:c->start?STEEL:special?finish:BONE;
+        const char *tag=rack_tag(rack,i);
+        int half=width(tag,1)/2+2;
+        rect(t,q.x-half,q.y-18,2*half+1,9,inlet(i)?(special?BLACK:COAL):accent);
+        center(t,q.x,q.y-17,tag,1,inlet(i)?accent:BLACK);
     }
     caption(t,c,p);
     return true;
@@ -669,6 +716,62 @@ void module_draw(uint16_t *pixels,const char *title,const PanelKnob controls[4],
     }
 }
 
+void rack_module_header(uint16_t *pixels,unsigned id)
+{
+    if (!id || id>=RACK_COUNT) return;
+    Tile t={pixels,0,0,240,240};
+    rect(t,4,5,62,17,rack_color(id));
+    center(t,35,10,racks[id].name,1,BLACK);
+}
+
+static bool filter_screen(uint16_t *pixels,int x,int y,int w,int h,
+                          PanelView view,const PanelFilter *s,bool parallel);
+
+void rack_filter_draw(uint16_t *pixels,unsigned id,const PanelFilter *filters)
+{
+    if (id>=RACK_COUNT || !filter_screen(pixels,0,0,240,240,PANEL_BENCH,filters,rack_path(id)==PARALLEL_BANDS) || !id) return;
+    Tile t={pixels,0,0,240,240};
+    Ink ink=rack_color(id);
+    rect(t,0,0,240,31,BLACK);
+    label(t,8,9,racks[id].name,2,ink);
+    rack_emblem(t,id,102,6,2,ink);
+    const char *path=rack_path(id)==PARALLEL_BANDS?"HP+LP":rack_path(id)==LP_TO_HP?"LP>HP":"HP>LP";
+    label(t,147,12,path,1,BONE);
+    rect(t,191,8,41,15,ink);
+    center(t,211,12,filters->model?"LATE":"EARLY",1,BLACK);
+}
+
+void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
+{
+    if (!pixels || choice>=RACK_COUNT || active>=RACK_COUNT) return;
+    Tile t={pixels,0,0,240,240};
+    const RackSpec *r=&racks[choice];
+    Ink ink=rack_color(choice);
+    rect(t,0,0,240,240,COAL); rect(t,0,0,240,26,BLACK);
+    label(t,8,9,"PATCHBAY SYNTH",1,HONEY);
+    label(t,125,9,"ON",1,SILVER); label(t,148,9,racks[active].name,1,MINT);
+    for (unsigned i=0;i<RACK_COUNT;++i)
+        rect(t,9+14*i,30,11,4,i==choice?ink:i==active?MINT:STEEL);
+    rack_plate(t,choice,7,43,226,79);
+    label(t,18,57,r->name,2,ink);
+    rack_emblem(t,choice,158,57,4,ink);
+    label(t,18,83,r->circuit,1,BONE);
+    label(t,18,103,"SELECT BROWSE",1,SILVER);
+    label(t,138,103,choice==active?"CURRENT":"SESSION ONLY",1,ink);
+    const char *names[]={r->signal,r->control,r->output};
+    for (int i=0;i<3;++i) {
+        int x=44+76*i;
+        if (i==2) rect(t,x-27,128,54,13,ink);
+        center(t,x,131,names[i],1,i==2?BLACK:ink);
+        socket_draw(t,(Point){x,153},false,false,false);
+        center(t,x,168,i==2?"OUTPUT":rack_normal(choice,i?MOD_GAIN:MOD_IN),1,SILVER);
+    }
+    rect(t,0,184,240,56,BLACK);
+    center(t,120,190,r->tip,1,ink);
+    center(t,120,205,"PRESET AND CABLES STAY IN PLACE",1,BONE);
+    bay_hint(t,60,"SEL","APPLY",MINT); bay_hint(t,180,"HOME","CANCEL",SILVER);
+}
+
 void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
                 uint32_t peak_ticks,uint32_t overruns)
 {
@@ -687,6 +790,8 @@ void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
     rect(t,10,135,220,8,BLACK); rect(t,10,135,(int)load,8,load>165?HONEY:MINT);
     rect(t,175,132,1,14,BONE);
     label(t,10,154,overruns?"BLOCK OVERRUN":"NO BLOCK OVERRUN",1,overruns?HONEY:SILVER);
+    rect(t,119,150,112,15,MINT);
+    center(t,175,154,"TURN SELECT  RACK",1,BLACK);
     label(t,10,177,host?"SEL  RETURN TO DEVICE":"SEL  HOST WITH EXTERNAL POWER",1,HONEY);
     label(t,10,192,host?"ENV SETTINGS   LFO ESP":"EDIT USB IN   ENV SETTINGS   LFO ESP",1,BONE);
     rect(t,0,211,240,29,BLACK);
@@ -748,14 +853,14 @@ void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSig
         for (int i=1;i<KEY_CV;++i) if (p->from[i]) {
             int src=p->from[i];
             if (i==j || src==j) rect(t,5,y-2,230,11,PETROL);
-            label(t,12,y,jack[src].tag,1,MINT); label(t,55,y,">",1,HONEY);
-            label(t,74,y,jack[i].tag,1,BONE); label(t,125,y,"NORM",1,SILVER);
-            label(t,162,y,jack[i].normal,1,BONE);
+            label(t,12,y,rack_tag(c->rack,src),1,MINT); label(t,55,y,">",1,HONEY);
+            label(t,74,y,rack_tag(c->rack,i),1,BONE); label(t,125,y,"NORM",1,SILVER);
+            label(t,162,y,rack_normal(c->rack,i),1,BONE);
             y+=11;
         }
         if (y==30) center(t,120,105,"NO CABLES   SEL TO PATCH",1,BONE);
     } else {
-        label(t,10,38,jack[j].tag,2,BONE); voltage(t,142,38,s->volts[j]);
+        label(t,10,38,rack_tag(c->rack,j),2,BONE); voltage(t,142,38,s->volts[j]);
         float lo=jack[j].min,hi=jack[j].max;
         float v=s->volts[j];
         int zero=(int)(-lo*212/(hi-lo)),end=(int)((v-lo)*212/(hi-lo));
@@ -765,13 +870,13 @@ void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSig
         rect(t,14+(end<zero?end:zero),73,end<zero?zero-end:end-zero,16,end<zero?HONEY:MINT);
         rect(t,14+zero,68,1,26,BONE);
         if (inlet(j)) {
-            label(t,12,112,"NORMAL",1,SILVER); label(t,92,112,jack[j].normal,1,BONE);
-            label(t,12,130,"SOURCE",1,SILVER); label(t,92,130,p->from[j]?jack[p->from[j]].tag:"NORMAL",1,MINT);
+            label(t,12,112,"NORMAL",1,SILVER); label(t,92,112,rack_normal(c->rack,j),1,BONE);
+            label(t,12,130,"SOURCE",1,SILVER); label(t,92,130,p->from[j]?rack_tag(c->rack,p->from[j]):"NORMAL",1,MINT);
         } else {
             label(t,12,104,"DESTINATIONS",1,SILVER);
             int x=12,y=119;
             for (int i=1;i<KEY_CV;++i) if (p->from[i]==j) {
-                label(t,x,y,jack[i].tag,1,MINT);
+                label(t,x,y,rack_tag(c->rack,i),1,MINT);
                 x+=44;
                 if (x>=232) { x=12; y+=15; }
             }
@@ -789,7 +894,7 @@ void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s)
     label(t,9,9,"ESP MONITOR",1,HONEY);
     int src=p->from[ESP_IN];
     label(t,111,9,src?"PATCH":s->usb?"USB":"INPUT",1,SILVER);
-    label(t,159,9,src?jack[src].tag:s->usb?(s->linked?"ROUTED":"NO LINK"):"OFF",1,MINT);
+    label(t,159,9,src?rack_tag(s->rack,src):s->usb?(s->linked?"ROUTED":"NO LINK"):"OFF",1,MINT);
     meter(t,36,"INPUT",fabsf(s->volts[ESP_IN])); meter(t,51,"AMP",fabsf(s->volts[AMP]));
     meter(t,66,"BAND",fabsf(s->volts[BAND])); meter(t,81,"ENV",s->volts[FOLLOW]*.2f);
     rect(t,72+(int)(s->threshold*157),79,2,12,HONEY);
@@ -915,7 +1020,7 @@ static int trace(int d, float peak)
     return 74 + (skirt>40 ? 40 : skirt) - bump;
 }
 
-static void sketch(Tile t, const Readout *r)
+static void sketch(Tile t, const Readout *r,bool parallel)
 {
     if (t.y>=119 || t.y+t.h<=32) return;
     rect(t,6,32,228,87,STEEL);
@@ -931,7 +1036,7 @@ static void sketch(Tile t, const Readout *r)
         int a=trace(x-hp,r[1].pos), b=trace(lp-x,r[3].pos);
         for (int y=52; y<=99; ++y) {
             if ((x-16)%23==0 || (y-52)%12==0) dot(t,x,y,RGB(0x234141));
-            if (y>a && y>b && ((x+y)&3)==0) dot(t,x,y,RGB(0x426658));
+            if ((parallel?(y>a || y>b):(y>a && y>b)) && ((x+y)&3)==0) dot(t,x,y,RGB(0x426658));
             if ((x==hp || x==lp) && y%3==0) dot(t,x,y,SILVER);
         }
         if (a<99) rect(t,x,a,1,2,MINT);
@@ -949,11 +1054,11 @@ static void sketch(Tile t, const Readout *r)
     label(t,210,104,"15K",1,SILVER);
 }
 
-static void bench(Tile t, PanelModel model, const Readout *r)
+static void bench(Tile t, PanelModel model, const Readout *r,bool parallel)
 {
     rect(t,0,0,240,240,COAL);
     header(t,model,COAL,BONE,HONEY);
-    sketch(t,r);
+    sketch(t,r,parallel);
     rect(t,119,145,1,88,STEEL);
     for (int k=0; k<2; ++k) {
         int x=7+116*k;
@@ -1061,8 +1166,8 @@ static void locus(Tile t, PanelModel model, const Readout *r)
     }
 }
 
-bool panel_draw(uint16_t *pixels, int x, int y, int w, int h,
-                PanelView view, const PanelFilter *s)
+static bool filter_screen(uint16_t *pixels, int x, int y, int w, int h,
+                          PanelView view, const PanelFilter *s,bool parallel)
 {
     if (!pixels || !valid(s) || (unsigned)view>PANEL_LOCUS ||
         x<0 || y<0 || w<=0 || h<=0 || x>PANEL_SIZE-w || y>PANEL_SIZE-h) return false;
@@ -1072,11 +1177,16 @@ bool panel_draw(uint16_t *pixels, int x, int y, int w, int h,
         readout(s->lp_hz,s->model,LP_FREQ,s->focus==3), readout(s->lp_peak,s->model,LP_PEAK,s->focus==4)
     };
     switch (view) {
-    case PANEL_BENCH: bench(t,s->model,r); break;
+    case PANEL_BENCH: bench(t,s->model,r,parallel); break;
     case PANEL_VERNIER: vernier(t,s->model,r); break;
     case PANEL_LOCUS: locus(t,s->model,r); break;
     }
     return true;
+}
+
+bool panel_draw(uint16_t *pixels,int x,int y,int w,int h,PanelView view,const PanelFilter *s)
+{
+    return filter_screen(pixels,x,y,w,h,view,s,false);
 }
 
 /* Fixed-pitch program strip. Complete the legend face here only: bank names
@@ -1201,7 +1311,7 @@ static bool program_preview(Tile t,const Library *l)
     int n=l->route+1;
     char position[]={(char)('0'+n/10),(char)('0'+n%10),'/',(char)('0'+count/10),(char)('0'+count%10),0};
     if (l->wiring && l->status==LIB_READY) {
-        Cursor c={.focus=in?in:KEY_CV,.trace=in && l->isolate};
+        Cursor c={.focus=in?in:KEY_CV,.trace=in && l->isolate,.rack=l->rack};
         bay_draw(t.p,0,0,240,240,&c,&preview.cables,false);
         rect(t,0,0,240,16,BLACK);
         label(t,7,5,"PREVIEW",1,HONEY);
@@ -1216,7 +1326,7 @@ static bool program_preview(Tile t,const Library *l)
         bay_hint(t,BAY_RIGHT,"HOME","BACK",SILVER);
         if (in) {
             bay_info(t,BAY_LEFT,position,NULL,NULL,BAY_WHITE);
-            bay_info(t,BAY_MID,jack[src].tag,">",jack[in].tag,HONEY);
+            bay_info(t,BAY_MID,rack_tag(l->rack,src),">",rack_tag(l->rack,in),HONEY);
             bay_info(t,BAY_RIGHT,"SELECT",NULL,NULL,BAY_WHITE);
         } else bay_info(t,BAY_MID,"NO CABLES   NORMAL ROUTING",NULL,NULL,BAY_WHITE);
         return true;
@@ -1231,10 +1341,10 @@ static bool program_preview(Tile t,const Library *l)
     else {
         label(t,14,y,position,1,SILVER);
         disc(t,57,y+3,3,rubber(src).body);
-        label(t,68,y,jack[src].tag,1,BONE);
+        label(t,68,y,rack_tag(l->rack,src),1,BONE);
         rect(t,104,y+3,23,1,rubber(src).body);
         label(t,126,y,">",1,rubber(src).glint);
-        label(t,138,y,jack[in].tag,1,BONE);
+        label(t,138,y,rack_tag(l->rack,in),1,BONE);
         label(t,183,y,"SELECT",1,MINT);
     }
     return true;
@@ -1242,13 +1352,13 @@ static bool program_preview(Tile t,const Library *l)
 
 void library_draw(uint16_t *pixels,const Library *l)
 {
-    if (!pixels || !l || !l->open || l->index>=LIBRARY_COUNT ||
+    if (!pixels || !l || !l->open || l->index>=LIBRARY_COUNT || l->rack>=RACK_COUNT ||
         (l->saving && l->index<FACTORY_COUNT)) return;
     Tile t={pixels,0,0,240,240};
     Ink accent=l->saving?HONEY:MINT;
     rect(t,0,0,240,240,COAL);
     rect(t,0,0,240,26,BLACK);
-    label(t,8,10,"AMASS-20",1,HONEY);
+    label(t,8,10,l->rack?racks[l->rack].name:"AMASS-20",1,l->rack?rack_color(l->rack):HONEY);
     label(t,64,6,"LIBRARY",2,BONE);
     rect(t,155,6,32,14,accent);
     center(t,171,10,l->saving?"SAVE":"LOAD",1,BLACK);

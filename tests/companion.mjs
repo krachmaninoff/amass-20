@@ -97,6 +97,31 @@ w.desk_open(0);w.web_recipe(2);
 assert.equal(w.web_accept(),0);
 assert.equal(w.web_accept(),1);
 assert.equal(w.web_index(),36);
+w.web_init(44100);
+assert.equal(w.current_rack(),0);
+assert(w.web_load(7));
+w.web_pull(3);
+const exportBytes=()=>bytes(w.web_bytes(),w.web_patch(0)).slice();
+const program=exportBytes(),classic=snapshot();
+const labels=new Set(), graphics=new Set();
+for(let id=0;id<16;id++){
+    assert(w.choose_rack(id));
+    assert.equal(w.current_rack(),id);
+    assert.equal(w.web_index(),7);
+    assert(w.desk_dirty());
+    assert.deepEqual(exportBytes(),program);
+    const start=w.web_tag(26), title=bytes(start,8);
+    labels.add(new TextDecoder().decode(title.subarray(0,title.indexOf(0))));
+    graphics.add(Buffer.from(snapshot()).toString('base64'));
+}
+assert.equal(graphics.size,16);
+assert.equal(labels.size,16);
+assert(!w.choose_rack(16));
+assert(w.choose_rack(0));assert.deepEqual(snapshot(),classic);
+w.action(3);assert.equal(w.web_from(3),25);
+assert(w.choose_rack(2));assert(w.web_load(4));assert.equal(w.current_rack(),2);
+w.desk_open(0);assert(!w.choose_rack(3));w.desk_cancel();
+w.action(0);assert(!w.choose_rack(3));w.action(2);
 for (const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(script);
 if (process.argv.includes('--calibration')) {
     w.web_init(48000); // Match the rate used by the zero-crossing measurement below.

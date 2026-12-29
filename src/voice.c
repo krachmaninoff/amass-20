@@ -342,7 +342,8 @@ float voice_sample(Voice *v,float wheel,bool pressed,float external)
         if (!racks[rack].normal_signal && !s->cables.from[MOD_IN])
             signal=read_in(v,MOD_IN,2.5f*two);
         RackFrame frame={p,d1,one,limit(signal*.4f,-1,1),control*.2f,width,r};
-        float tap=rack_sample(&v->rack,&frame);
+        /* Retain the selected excitation waveform on phase-driven racks too. */
+        float tap=.86f*rack_sample(&v->rack,&frame)+.14f*limit(one,-1,1);
         o[MOD_OUT]=2.5f*tap;
         /* The expansion replaces the first oscillator bus, leaving a separate
            dry second oscillator and the external return available for mixing. */
@@ -351,12 +352,13 @@ float voice_sample(Voice *v,float wheel,bool pressed,float external)
     float high=f->hp_hz*exp2f(2*(total*s->hp_mg+hp*s->hp_eg));
     float low=f->lp_hz*exp2f(2*(total*s->lp_mg+lp*s->lp_eg));
     float x;
-    if (rack==RACK_CHOIR || rack==RACK_VOWEL || rack==RACK_SWARM) {
+    enum RackPath path=rack_path(rack);
+    if (path==PARALLEL_BANDS) {
         /* Parallel high and low bands retain the middle when cutoffs cross. */
         float upper=am_filter_driven(&v->hp,mixed,high,f->hp_peak,r,1,f->model,v->color.drive);
         float lower=am_filter_driven(&v->lp,mixed,low,f->lp_peak,r,0,f->model,v->color.drive);
         x=.55f*(upper+lower)*gain;
-    } else if (rack==RACK_PLUCK || rack==RACK_REED || rack==RACK_BELL || rack==RACK_GONG) {
+    } else if (path==LP_TO_HP) {
         /* Damping before the high-pass resonator. */
         x=am_filter_driven(&v->lp,mixed,low,f->lp_peak,r,0,f->model,v->color.drive);
         x=am_filter_driven(&v->hp,x,high,f->hp_peak,r,1,f->model,v->color.drive)*gain;

@@ -4,25 +4,25 @@
 /* An unassigned signal source means the second oscillator, before its mixer.
    All external sources read the same one-sample-old taps as the main patch. */
 const RackSpec racks[RACK_COUNT]={
-    [RACK_CLASSIC]={"MS-20","DUAL VCO   HP TO LP","HOLD TO FREQ FOR STEPPED PITCH",
+    [RACK_CLASSIC]={"MS-20","DUAL VCO   HP TO LP","TRY GLASS DICE   PULL FREQ",
         "SIG","CTRL","VCA",0,INV1,0xffb54b,"0123456701234567"},
     [RACK_FOLD]={"PRISM","WEST COAST FOLDER","TRI TO FOLDS FOR MOVING OVERTONES",
         "DRIVE","FOLDS","FOLD",0,INV1,0xff9960,"0486303696303695"},
-    [RACK_PHASE]={"ORBIT","PHASE MODULATION","HOLD TO INDEX FOR METAL STEPS",
+    [RACK_PHASE]={"ORBIT","PHASE MODULATION","TRI TO INDEX FOR CYCLIC PM",
         "MOD","INDEX","PM",0,INV1,0x88cffb,"4798413689742134"},
-    [RACK_SYNC]={"RATCHET","RESETTABLE SLAVE VCO","WHEEL TO RATIO FOR SYNC SWEEPS",
+    [RACK_SYNC]={"RATCHET","HARD SYNC PAIR","WHEEL TO RATIO FOR SYNC SWEEPS",
         "BEND","RATIO","SYNC",0,INV2,0xf6da73,"0135703570135703"},
     [RACK_SUB]={"ANCHOR","OCTAVE DIVIDER","PULS TO DEPTH FOR OCTAVE CHOPS",
         "CROSS","DEPTH","SUB",0,INV1,0xff8575,"8888888811111111"},
-    [RACK_CHOIR]={"CHANCEL","DRAWBAR PARTIALS","REV2 TO STOPS FOR SOFT ATTACKS",
+    [RACK_CHOIR]={"CHANCEL","DRAWBAR PARTIALS","TRI TO STOPS FOR MOVING PARTIALS",
         "CHIME","STOPS","ORGAN",0,INV1,0xe6b3ff,"4686796532313245"},
-    [RACK_BELL]={"ALLOY","INHARMONIC PARTIALS","REV1 TO STRIK FOR A LONGER RING",
+    [RACK_BELL]={"ALLOY","INHARMONIC PARTIALS","REV1 TO STRIK FOR A BRIGHT SUSTAIN",
         "BEND","STRIK","BELL",0,INV2,0xf6bd72,"4918362726453645"},
     [RACK_PLUCK]={"TRESTLE","EXCITED STRING LOOP","PINK TO EXCIT FOR A BOWED STRING",
         "EXCIT","DECAY","WIRE",WHITE,INV1,0x7be6ae,"0948263746554545"},
     [RACK_REED]={"CANE","REED AND BORE","TRI TO AIR FOR BREATH PULSES",
         "BRETH","AIR","BORE",PINK,INV1,0xded676,"3457898853212345"},
-    [RACK_VOWEL]={"THROAT","FORMANT OSCILLATOR","HOLD TO MOUTH FOR TALKING STEPS",
+    [RACK_VOWEL]={"THROAT","FORMANT OSCILLATOR","WHEEL TO MOUTH FOR VOWEL SWEEPS",
         "THRU","MOUTH","VOX",0,INV2,0xfa98b3,"4837162727454545"},
     [RACK_GONG]={"GONG","CROSS MODULATED PAIR","WHEEL TO MASS FOR BENT SIDEBANDS",
         "BEND","MASS","METAL",0,INV1,0x9bdad7,"4850294762418563"},
@@ -34,7 +34,7 @@ const RackSpec racks[RACK_COUNT]={
         "ADD","BITS","STAIR",0,INV2,0xffb369,"0022446688664422"},
     [RACK_GATE]={"EMBER","DYNAMIC LOW PASS GATE","PULS TO OPEN FOR CLOCKED PLUCKS",
         "FEED","OPEN","LPG",0,INV1,0xfc8d78,"0988766544332211"},
-    [RACK_SWARM]={"MURMUR","DETUNED TRIANGLE CLOUD","REV2 TO SPACE FOR A TIGHT ATTACK",
+    [RACK_SWARM]={"MURMUR","DETUNED TRIANGLE CLOUD","TRI TO SPACE FOR MOVING BEATS",
         "DRIFT","SPACE","FLOCK",0,INV1,0x78dfdf,"2457864323457874"}
 };
 
@@ -82,7 +82,7 @@ static float bore(RackState *s,const RackFrame *f,bool string)
     float pos=period-.5f;
     unsigned n=(unsigned)pos;
     float a=s->delay[(s->head-n)&511],b=s->delay[(s->head-n-1)&511];
-    float reflected=a+(pos-n)*(b-a);
+    float reflected=(a+(pos-n)*(b-a))*(1.f/16384);
     float damp=.5f*(reflected+s->last);
     s->last=reflected;
     float pressure=.15f+.85f*f->control;
@@ -90,7 +90,7 @@ static float bore(RackState *s,const RackFrame *f,bool string)
         saturate(pressure*(.74f*f->one+.12f*f->signal)-.65f*damp);
     float y=string?drive+(.74f+.249f*pressure)*damp:
         .72f*drive+(.24f+.46f*f->width)*damp;
-    s->delay[s->head]=fminf(2,fmaxf(-2,y));
+    s->delay[s->head]=(int16_t)(fminf(32767,fmaxf(-32768,y*16384)));
     s->head=(s->head+1)&511;
     return string?saturate(2*y):1.55f*y;
 }

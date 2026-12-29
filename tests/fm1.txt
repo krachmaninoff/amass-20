@@ -156,3 +156,28 @@ tap GLO
 tap LFO
 wait 350
 shot esp.png
+tap HOME
+expect rack 0
+tap GLO
+turn SELECT 1
+wait 350
+shot prism-picker.png
+expect rack 0
+tap SEL
+wait 350
+expect rack 1
+expect preset 7
+expect patches 4
+shot prism.png
+tap GLO
+turn SELECT -1
+tap HOME
+wait 200
+expect rack 1
+tap HOME
+tap GLO
+turn SELECT -1
+tap SEL
+wait 350
+expect rack 0
+expect preset 7

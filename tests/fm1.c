@@ -492,6 +492,36 @@ static void living_patchbay(void)
     puts("Patch views, recipes, ESP, SysEx, feedback and settings migration passed");
 }
 
+static void rack_switches(void)
+{
+    memset(flash,255,sizeof flash); boot();
+    assert(!am_lib.rack && !am_audio.rack);
+    rotate(EN_PRESET,7); tap(B_SEL); block();
+    tap(B_EDIT); block();
+    Sound edited=am_edit;
+    unsigned history=am_cursor.past, before=writes;
+    assert(history && am_lib.dirty);
+    keys=1; app_tick(); block();
+    for (unsigned id=1;id<RACK_COUNT;++id) {
+        tap(B_GLO); rotate(EN_SELECT,1); block();
+        assert(am_ui.page==AM_RACK && am_ui.choice==id && am_audio.voice.rack.id==id-1);
+        am_draw(); tap(B_HOME); assert(am_ui.page==AM_SETUP);
+        rotate(EN_SELECT,1); tap(B_SEL); block(); am_draw();
+        assert(am_cursor.rack==id && am_audio.voice.rack.id==id && am_audio.note==53);
+        assert(am_lib.dirty && am_lib.index==7 && am_cursor.past==history);
+        assert(!memcmp(&am_edit,&edited,sizeof edited));
+    }
+    int pulled=am_cursor.focus;
+    assert(!am_edit.cables.from[pulled]);
+    tap(B_FX); assert(am_edit.cables.from[pulled]==HOLD);
+    tap(B_ARP); rotate(EN_PRESET,1); tap(B_SEL); tap(B_SEL); block();
+    assert(am_lib.index==8 && am_audio.rack==15 && am_lib.rack==15);
+    tap(B_PLAY); block(); assert(am_audio.voice.rack.id==15);
+    tap(B_GLO); rotate(EN_SELECT,1); tap(B_SEL); block();
+    assert(am_lib.index==8 && !am_audio.rack && !am_audio.voice.rack.id && writes==before);
+    keys=0; app_tick(); block(); boot(); assert(!am_audio.rack && !am_lib.rack);
+}
+
 int main(void)
 {
     (void)st_pooled; (void)st_load_head; (void)st_load_at; (void)st_load_prev;
@@ -539,6 +569,7 @@ int main(void)
     scans(); sessions(); edits_and_save();
     performance();
     living_patchbay();
+    rack_switches();
     assert(!depth);
     puts("FM-1 callback simulation passed: 15 cables, verified A/B reboot, 48 programs, scans, MIDI, CC, save races and refusal paths");
 }

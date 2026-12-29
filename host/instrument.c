@@ -12,6 +12,8 @@ _Static_assert(PARAMS==36 && KEY_CV==16,"Update the patch exchange schema");
 #endif
 
 static Voice voice;
+static Voice outgoing;
+static unsigned rack_fade;
 static Midi keys;
 static Cursor cursor;
 static float wheel;
@@ -26,6 +28,7 @@ static bool travel;
 API void reset(void)
 {
     voice_init(&voice,44100,1978);
+    rack_fade=0;
     programs=(Library){0};
     single_slot=false;
     travel=false;
@@ -40,6 +43,7 @@ API void reset(void)
 
 API void panic(void)
 {
+    rack_fade=0;
     /* A gain or trigger patch can hold a drone even after all keys lift.
        Mute performance sources, keep the patch intact, resume on key-down. */
     midi_panic(&keys);
@@ -50,8 +54,26 @@ API void panic(void)
 
 API void note(int index,int pitch)
 {
-    if (midi_key(&keys,(unsigned)index,pitch)) voice_note(&voice,midi_highest(&keys));
+    if (midi_key(&keys,(unsigned)index,pitch)) {
+        voice_note(&voice,midi_highest(&keys));
+        if (rack_fade) voice_note(&outgoing,midi_highest(&keys));
+    }
 }
+
+API int choose_rack(unsigned id)
+{
+    if (id>=RACK_COUNT || programs.open || cursor.start || cursor.confirm) return 0;
+    if (id!=programs.rack) {
+        if (!rack_fade) outgoing=voice;
+        rack_fade=96;
+        voice_rack(&voice,id);
+        programs.rack=id;
+    }
+    return 1;
+}
+
+API const char *rack_name(unsigned id) { return id<RACK_COUNT?racks[id].name:NULL; }
+API unsigned current_rack(void) { return programs.rack; }
 
 API void manual(int position,int pressed)
 {
@@ -133,13 +155,15 @@ API int intro_interval(void) { return STARTUP_FRAME_MS; }
 
 API void screen(uint16_t *pixels)
 {
+    cursor.rack=programs.rack;
     if (programs.open) library_draw(pixels,&programs);
     else if (page>=2) {
         PanelKnob knobs[4];
         voice.sound.filters.model=target.model;
         for (int k=0;k<4;++k) control_readout(&voice.sound,4*(page-2)+k,&knobs[k]);
         module_draw(pixels,pages[page-2],knobs,focus,scope,voice.gate);
-    } else if (page) panel_draw(pixels,0,0,240,240,PANEL_BENCH,&target);
+        rack_module_header(pixels,programs.rack);
+    } else if (page) rack_filter_draw(pixels,programs.rack,&target);
     else bay_draw(pixels,0,0,240,240,&cursor,&voice.sound.cables,voice.gate);
 }
 
@@ -153,6 +177,10 @@ API void audio(int16_t *buffer,int length)
         f->lp_peak+=.01f*(target.lp_peak-f->lp_peak);
         f->model=target.model;
         float sample=voice_sample(&voice,wheel,momentary,0);
+        if (rack_fade) {
+            float old=voice_sample(&outgoing,wheel,momentary,0);
+            sample+=(old-sample)*(rack_fade--/96.f);
+        }
         if (i>=length-216) scope[i+216-length]=sample;
         buffer[i]=(int16_t)(sample*21000);
     }

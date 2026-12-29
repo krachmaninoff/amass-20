@@ -19,11 +19,21 @@ typedef struct {
 } RackSpec;
 typedef struct {
     unsigned id;
-    float phase, phase_b, last, memory, delay[512];
+    float phase, phase_b, last, memory;
+    int16_t delay[512]; /* Q2.14, two virtual units of headroom */
     unsigned head;
     bool edge;
 } RackState;
 extern const RackSpec racks[RACK_COUNT];
+enum RackPath { HP_TO_LP, LP_TO_HP, PARALLEL_BANDS };
+static inline enum RackPath rack_path(unsigned id)
+{
+    switch (id) {
+    case RACK_CHOIR: case RACK_VOWEL: case RACK_SWARM: return PARALLEL_BANDS;
+    case RACK_PLUCK: case RACK_REED: case RACK_BELL: case RACK_GONG: return LP_TO_HP;
+    default: return HP_TO_LP;
+    }
+}
 const char *rack_tag(unsigned id,int j);
 const char *rack_normal(unsigned id,int j);
 

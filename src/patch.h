@@ -30,6 +30,7 @@ typedef struct {
     unsigned past, future;
     int view;
     bool trace;
+    unsigned rack; /* Display context only. Never encoded with Patch. */
 } Cursor;
 enum Action { SELECT_JACK, PULL, CANCEL, UNDO, CLEAR, REDO=12 };
 void patch_step(Cursor *c,const Patch *p,int delta);

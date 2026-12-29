@@ -43,6 +43,7 @@ typedef struct {
 } Voice;
 static inline void voice_signals(const Voice *v,PanelSignals *s)
 {
+    s->rack=v->rack.id;
     for (int j=1;j<JACK_COUNT;++j) s->volts[j]=inlet(j)?v->input[j]:v->volts[j];
     s->hz=v->tracked_hz;
     s->confidence=v->esp.confidence;
