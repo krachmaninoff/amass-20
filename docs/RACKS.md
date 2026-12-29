@@ -13,6 +13,8 @@ In the offline **Web Player**, open Settings → Patchbay synth, select a rack a
 
 ## Module guide
 
+[View all 16 patchbays at native resolution](patchbays.png) · [Print the illustrated guide (page 2)](AMASS-20-cheat-sheet.pdf#page=2)
+
 The last three sockets of row five stay in the same positions. In the following table the first two names are inputs; the third is an output. Patch the output to EXT to mix it back in, INPUT to analyze it with ESP, or a modulation input to run that destination at audio rate. The default MS-20 module remains SIG, CTRL and VCA.
 
 | Rack | Signal · control → output | Circuit and first experiment |

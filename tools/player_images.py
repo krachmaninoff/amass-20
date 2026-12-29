@@ -15,13 +15,13 @@ def capture(data):
     return Image.open(BytesIO(b64decode(data.split(',')[1]))).convert('RGB')
 
 
-def sheet(name, frames):
-    assert len(frames) % 3 == 0 and len(set(frames)) == len(frames)
-    image = Image.new('RGB', (736, 248*(len(frames)//3)-8), '#080f12')
+def sheet(name, frames, columns=3):
+    assert len(frames) % columns == 0 and len(set(frames)) == len(frames)
+    image = Image.new('RGB', (248*columns-8, 248*(len(frames)//columns)-8), '#080f12')
     for i, data in enumerate(frames):
         frame = capture(data)
         assert frame.size == (240, 240)
-        image.paste(frame, (248*(i%3), 248*(i//3)))
+        image.paste(frame, (248*(i%columns), 248*(i//columns)))
     image.save(root / 'docs' / name)
 
 
@@ -59,4 +59,11 @@ with sync_playwright() as pw:
     page.click('#sel')
     assert page.evaluate('w.current_rack()===1 && w.web_from(3)===25 && w.web_from(6)===25')
     sheet('rack-recall.png', [picker, library, page.evaluate('face.toDataURL()')])
+    # Each thumbnail shows its own factory wiring and selected jack.
+    bays = page.evaluate('''() => [7,...Array.from({length:15},(_,i)=>48+i)].map((slot,id)=>{
+        if(!w.web_load(slot) || w.current_rack()!==id || w.web_index()!==slot)
+            throw Error('Wrong rack for program '+slot);
+        w.web_page(0); screen(); return face.toDataURL();
+    })''')
+    sheet('patchbays.png', bays, columns=4)
     browser.close()

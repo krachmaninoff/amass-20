@@ -1,5 +1,6 @@
-"""Render the single-page FM-1 control reference with PyMuPDF."""
+"""Render the FM-1 control map and patchbay synth guide with PyMuPDF."""
 from pathlib import Path
+import re
 import pymupdf as pdf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -7,14 +8,78 @@ DEST = ROOT / 'docs/AMASS-20-cheat-sheet.pdf'
 INK = (.07, .13, .15)
 TEAL = (0, .34, .31)
 AMBER = (1, .71, .29)
-PALE = (.91, .95, .94)
+PALE = (.94, .94, .94)
 WHITE = (1, 1, 1)
+
+# In picker order. The patch tips start from the listed factory programs.
+GUIDE = {
+    'MS-20': ('Korg MS-20 · Subtractive synthesis',
+              'Two resonant filters turn a thick bass into a sharp whistle.',
+              'Pull FREQ. The filter keeps stepping as the pitch settles.'),
+    'PRISM': ('West Coast wavefolding',
+              'Folding the wave back on itself adds a bright, brassy rasp.',
+              'Replace TRI with WHEEL at FOLDS. Sweep K4.'),
+    'ORBIT': ('Phase modulation',
+              'One oscillator shifts the phase of another. Listen for a',
+              'glassy chime that turns metallic. Pull INDEX to steady it.'),
+    'RATCHET': ('Hard-synced oscillators',
+                'Each cycle restarts a second oscillator. Its growl sweeps',
+                'up while the note stays put. Try WHEEL into RATIO.'),
+    'ANCHOR': ('Sub-octave divider',
+               'A divider adds a deep tone one octave below the key.',
+               'Pull DEPTH to hear the pulsing bass become continuous.'),
+    'CHANCEL': ('Additive synthesis · Drawbar organ',
+                'Upper harmonics swell above a round, flute-like tone.',
+                'Patch WHEEL to STOPS and raise K4 for a brighter reed.'),
+    'ALLOY': ('Inharmonic bell synthesis',
+              'An off-harmonic upper tone gives each strike a bright',
+              'metallic ping. Pull STRIK to hear it fade as the note rises.'),
+    'TRESTLE': ('String model · Damped delay loop',
+                'Noise excites a short loop. A grainy attack gives way to',
+                'a pitched twang. Try PINK into EXCIT for a softer scrape.'),
+    'CANE': ('Wind model · Reed and resonant bore',
+             'A nonlinear reed feeds a tuned tube. The tone alternates',
+             'between breath and buzz. Try TRI into AIR for softer pulses.'),
+    'THROAT': ('Formant synthesis',
+               'A shifting band of harmonics suggests changing vowels.',
+               'Hold one note and sweep WHEEL into MOUTH with K4.'),
+    'GONG': ('Cross-modulated oscillators',
+             'Two oscillators bend each other, producing a dark clang',
+             'with beating overtones. Patch WHEEL to MASS and turn K4.'),
+    'RELAY': ('Digital logic · Exclusive OR',
+              'Two pulse states combine into a hollow, buzzy lead.',
+              'Patch TRI to B to flip the pulse pattern at the MG rate.'),
+    'LOOM': ('Clocked sample-and-hold',
+             'A pitch-linked clock freezes tiny slices of the waveform.',
+             'Sweep WHEEL into RATE for a grainy, ringing edge.'),
+    'TERRACE': ('Amplitude quantization',
+                'A staircase of voltage levels gives the note a gritty edge.',
+                'Pull BITS to hear a fixed resolution instead of two.'),
+    'EMBER': ('West Coast low-pass gate',
+              'Brightness and volume decay together like a wooden pluck.',
+              'Replace PULS with TRI at OPEN for a softer swell.'),
+    'MURMUR': ('Detuned triangle oscillators',
+               'Closely spaced pitches drift in and out of phase, giving',
+               'a soft chorus. Patch WHEEL to SPACE to vary the beating.'),
+}
+
+
+def rack_data():
+    source = (ROOT/'src/rack.c').read_text(encoding='utf-8')
+    panels = re.findall(r'\[RACK_\w+\]\s*=\s*\{"([A-Z0-9-]+)"[^}]+?0x([\da-fA-F]{6}),', source)
+    factory = (ROOT/'src/factory.c').read_text(encoding='utf-8')
+    programs = re.findall(r'\{"[A-Z]+","([A-Z0-9 -]+)"', factory)
+    if [p[0] for p in panels] != list(GUIDE) or len(programs)!=63 or programs[7]!='GLASS DICE':
+        raise ValueError('Review guide against rack and factory order')
+    for i, (name, color) in enumerate(panels):
+        slot = 8 if not i else 48+i
+        yield name, tuple(c/255 for c in bytes.fromhex(color)), f'F{slot:02}  {programs[slot-1]}'
 
 
 def build():
     doc = pdf.open()
     page = doc.new_page(width=595, height=842)
-    doc.set_metadata({'title': 'AMASS-20 | FM-1 controls', 'author': 'krachmaninoff'})
+    doc.set_metadata({'title': 'AMASS-20 | FM-1 controls and patchbay synths', 'author': 'krachmaninoff'})
 
     def bar(x, y, width, height, color):
         page.draw_rect((x, y, x+width, y+height), color=None, fill=color)
@@ -25,9 +90,9 @@ def build():
         page.insert_text((x, y), label, fontname=font, fontsize=size, color=color)
 
     def heading(x, y, title, width=266):
-        bar(x, y, width, 16, PALE)
-        bar(x, y, 2, 16, TEAL)
-        text(x+6, y+11.5, title, 10, 'hebo', TEAL)
+        bar(x, y, width, 16, INK)
+        text(x+6, y+11.5, title[:2], 10, 'cobo', AMBER)
+        text(x+26, y+11.5, title[2:].strip(), 10, 'hebo', WHITE, x+width)
 
     def section(x, y, title, rows):
         heading(x, y, title)
@@ -96,7 +161,7 @@ def build():
                 if not i and not j:
                     continue
                 text(columns[j], y+(11.5 if not i else height-3.5), value, 8.5, 'hebo' if not i or not j else 'helv',
-                     TEAL if not i else INK, columns[j+1]-3)
+                     AMBER if not i else INK, columns[j+1]-3)
             y += height if i else 16
 
     table((29, 155, 260, 365, 470, 573), [
@@ -182,17 +247,59 @@ def build():
     ], 10.7)
     if y > 804:
         raise ValueError(f'Controls overflow the page: {y:.1f}')
-    page.draw_line((24, 808), (571, 808), color=TEAL, width=.6)
-    text(24, 822, 'AMASS-20   /   RACKS PREVIEW', 9, 'cobo', TEAL)
-    text(375, 822, 'github.com/krachmaninoff/amass-20', 9, 'hebo', TEAL)
-    page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(371,810,571,828),
-                      'uri':'https://github.com/krachmaninoff/amass-20'})
+    def footer(number):
+        page.draw_line((24, 808), (571, 808), color=TEAL, width=.6)
+        text(24, 822, 'AMASS-20   /   RACKS PREVIEW', 9, 'cobo', TEAL)
+        text(284, 822, f'{number} / 2', 9, 'cobo', TEAL)
+        text(375, 822, 'github.com/krachmaninoff/amass-20', 9, 'hebo', TEAL)
+        page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(371,810,571,828),
+                          'uri':'https://github.com/krachmaninoff/amass-20'})
+
+    footer(1)
+    page = doc.new_page(width=595, height=842)
+    bar(24, 19, 547, 43, INK)
+    page.insert_image((36, 29, 220, 50), filename=str(ROOT/'docs/boot-logo.png'))
+    text(36, 57, 'M-VAVE FM-1    PATCHBAY SYNTHS', 8, 'cobo', WHITE)
+    text(245, 35, '16 SYNTHS   /   63 FACTORY SOUNDS', 11, 'cobo', AMBER)
+    text(245, 51, 'F01-F48 use the MS-20. F49-F63 introduce the other 15 racks.', 9, 'helv', WHITE)
+    bar(24, 62, 547, 17, PALE)
+    text(30, 73, 'Load the preset shown to try each sound. To compare racks on the same patch, press GLO, turn SELECT and press SEL.', 8.6, 'hebo', TEAL)
+    atlas = pdf.Pixmap(str(ROOT/'docs/patchbays.png'))
+    assert atlas.width == atlas.height == 984
+    for i, (name, accent, preset) in enumerate(rack_data()):
+        x, y = 24 + 281*(i%2), 88 + 88*(i//2)
+        basis, first, second = GUIDE[name]
+        sx, sy = 248*(i%4), 248*(i//4)
+        crop = pdf.Pixmap(pdf.csRGB, pdf.IRect(sx, sy, sx+240, sy+240), False)
+        crop.copy(atlas, crop.irect)
+        page.insert_image((x, y, x+80, y+80), pixmap=crop)
+        bar(x+80, y, 186, 17, INK)
+        text(x+86, y+12, name, 10.5, 'cobo', accent, x+145)
+        text(x+261-pdf.get_text_length(preset,fontname='cobo',fontsize=8.5), y+12, preset, 8.5, 'cobo', WHITE, x+262)
+        text(x+86, y+30, basis, 9, 'hebo', TEAL, x+266)
+        lines = ['']
+        for word in (first+' '+second).split():
+            trial = (lines[-1]+' '+word).strip()
+            if pdf.get_text_length(trial, fontsize=8.7) > 179:
+                lines.append(word)
+            else:
+                lines[-1] = trial
+        if len(lines)>4:
+            raise ValueError(f'Too much text for {name}')
+        for n,line in enumerate(lines):
+            text(x+86, y+43+n*10.4, line, 8.7, end=x+266)
+        page.draw_line((x+80,y+80),(x+266,y+80),color=PALE,width=1)
+    text(28, 797, 'Patch field: K4 moves WHEEL. TRI and PULS are the modulation generator outputs. EDIT pulls a cable. FX undoes the change.', 8.5, 'hebo', TEAL)
+    footer(2)
     doc.save(DEST, garbage=4, deflate=True, no_new_id=True)
     doc.close()
     with pdf.open(DEST) as result:
-        assert len(result)==1 and 'MIDI and clock' in result[0].get_text()
+        assert len(result)==2 and 'MIDI and clock' in result[0].get_text()
+        assert all(name in result[1].get_text() for name in GUIDE)
+        assert len([im for im in result[1].get_images() if im[2:4]==(240,240)])==16
         (ROOT/'build').mkdir(exist_ok=True)
         result[0].get_pixmap(matrix=pdf.Matrix(1.7,1.7)).save(ROOT/'build/cheat-sheet-preview.png')
+        result[1].get_pixmap(matrix=pdf.Matrix(1.7,1.7)).save(ROOT/'build/cheat-sheet-racks.png')
     print(DEST, DEST.stat().st_size, 'bytes')
 
 
