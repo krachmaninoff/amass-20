@@ -30,11 +30,9 @@ bool panel_turn(PanelFilter *state, int knob, int detents, bool fine);
 bool panel_draw(uint16_t *pixels, int x, int y, int w, int h,
                 PanelView view, const PanelFilter *state);
 
-/* Legacy MS-20 coordinates and rack-specific display navigation. */
+/* All instruments use the MS-20 grid and hit targets. */
 int bay_hit(int x, int y);
 int bay_move(int jack_id, int column, int row);
-int rack_hit(unsigned rack,int x,int y);
-int rack_move(unsigned rack,int jack_id,int column,int row);
 typedef struct {
     float volts[JACK_COUNT], hz, confidence, threshold;
     bool peak, gate, usb, linked, stable;
@@ -42,7 +40,6 @@ typedef struct {
 } PanelSignals;
 void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active);
 void rack_filter_draw(uint16_t *pixels,unsigned rack,const PanelFilter *filters);
-void rack_module_header(uint16_t *pixels,unsigned rack);
 void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSignals *s);
 void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s);
 void recipe_draw(uint16_t *pixels,int index,bool discard);
@@ -55,8 +52,14 @@ typedef struct {
     char value[12];
     float position;
 } PanelKnob;
-void module_draw(uint16_t *pixels, const char *title, const PanelKnob controls[4],
-                 int focus, const float scope[216], bool gate);
+typedef struct {
+    uint32_t phase[3];
+    float level[2];
+    uint8_t stage[2];
+    bool gate;
+} PanelMotion;
+void module_draw(uint16_t *pixels,unsigned rack,unsigned page,const PanelKnob controls[4],
+                 int focus,const float scope[216],const PanelMotion *motion,const PanelSignals *signals);
 void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
                 uint32_t peak_ticks,uint32_t overruns);
 typedef struct {

@@ -101,7 +101,7 @@ API int analog_status(void)
 
 API int point(int x,int y)
 {
-    int j=page || programs.open?0:rack_hit(programs.rack,x,y);
+    int j=page || programs.open?0:bay_hit(x,y);
     if (j) focus_jack(&cursor,j);
     return j;
 }
@@ -109,7 +109,7 @@ API int point(int x,int y)
 API void move_focus(int x,int y)
 {
     if (programs.open) return;
-    focus_jack(&cursor,rack_move(programs.rack,cursor.focus,x,y));
+    focus_jack(&cursor,bay_move(cursor.focus,x,y));
 }
 
 API void action(int op)
@@ -166,8 +166,10 @@ API void screen(uint16_t *pixels)
         PanelKnob knobs[4];
         voice.sound.filters.model=target.model;
         for (int k=0;k<4;++k) control_readout(&voice.sound,4*(page-2)+k,&knobs[k]);
-        module_draw(pixels,pages[page-2],knobs,focus,scope,voice.gate);
-        rack_module_header(pixels,programs.rack);
+        PanelMotion motion=voice_motion(&voice);
+        PanelSignals signals={0};
+        voice_signals(&voice,&signals);
+        module_draw(pixels,programs.rack,page-2,knobs,focus,scope,&motion,&signals);
     } else if (page) rack_filter_draw(pixels,programs.rack,&target);
     else bay_draw(pixels,0,0,240,240,&cursor,&voice.sound.cables,voice.gate);
 }

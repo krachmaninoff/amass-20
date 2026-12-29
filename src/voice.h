@@ -41,6 +41,11 @@ typedef struct {
     float tracked_hz;
     RackState rack;
 } Voice;
+static inline PanelMotion voice_motion(const Voice *v)
+{
+    return (PanelMotion){{v->phase1,v->phase2,v->mg},{v->a.value,v->b.value},
+                         {(uint8_t)v->a.stage,(uint8_t)v->b.stage},v->gate};
+}
 static inline void voice_signals(const Voice *v,PanelSignals *s)
 {
     s->rack=v->rack.id;

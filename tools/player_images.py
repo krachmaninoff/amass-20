@@ -4,6 +4,8 @@ Run with uv run --with playwright --with pillow python tools/player_images.py.
 from base64 import b64decode
 from io import BytesIO
 from pathlib import Path
+import subprocess
+import sys
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -46,6 +48,10 @@ with sync_playwright() as pw:
     page.locator('#presets').press('ArrowUp')
     assert page.evaluate('w.web_index()===51 && w.current_rack()===0')
     mixed = page.evaluate('face.toDataURL()')
+    page.click('#patch')
+    wiring = page.evaluate('face.toDataURL()')
+    page.click('#patch')
+    assert page.evaluate('face.toDataURL()') == mixed
     page.locator('#algorithm').press('ArrowUp')
     bass = page.evaluate('face.toDataURL()')
     page.click('#osc')
@@ -82,4 +88,42 @@ with sync_playwright() as pw:
         w.web_page(0); screen(); return face.toDataURL();
     })''')
     sheet('patchbays.png', bays, columns=4)
+    # Drive a separate offline voice in audio sample time for repeatable motion.
+    demo = browser.new_page()
+    demo.add_init_script('window.AudioContext=window.webkitAudioContext=undefined')
+    demo.goto((root / 'build/AMASS-20.html').as_uri())
+    demo.wait_for_selector('#pages button:nth-child(6)')
+    demo.wait_for_timeout(2500)
+    demo.evaluate('w.web_init(44100)')
+    scenes = [(48, 2), (49, 7), (58, 2), (62, 8), (54, 1)]
+    stills = [wiring]
+    movie = '--video' in sys.argv
+    if movie:
+        encoder = subprocess.Popen([
+            'ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+            '-s', '240x240', '-r', '25', '-i', '-', '-vf', 'scale=720:720:flags=neighbor',
+            '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+            str(root / 'build/AMASS-20-tour.mp4')], stdin=subprocess.PIPE)
+        for data in (mixed, wiring, bass, synths, bays[4]):
+            encoder.stdin.write(capture(data).tobytes()*50)
+    for slot, view in scenes:
+        assert demo.evaluate('([slot,view])=>{w.panic();if(!w.web_load(slot))return false;'
+                             'w.web_page(view);w.note(0,53);return true}', [slot, view])
+        frames = demo.evaluate('''() => Array.from({length:50},(_,i)=>{
+            if(i===18) w.note(0,-1);
+            if(i===30) w.note(0,60);
+            if(i===43) w.note(0,-1);
+            w.web_audio(1764); screen(); return face.toDataURL();
+        })''')
+        if view != 1:
+            assert len(set(frames)) > 2, (slot, view)
+        stills.append(frames[3])
+        if movie:
+            for data in frames:
+                encoder.stdin.write(capture(data).tobytes())
+    if movie:
+        encoder.stdin.close()
+        if encoder.wait():
+            raise RuntimeError('Tour encoding failed')
+    sheet('editors.png', stills)
     browser.close()

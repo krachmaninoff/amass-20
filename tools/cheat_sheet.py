@@ -132,7 +132,7 @@ def build():
     b = section(305, 81, '03   Browse sounds    ·    ARP opens the library', [
         ('PRESET', 'Browse sounds. ARP resets the filter.'),
         ('ALGO', 'Filter by type. K1 filters by synth instead.'),
-        ('SEQ', 'Toggle the wiring preview.'),
+        ('SEQ', 'MAP previews wiring. LIST returns to Sounds.'),
         ('SELECT', 'Inspect a connected input.'),
         ('LFO', 'Isolate the selected route.'),
         ('SEL', 'Load sound and rack. Confirm to discard edits.'),
@@ -242,7 +242,7 @@ def build():
         ('Modulation and noise', 'TOTAL', 'TRI, PULS, WHITE, PINK'),
         ('Manual controls', '-', 'WHEEL, SW'),
         ('Sample and hold', 'SAMP, CLOCK', 'HOLD'),
-        ('Rack module', 'SIG, CTRL on MS-20; see rack picker', 'VCA on MS-20; position varies by rack'),
+        ('Row 5 module', 'Columns 4-5: SIG, CTRL on MS-20', 'Column 6: VCA on MS-20'),
         ('External signal processor', 'INPUT', 'AMP, BAND, CV, ENV, TRIG (detector)'),
     ], 10.7)
     if y > 804:
@@ -289,7 +289,7 @@ def build():
         for n,line in enumerate(lines):
             text(x+86, y+43+n*10.4, line, 8.7, end=x+266)
         page.draw_line((x+80,y+80),(x+266,y+80),color=PALE,width=1)
-    text(28, 797, 'K4 moves WHEEL. TRI and PULS are modulation outputs. EDIT then SEL pulls a cable. HOME cancels. FX undoes.', 8.5, 'hebo', TEAL)
+    text(28, 797, 'Same grid on every synth. Row 5 ends with the rack module. Editors: EDIT output, ENV stage and level, LFO cycle.', 8.5, 'hebo', TEAL)
     footer(2)
     doc.save(DEST, garbage=4, deflate=True, no_new_id=True)
     doc.close()

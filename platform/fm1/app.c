@@ -56,6 +56,7 @@ static struct {
     int16_t scope[216];
     PanelMidi midi;
     PanelSignals signals;
+    PanelMotion motion;
     bool stable, low_first, ignore_sustain, free_on_loss, feedback;
     uint32_t reply[4];
     Analog analog;
@@ -424,6 +425,7 @@ void app_render(int32_t *lr,uint32_t frames,uint32_t master)
     }
     am_bus.gate=e->voice.gate;
     voice_signals(&e->voice,&am_bus.signals);
+    am_bus.motion=voice_motion(&e->voice);
     am_bus.signals.usb=am_bus.esp;
     am_bus.signals.linked=in!=0;
     am_bus.active=e->voice.gate || e->midi.clock.running || e->fade || e->pending ||
@@ -1015,7 +1017,7 @@ void app_input_only(void)
             token=plat_lock(); am_bus.esp=am_ui.esp; plat_unlock(token);
         }
     } else if (am_ui.page==AM_PATCH) {
-        focus_jack(&am_cursor,rack_move(am_lib.rack,am_cursor.focus,d[EN_SELECT],d[EN_K1]));
+        focus_jack(&am_cursor,bay_move(am_cursor.focus,d[EN_SELECT],d[EN_K1]));
         patch_step(&am_cursor,&am_edit.cables,d[EN_K2]);
         am_cursor.view=(am_cursor.view+PATCH_VIEWS+d[EN_K3]%PATCH_VIEWS)%PATCH_VIEWS;
         if (AM_TAP(B_LFO)) am_cursor.trace=!am_cursor.trace;
@@ -1078,12 +1080,13 @@ static void am_draw(void)
         static int16_t copy[216];
         static float scope[216];
         uint32_t token=plat_lock();
+        PanelMotion motion=am_bus.motion;
+        PanelSignals signals=am_bus.signals;
         for (unsigned i=0;i<216;++i) copy[i]=am_bus.scope[i];
         plat_unlock(token);
         for (unsigned i=0;i<216;++i) scope[i]=copy[i]*(1.f/32768);
         for (int k=0;k<4;++k) control_readout(&am_edit,4*am_ui.module+k,&controls[k]);
-        module_draw(am_frame,pages[am_ui.module],controls,am_ui.focus,scope,am_bus.gate);
-        rack_module_header(am_frame,am_lib.rack);
+        module_draw(am_frame,am_lib.rack,am_ui.module,controls,am_ui.focus,scope,&motion,&signals);
     }
     am_ui.redraw=false;
     am_ui.trace_gate=am_bus.gate;

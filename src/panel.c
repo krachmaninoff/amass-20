@@ -251,146 +251,45 @@ static int bay_axis(int at,int delta)
 int bay_move(int j,int column,int row)
 {
     for (int r=0;r<6;++r) for (int c=0;c<6;++c) if (field[r][c]==j) {
-        int y=bay_axis(r,row), x=bay_axis(c,column);
-        if (!field[y][x]) x=column>0?0:4;
+        int x=field[r][5]?bay_axis(c,column):(c+5+column%5)%5;
+        int y=r;
+        if (x==5) {
+            static const int stops[]={0,2,4,5};
+            y=stops[((r+1)/2+4+row%4)%4];
+        } else y=bay_axis(r,row);
         return field[y][x];
     }
     return KEY_CV;
 }
 
-/* Layout is presentation only. Stable jack IDs, not cell numbers, travel
-   with cables and presets. Zero denotes a non-interactive engraving. */
+/* One patch field. Surface patterns and alternate hardware belong on the
+   instrument cards and editors only. The final pair is the patch palette. */
 typedef struct {
-    uint8_t cols,rows,below,hardware;
-    Ink base,face,trim,plate,legend;
-    uint8_t cells[36];
+    uint8_t hardware;
+    Ink base,face,trim,plate,legend,patch,print;
 } Fascia;
 
-/* Six-wide panels use paired three-jack modules. The other panels use
-   strips of five, either as horizontal rows or vertical channel strips. */
-#define KEYS KEY_CV,KEY_GATE,WHEEL
-#define PITCHES BOTH_HZ,TWO_HZ,FREQ
-#define FILTERS AUDIO_IN,HP_CV,LP_CV
-#define OUTPUT INITIAL,AUDIO_OUT,0
-#define CONTOUR EG1,INV1,INV2
-#define GATES TRIG,TRIG1,SWITCH
-#define MOTION RAMP,PULSE,TOTAL
-#define NOISE WHITE,PINK,0
-#define SAMPLE SAMPLE_IN,CLOCK_IN,HOLD
-#define UNIT MOD_IN,MOD_GAIN,MOD_OUT
-#define FRONT ESP_IN,AMP,BAND
-#define DETECTOR PITCH,FOLLOW,DETECT
-#define KEYS5 KEY_CV,KEY_GATE,PITCHES
-#define FILTER5 FILTERS,INITIAL,AUDIO_OUT
-#define ENV5 CONTOUR,TRIG,TRIG1
-#define MOD5 MOTION,WHITE,PINK
-#define CLOCK5 SAMPLE,WHEEL,SWITCH
-#define ESP5 FRONT,PITCH,FOLLOW
-#define UNIT5 UNIT,0,DETECT
-#define FACE(bg,fg,trim,in,out) RGB(bg),RGB(fg),RGB(trim),RGB(in),RGB(out)
+#define FACE(bg,fg,trim,in,out,patch,print) RGB(bg),RGB(fg),RGB(trim),RGB(in),RGB(out),RGB(patch),RGB(print)
 enum { RIM, SQUARE, BRASS, BANANA, PIN };
 static const Fascia fascias[RACK_COUNT]={
-    [RACK_FOLD]={6,6,0,BANANA,FACE(0xf6d8a1,0xffefcb,0xc45c33,0x542744,0xffd376),
-        {PITCHES,KEYS,UNIT,MOTION,FILTERS,OUTPUT,CONTOUR,GATES,NOISE,SAMPLE,FRONT,DETECTOR}},
-    [RACK_PHASE]={7,5,0,RIM,FACE(0x071832,0x102e52,0x307093,0x11223f,0x9fe5ff),
-        {KEYS5,UNIT5,MOD5,CLOCK5,ENV5,FILTER5,ESP5}},
-    [RACK_SYNC]={5,7,0,SQUARE,FACE(0x181916,0x383a34,0xd7b526,0x161914,0xffdf62),
-        {KEYS5,MOD5,UNIT5,FILTER5,ENV5,CLOCK5,ESP5}},
-    [RACK_SUB]={6,6,1,BRASS,FACE(0x411418,0x802526,0xb94832,0x351117,0xffddaa),
-        {KEYS,CONTOUR,PITCHES,GATES,UNIT,FILTERS,MOTION,OUTPUT,SAMPLE,NOISE,DETECTOR,FRONT}},
-    [RACK_CHOIR]={7,5,1,BRASS,FACE(0x392136,0x724459,0xb6866a,0x33172f,0xffedc4),
-        {MOD5,ENV5,KEYS5,UNIT5,FILTER5,CLOCK5,ESP5}},
-    [RACK_BELL]={6,6,0,RIM,FACE(0x939fa1,0xe3e6dc,0x5d6e72,0x263645,0xffefbd),
-        {CONTOUR,UNIT,GATES,PITCHES,KEYS,MOTION,SAMPLE,NOISE,OUTPUT,FILTERS,FRONT,DETECTOR}},
-    [RACK_PLUCK]={5,7,1,BRASS,FACE(0x442619,0x995431,0xdfa454,0x40200f,0xffdfa1),
-        {MOD5,CLOCK5,KEYS5,UNIT5,ENV5,FILTER5,ESP5}},
-    [RACK_REED]={7,5,0,BANANA,FACE(0x13362b,0x255344,0x78a266,0x103124,0xe1ec9a),
-        {CLOCK5,MOD5,UNIT5,KEYS5,ENV5,ESP5,FILTER5}},
-    [RACK_VOWEL]={6,6,1,RIM,FACE(0x481934,0x802f61,0xaf5278,0x35102a,0xffc7cf),
-        {MOTION,KEYS,SAMPLE,UNIT,NOISE,PITCHES,FRONT,DETECTOR,FILTERS,OUTPUT,CONTOUR,GATES}},
-    [RACK_GONG]={5,7,0,BRASS,FACE(0x0b3439,0x155158,0x44887d,0x0a272c,0xfadc9d),
-        {ENV5,UNIT5,KEYS5,MOD5,FILTER5,ESP5,CLOCK5}},
-    [RACK_LOGIC]={7,5,0,PIN,FACE(0x0d200d,0x203a17,0x4e7623,0x071704,0xbbfa69),
-        {KEYS5,ENV5,CLOCK5,MOD5,UNIT5,FILTER5,ESP5}},
-    [RACK_CLOCK]={6,6,0,SQUARE,FACE(0x211c4a,0x393876,0x7365b4,0x1b153b,0xc8ccff),
-        {SAMPLE,MOTION,KEYS,NOISE,PITCHES,UNIT,CONTOUR,GATES,FRONT,DETECTOR,FILTERS,OUTPUT}},
-    [RACK_STEPS]={5,7,1,PIN,FACE(0xd9c7aa,0xf6e6c8,0xb65622,0x352a28,0xffc278),
-        {CLOCK5,MOD5,UNIT5,KEYS5,FILTER5,ENV5,ESP5}},
-    [RACK_GATE]={6,6,0,BANANA,FACE(0x201211,0x542321,0xab492a,0x2d0c0b,0xffb67d),
-        {GATES,CONTOUR,KEYS,PITCHES,FILTERS,UNIT,OUTPUT,MOTION,NOISE,SAMPLE,DETECTOR,FRONT}},
-    [RACK_SWARM]={7,5,1,RIM,FACE(0x416174,0x739797,0xb7d9ca,0x193849,0xd5ffea),
-        {ESP5,KEYS5,MOD5,UNIT5,CLOCK5,ENV5,FILTER5}}
+    [RACK_CLASSIC]={RIM,COAL,COAL,STEEL,BLACK,BONE,COAL,BONE},
+    [RACK_FOLD]={BANANA,FACE(0xf6d8a1,0xffefcb,0xc45c33,0x542744,0xffd376,0x362325,0xffd4a3)},
+    [RACK_PHASE]={RIM,FACE(0x071832,0x102e52,0x307093,0x11223f,0x9fe5ff,0x11243e,0xabe3ff)},
+    [RACK_SYNC]={SQUARE,FACE(0x181916,0x383a34,0xd7b526,0x161914,0xffdf62,0x29291e,0xffea93)},
+    [RACK_SUB]={BRASS,FACE(0x411418,0x802526,0xb94832,0x351117,0xffddaa,0x371b20,0xffc1ac)},
+    [RACK_CHOIR]={BRASS,FACE(0x392136,0x724459,0xb6866a,0x33172f,0xffedc4,0x2d1f39,0xedd1ff)},
+    [RACK_BELL]={RIM,FACE(0x939fa1,0xe3e6dc,0x5d6e72,0x263645,0xffefbd,0x25313c,0xffdf9f)},
+    [RACK_PLUCK]={BRASS,FACE(0x442619,0x995431,0xdfa454,0x40200f,0xffdfa1,0x30251e,0xaff1ca)},
+    [RACK_REED]={BANANA,FACE(0x13362b,0x255344,0x78a266,0x103124,0xe1ec9a,0x162e27,0xe1ec9a)},
+    [RACK_VOWEL]={RIM,FACE(0x481934,0x802f61,0xaf5278,0x35102a,0xffc7cf,0x35162e,0xffc3db)},
+    [RACK_GONG]={BRASS,FACE(0x0b3439,0x155158,0x44887d,0x0a272c,0xfadc9d,0x0d2f35,0xa9eae6)},
+    [RACK_LOGIC]={PIN,FACE(0x0d200d,0x203a17,0x4e7623,0x071704,0xbbfa69,0x192816,0xc6f799)},
+    [RACK_CLOCK]={SQUARE,FACE(0x211c4a,0x393876,0x7365b4,0x1b153b,0xc8ccff,0x201f40,0xc1ccff)},
+    [RACK_STEPS]={PIN,FACE(0xd9c7aa,0xf6e6c8,0xb65622,0x352a28,0xffc278,0x302b28,0xffcc8c)},
+    [RACK_GATE]={BANANA,FACE(0x201211,0x542321,0xab492a,0x2d0c0b,0xffb67d,0x301b18,0xffb99c)},
+    [RACK_SWARM]={RIM,FACE(0x416174,0x739797,0xb7d9ca,0x193849,0xd5ffea,0x15313b,0xb9ffff)}
 };
-#undef KEYS
-#undef PITCHES
-#undef FILTERS
-#undef OUTPUT
-#undef CONTOUR
-#undef GATES
-#undef MOTION
-#undef NOISE
-#undef SAMPLE
-#undef UNIT
-#undef FRONT
-#undef DETECTOR
-#undef KEYS5
-#undef FILTER5
-#undef ENV5
-#undef MOD5
-#undef CLOCK5
-#undef ESP5
-#undef UNIT5
 #undef FACE
-
-static int bay_cell(const Fascia *f,int r,int k)
-{
-    return f->cols==7?f->cells[k*5+r]:f->cells[r*f->cols+k];
-}
-
-static Point bay_position(const Fascia *f,int r,int k)
-{
-    int x=f->cols==7?18+34*k:f->cols==5?26+47*k:20+39*k+(k>=3?5:0);
-    int y=f->rows==7?18+26*r:f->rows==5?18+37*r:18+31*r;
-    return (Point){x,y+(f->below?(f->rows==7?7:10):(f->rows==7?17:f->rows==5?22:18))};
-}
-
-int rack_hit(unsigned id,int x,int y)
-{
-    if (!id) return bay_hit(x,y);
-    if (id>=RACK_COUNT || x<0 || x>=240 || y<18 || y>=204) return 0;
-    const Fascia *f=&fascias[id];
-    int row=(y-18)/(f->rows==7?26:f->rows==5?37:31);
-    if (row>=f->rows) return 0;
-    int col=0;
-    while (col+1<f->cols && 2*x>=bay_position(f,row,col).x+bay_position(f,row,col+1).x) ++col;
-    return bay_cell(f,row,col);
-}
-
-/* A detent visits one real jack. Reduce large deltas by the number of
-   occupied positions on that axis, skipping the printed diagram cells. */
-static int bay_shift(const Fascia *f,int row,int col,int delta,bool vertical)
-{
-    int stops[7],n=0,at=0;
-    for (int i=0;i<(vertical?f->rows:f->cols);++i) {
-        if (!bay_cell(f,vertical?i:row,vertical?col:i)) continue;
-        if (i==(vertical?row:col)) at=n;
-        stops[n++]=i;
-    }
-    return stops[(at+n+delta%n)%n];
-}
-
-int rack_move(unsigned id,int j,int column,int row)
-{
-    if (!id) return bay_move(j,column,row);
-    if (id>=RACK_COUNT || j<=0 || j>=JACK_COUNT) return KEY_CV;
-    const Fascia *f=&fascias[id];
-    for (int r=0;r<f->rows;++r) for (int k=0;k<f->cols;++k) if (bay_cell(f,r,k)==j) {
-        int x=column?bay_shift(f,r,k,column,false):k;
-        int y=row?bay_shift(f,r,x,row,true):r;
-        return bay_cell(f,y,x);
-    }
-    return KEY_CV;
-}
 
 typedef struct { Ink shade, body, glint; } Cord;
 static const Cord cords[]={
@@ -612,16 +511,21 @@ static void bay_info(Tile t,int cx,const char *a,const char *b,const char *d,Ink
     }
 }
 
-static void bay_hint(Tile t,int cx,const char *control,const char *action,Ink ink)
+static void hint(Tile t,int cx,int y,const char *control,const char *action,Ink ink)
 {
     int w=width(control,1)+6;
     int total=w+width(action,1)+7;
     int x=cx-total/2;
     /* One shared edge: filled key and outlined action have identical bounds. */
-    rect(t,x,224,total,13,ink);
-    rect(t,x+w,225,total-w-1,11,BLACK);
-    label(t,x+3,227,control,1,BLACK);
-    label(t,x+w+3,227,action,1,BONE);
+    rect(t,x,y,total,13,ink);
+    rect(t,x+w,y+1,total-w-1,11,BLACK);
+    label(t,x+3,y+3,control,1,BLACK);
+    label(t,x+w+3,y+3,action,1,BONE);
+}
+
+static void bay_hint(Tile t,int cx,const char *control,const char *action,Ink ink)
+{
+    hint(t,cx,224,control,action,ink);
 }
 
 /* Fixed lower rail: the same filled control and outlined verb as Patch. */
@@ -695,8 +599,7 @@ static void rack_emblem(Tile t,unsigned rack,int x,int y,int scale,Ink ink)
 
 static Ink rack_color(unsigned rack) { return RGB(racks[rack].color); }
 
-/* Front-panel stock. These patterns are drawn behind the live patch, never
-   baked into the cable graph. The margins also separate functional groups. */
+/* Printed stock for the editor and instrument card. */
 static void rack_stock(Tile t,unsigned id,int top,int bottom)
 {
     const Fascia *f=&fascias[id];
@@ -851,69 +754,6 @@ static void rack_socket(Tile t,unsigned id,Point q,bool focus,bool target,bool o
     }
 }
 
-static void rack_header(Tile t,unsigned rack,bool trace,bool gate)
-{
-    const Fascia *f=&fascias[rack];
-    Ink color=rack_color(rack);
-    rect(t,0,0,240,17,f->plate);
-    if (f->below) {
-        rect(t,0,0,77,17,color);
-        center(t,38,5,racks[rack].name,1,BLACK);
-        rack_emblem(t,rack,82,3,1,color);
-    } else {
-        rack_emblem(t,rack,6,3,1,color);
-        label(t,28,5,racks[rack].name,1,color);
-        for (int i=0;i<4;++i) rect(t,82+i*4,4,2,9,i==0?color:f->trim);
-    }
-    label(t,104,5,trace?"TRACE":"PATCH",1,BONE);
-    label(t,149,5,"IN",1,BONE); rect(t,173,3,27,11,f->legend); label(t,178,5,"OUT",1,BLACK);
-    disc(t,222,8,5,f->trim); disc(t,222,8,4,gate?HONEY:BLACK);
-}
-
-static void rack_bay(Tile t,const Cursor *c,const Patch *p,Point *pos,int source,bool gate)
-{
-    const Fascia *f=&fascias[c->rack];
-    rack_stock(t,c->rack,17,205);
-    rack_header(t,c->rack,c->trace,gate);
-    for (int r=0;r<f->rows;++r) for (int k=0;k<f->cols;++k) {
-        int id=bay_cell(f,r,k);
-        Point q=bay_position(f,r,k);
-        if (!id) {
-            rect(t,q.x-12,q.y-7,25,15,f->plate);
-            rack_emblem(t,c->rack,q.x-7,q.y-4,1,rack_color(c->rack));
-            continue;
-        }
-        pos[id]=q;
-        if (id==MOD_IN || id==MOD_GAIN || id==MOD_OUT) {
-            rect(t,q.x-15,q.y-7,31,15,f->plate);
-            rect(t,q.x-15,q.y-7,31,1,rack_color(c->rack));
-            rect(t,q.x-15,q.y+7,31,1,rack_color(c->rack));
-        } else if (inlet(id) && !p->from[id]) {
-            for (int x=-15;x<=13;x+=4) rect(t,q.x+x,q.y,2,1,f->legend);
-        }
-        rack_socket(t,c->rack,q,id==c->focus,c->start && inlet(id)!=inlet(c->start),id==source || id==c->start);
-    }
-}
-
-static void rack_legends(Tile t,const Cursor *c,const Point *pos,int source,const bool *plugged)
-{
-    const Fascia *f=&fascias[c->rack];
-    for (int j=1;j<JACK_COUNT;++j) {
-        bool target=c->start && inlet(j)!=inlet(c->start);
-        bool module=j==MOD_IN || j==MOD_GAIN || j==MOD_OUT;
-        const char *tag=rack_tag(c->rack,j);
-        int x=pos[j].x,y=pos[j].y+(f->below?9:-18);
-        int half=width(tag,1)/2+2;
-        Ink light=module?rack_color(c->rack):f->legend;
-        Ink dark=f->plate;
-        if (j==c->focus || j==c->start) { light=HONEY; dark=BLACK; }
-        else if (target || j==source || (c->trace && plugged[j])) { light=MINT; dark=BLACK; }
-        else if (c->start) light=RGB(0x909897);
-        rect(t,x-half,y,2*half+1,9,inlet(j)?dark:light);
-        center(t,x,y+1,tag,1,inlet(j)?light:dark);
-    }
-}
-
 static void rack_plate(Tile t,unsigned rack,int x,int y,int w,int h)
 {
     Ink color=rack_color(rack);
@@ -939,18 +779,17 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
     unsigned rack=c->rack;
     if (rack>=RACK_COUNT) return false;
     int source=!c->start && inlet(focus)?p->from[focus]:0;
-    if (rack) rack_bay(t,c,p,pos,source,gate);
-    else {
-        rect(t,0,0,240,240,COAL);
-        rect(t,0,0,240,16,BLACK);
-        label(t,6,5,"AMASS-20",1,BONE); label(t,68,5,c->trace?"CABLE TRACE":"PATCH FIELD",1,HONEY);
-        label(t,156,5,"IN",1,BONE); rect(t,176,3,26,11,BONE); label(t,181,5,"OUT",1,BLACK);
-        disc(t,224,8,5,STEEL); disc(t,224,8,4,gate?HONEY:BLACK);
-        if (gate) rect(t,222,6,3,2,BONE);
-    }
-    for (int r=0;!rack && r<6;++r) {
+    Ink paper=fascias[rack].patch, print=fascias[rack].print, tint=rack_color(rack);
+    rect(t,0,0,240,240,paper);
+    rect(t,0,0,240,16,BLACK);
+    label(t,6,5,rack?racks[rack].name:"AMASS-20",1,print);
+    label(t,68,5,c->trace?"CABLE TRACE":"PATCH FIELD",1,tint);
+    label(t,156,5,"IN",1,print); rect(t,176,3,26,11,print); label(t,181,5,"OUT",1,BLACK);
+    disc(t,224,8,5,STEEL); disc(t,224,8,4,gate?HONEY:BLACK);
+    if (gate) rect(t,222,6,3,2,BONE);
+    for (int r=0;r<6;++r) {
         int sy=36+31*r;
-        rect(t,3,sy-19,234,1,r==5?HONEY:STEEL);
+        rect(t,3,sy-19,234,1,r==5?tint:STEEL);
         for (int k=0;k<6;++k) {
             int j=field[r][k];
             Point q=socket_at(r,k);
@@ -983,25 +822,20 @@ bool bay_draw(uint16_t *pixels,int x,int y,int w,int h,
     bool pending=c->start && inlet(focus)!=inlet(c->start);
     if (pending) cord(t,pos[c->start],pos[focus],cords[3],true);
     if (c->start) plug(t,pos[c->start],cords[3]);
-    if (rack) {
-        rack_legends(t,c,pos,source,plugged);
-        caption(t,c,p);
-        return true;
-    }
     /* Keep an opaque backing under every legend, including the two
        diagram cells crossed by long cables and dashed previews. */
     for (int r=1;r<=3;r+=2) {
         Point q=socket_at(r,5);
-        rect(t,q.x-10,q.y-10,21,9,COAL);
+        rect(t,q.x-10,q.y-10,21,9,paper);
         center(t,q.x,q.y-9,r==1?"VCF":"MG",1,SILVER);
     }
     for (int i=1;i<JACK_COUNT;++i) {
         Point q=pos[i];
         bool target=c->start && inlet(i)!=inlet(c->start);
-        Ink accent=focus==i || c->start==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:c->start?STEEL:BONE;
-        const char *tag=jack[i].tag;
+        Ink accent=focus==i || c->start==i?HONEY:i==source || target || (c->trace && plugged[i])?MINT:c->start?RGB(0xa6afb2):print;
+        const char *tag=rack_tag(rack,i);
         int half=width(tag,1)/2+2;
-        rect(t,q.x-half,q.y-18,2*half+1,9,inlet(i)?COAL:accent);
+        rect(t,q.x-half,q.y-18,2*half+1,9,inlet(i)?paper:accent);
         center(t,q.x,q.y-17,tag,1,inlet(i)?accent:BLACK);
     }
     caption(t,c,p);
@@ -1047,30 +881,87 @@ static void dial(Tile t, int x, int y, Readout r, Ink accent)
     disc(t,x,y,2,BLACK);
 }
 
-void module_draw(uint16_t *pixels,const char *title,const PanelKnob controls[4],
-                 int focus,const float scope[216],bool gate)
+static void meter(Tile t,int y,const char *name,float level);
+
+/* Widths show knob travel, not seconds. The stage and level are live. */
+static void contour(Tile t,unsigned eg,const PanelKnob *k,const PanelMotion *m,Ink ink)
 {
-    Tile t={pixels,0,0,240,240};
-    rect(t,0,0,240,240,COAL);
-    rect(t,0,0,240,27,BLACK);
-    label(t,9,10,"AMASS-20",1,HONEY);
-    label(t,72,10,title,1,BONE);
-    disc(t,222,13,6,STEEL); disc(t,222,13,4,gate?HONEY:BLACK);
-    rect(t,8,35,224,69,STEEL); rect(t,9,36,222,67,RGB(0x0b201f));
-    int last=69;
-    for (int i=0;i<216;++i) {
-        int x=12+i;
-        for (int y=39;y<100;++y) if (!(i%24) || !((y-39)%15)) dot(t,x,y,RGB(0x234141));
-        int y=69-(int)roundf(45*scope[i]);
-        if (i==0) last=y;
-        rect(t,x,y<last?y:last,1,1+(y<last?last-y:y-last),MINT);
+    static const char *const names[]={"IDLE","DELAY","ATTACK","DECAY","SUSTAIN","RELEASE"};
+    unsigned stage=m->stage[eg];
+    int a=eg?0:12+(int)(32*k[0].position);
+    int b=a+16+(int)(48*k[!eg].position);
+    int c=eg?b+16+(int)(48*k[1].position):b;
+    int d=199-(int)(44*k[eg?3:2].position);
+    float sustain=eg?k[2].position:1;
+    int last=96;
+    for (int x=0;x<=215;++x) {
+        float v=x<a?0:x<b?(float)(x-a)/(b-a):x<c?1-(1-sustain)*(x-b)/(c-b):
+                x<d?sustain:sustain*(215-x)/(215-d);
+        int y=96-(int)(36*v);
+        unsigned part=x<a?1:x<b?2:x<c?3:x<d?4:5;
+        if (!(x%3)) rect(t,12+x,y,1,97-y,part==stage?STEEL:COAL);
+        rect(t,12+x,y<last?y:last,1,2+(y<last?last-y:y-last),part==stage?HONEY:ink);
         last=y;
     }
-    center(t,120,110,"EDIT OSC   ENV EG   LFO MG   SEL PATCH",1,SILVER);
+    label(t,13,43,names[stage],1,HONEY);
+    rect(t,74,43,153,7,COAL);
+    rect(t,74,43,(int)(153*m->level[eg]),7,ink);
+}
+
+void module_draw(uint16_t *pixels,unsigned id,unsigned page,const PanelKnob controls[4],
+                 int focus,const float scope[216],const PanelMotion *m,const PanelSignals *s)
+{
+    Tile t={pixels,0,0,240,240};
+    Ink ink=rack_color(id),paper=fascias[id].patch;
+    rect(t,0,0,240,240,paper);
+    if (id) rack_stock(t,id,26,212);
+    rect(t,0,212,240,28,paper);
+    rect(t,0,0,240,27,BLACK);
+    rect(t,5,5,59,17,ink);
+    center(t,34,10,racks[id].name,1,BLACK);
+    label(t,72,10,pages[page],1,BONE);
+    disc(t,222,13,6,STEEL); disc(t,222,13,4,m->gate?HONEY:BLACK);
+    rect(t,7,34,226,86,ink); rect(t,8,35,224,84,BLACK);
+    rack_emblem(t,id,15,105,1,ink);
+    center(t,124,106,racks[id].circuit,1,fascias[id].print);
+    if (page==4 || page==5) contour(t,page-4,controls,m,ink);
+    else if (page==2 || page==3 || page==7) {
+        static const int taps[][4]={{TOTAL,FREQ,BOTH_HZ,TWO_HZ},{HP_CV,LP_CV,INV2,RAMP},{ESP_IN,AMP,BAND,FOLLOW}};
+        for (int i=0;i<4;++i) {
+            int j=taps[page==2?0:page==3?1:2][i];
+            meter(t,41+15*i,jack[j].tag,fabsf(s->volts[j])*.2f);
+        }
+    } else {
+        bool mg=page==6;
+        label(t,13,42,mg?"MG CYCLE":"OUTPUT",1,SILVER);
+        label(t,87,42,mg?"MG":page?"OSC2":"OSC1",1,ink);
+        rect(t,119,44,106,3,STEEL);
+        disc(t,120+(int)((m->phase[mg?2:page]>>24)*104/256),45,3,HONEY);
+        int last=76;
+        float skew=1-controls[1].position;
+        for (int i=0;i<216;++i) {
+            int x=12+i;
+            if (!(i%24)) rect(t,x,55,1,44,COAL);
+            for (int y=56;y<99;y+=10) dot(t,x,y,COAL);
+            float p=i/216.f;
+            float v=mg?2*(p<skew?p/skew:(1-p)/(1-skew))-1:scope[i]*1.6f;
+            int y=76-(int)(20*(v<-1?-1:v>1?1:v));
+            if (!i) last=y;
+            if (fascias[id].hardware==PIN || fascias[id].hardware==SQUARE) {
+                if (!(i%4)) rect(t,x,y<76?y:76,2,1+(y<76?76-y:y-76),ink);
+            } else {
+                if (id && !(i%3)) rect(t,x,y<76?y:76,1,1+(y<76?76-y:y-76),paper);
+                rect(t,x,y<last?y:last,1,2+(y<last?last-y:y-last),ink);
+            }
+            last=y;
+        }
+        if (mg) rect(t,12+(int)((m->phase[2]>>24)*216/256),55,1,44,HONEY);
+    }
     for (int k=0;k<4;++k) {
         int cx=30+60*k;
-        Ink accent=k<2?MINT:HONEY;
+        Ink accent=id?(k<2?ink:fascias[id].print):(k<2?MINT:HONEY);
         bool selected=k+1==focus;
+        rect(t,cx-28,127,56,89,paper);
         rect(t,cx-28,127,56,14,accent);
         center(t,cx,131,controls[k].name,1,BLACK);
         key(t,cx,149,k,selected,accent,BLACK);
@@ -1095,19 +986,6 @@ static void rack_rails(Tile t,unsigned id,int y,int bottom)
         rect(t,x,bottom,60,4,f->base);
         rect(t,x+1,bottom,58,2,f->trim);
     }
-}
-
-void rack_module_header(uint16_t *pixels,unsigned id)
-{
-    if (!id || id>=RACK_COUNT) return;
-    Tile t={pixels,0,0,240,240};
-    rect(t,4,5,62,17,rack_color(id));
-    center(t,35,10,racks[id].name,1,BLACK);
-    rack_rails(t,id,26,236);
-    rect(t,8,35,224,1,fascias[id].trim);
-    rect(t,8,103,224,1,fascias[id].trim);
-    rect(t,0,105,240,18,fascias[id].plate);
-    center(t,120,110,racks[id].circuit,1,fascias[id].legend);
 }
 
 static bool filter_screen(uint16_t *pixels,int x,int y,int w,int h,
@@ -1148,7 +1026,7 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
     label(t,18,57,r->name,2,ink);
     rack_emblem(t,choice,158,57,4,ink);
     label(t,18,83,r->circuit,1,BONE);
-    label(t,18,103,"TURN SELECT",1,SILVER);
+    hint(t,65,100,"SELECT","SYNTH",SILVER);
     label(t,138,103,choice==active?"CURRENT":"SAVE WITH PATCH",1,ink);
     const char *names[]={r->signal,r->control,r->output};
     for (int i=0;i<3;++i) {
@@ -1174,8 +1052,7 @@ void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
     rect(t,0,0,240,240,COAL);
     rect(t,0,0,240,26,BLACK);
     label(t,8,9,"SETUP",1,HONEY);
-    rect(t,53,4,181,17,MINT);
-    center(t,143,9,"TURN SELECT TO CHANGE SYNTH",1,BLACK);
+    hint(t,167,6,"SELECT","CHANGE SYNTH",MINT);
     label(t,10,37,"USB MIDI",1,SILVER);
     label(t,103,37,host?(linked?"HOST CONNECTED":"HOST SEARCH"):"DEVICE",1,MINT);
     label(t,10,55,"TRS MIDI",1,SILVER); label(t,103,55,"INPUT",1,MINT);
@@ -1187,8 +1064,10 @@ void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
     rect(t,10,135,220,8,BLACK); rect(t,10,135,(int)load,8,load>165?HONEY:MINT);
     rect(t,175,132,1,14,BONE);
     label(t,10,154,overruns?"BLOCK OVERRUN":"NO BLOCK OVERRUN",1,overruns?HONEY:SILVER);
-    label(t,10,177,host?"SEL  RETURN TO DEVICE":"SEL  HOST WITH EXTERNAL POWER",1,HONEY);
-    label(t,10,192,host?"ENV SETTINGS   LFO ESP":"EDIT USB IN   ENV SETTINGS   LFO ESP",1,BONE);
+    hint(t,120,173,"SEL",host?"RETURN TO DEVICE":"HOST WITH EXTERNAL POWER",HONEY);
+    if (!host) hint(t,40,196,"EDIT","USB IN",SILVER);
+    hint(t,host?60:120,196,"ENV","SETTINGS",SILVER);
+    hint(t,host?180:200,196,"LFO","ESP",SILVER);
     menu_bar(t,"FX","ANALOG","GLO","MIDI","FILTER");
 }
 
@@ -1276,7 +1155,9 @@ void inspect_draw(uint16_t *pixels,const Cursor *c,const Patch *p,const PanelSig
             }
             if (x==12 && y==119) label(t,12,119,"UNPATCHED",1,BONE);
         }
-        center(t,120,180,"SELECT COLUMN   K1 ROW   K2 NEXT",1,SILVER);
+        hint(t,40,177,"SELECT","COL",SILVER);
+        hint(t,120,177,"K1","ROW",SILVER);
+        hint(t,200,177,"K2","NEXT",SILVER);
     }
     caption(t,c,p);
 }
@@ -1306,8 +1187,9 @@ void esp_draw(uint16_t *pixels,const Patch *p,const PanelSignals *s)
     label(t,9,161,"GATE ON / OFF  %",1,SILVER);
     midi_num(t,140,161,(int)(s->threshold*100+.5f),HONEY);
     midi_num(t,181,161,(int)(s->threshold*75+.5f),MINT);
-    label(t,9,181,"K1 GAIN   K2 LOW   K3 HIGH   K4 THR",1,BONE);
-    label(t,9,197,"SELECT TRACKING    GLO PORTS",1,SILVER);
+    hint(t,30,177,"K1","GAIN",SILVER); hint(t,90,177,"K2","LOW",SILVER);
+    hint(t,150,177,"K3","HIGH",SILVER); hint(t,210,177,"K4","THR",SILVER);
+    hint(t,60,192,"SELECT","TRACKING",SILVER); hint(t,180,192,"GLO","PORTS",SILVER);
     bay_strip(t);
     center(t,120,209,src?"PATCH OVERRIDES USB INPUT":s->usb?"USB INPUT   GLO EDIT TO DISABLE":"GLO THEN EDIT FOR USB INPUT",1,HONEY);
     menu_bar(t,"FX","FINE","GLO","PORTS","FILTER");
@@ -1317,18 +1199,21 @@ void prefs_draw(uint16_t *pixels,bool low,bool ignore,bool coast,bool recall,boo
 {
     Tile t={pixels,0,0,240,240};
     rect(t,0,0,240,240,COAL); rect(t,0,0,240,26,BLACK);
-    label(t,9,9,"PREFERENCES",1,HONEY); label(t,156,9,"GLO BACK",1,SILVER);
-    const char *names[]={"K1  NOTE PRIORITY","K2  SUSTAIN CC64","K3  CLOCK LOSS","K4  BOOT SOUND","FX  USB CC OUT"};
+    label(t,9,9,"PREFERENCES",1,HONEY);
+    const char *keys[]={"K1","K2","K3","K4","FX"};
+    const char *names[]={"NOTE PRIORITY","SUSTAIN CC64","CLOCK LOSS","BOOT SOUND","USB CC OUT"};
     const char *values[]={low?"LOW":"HIGH",ignore?"IGNORE":"FOLLOW",coast?"MG COAST":"MG HOLD",recall?"RECALL":"INITIAL",feedback?"ON SESSION":"OFF"};
     for (int i=0;i<5;++i) {
-        label(t,10,37+20*i,names[i],1,BONE);
+        hint(t,64,34+20*i,keys[i],names[i],SILVER);
         label(t,146,37+20*i,values[i],1,MINT);
     }
     rect(t,8,136,224,1,STEEL);
-    label(t,10,147,"USB PATCH   EDIT SEND   SEL RECEIVE",1,SILVER);
-    label(t,10,166,"SAVE SETTINGS WHEN QUIET",1,BONE);
+    center(t,120,145,"USB PATCH",1,SILVER);
+    hint(t,60,159,"EDIT","SEND",SILVER); hint(t,180,159,"SEL","RECEIVE",SILVER);
+    center(t,120,184,"SAVE SETTINGS WHEN QUIET",1,BONE);
     bay_strip(t);
-    center(t,120,209,notice?notice:"PLAY PANIC",1,notice?HONEY:BONE);
+    if (notice) center(t,120,209,notice,1,HONEY);
+    else hint(t,120,206,"PLAY","PANIC",SILVER);
     if (prompt==2) menu_bar(t,NULL,NULL,"SEL","REPLACE","CANCEL");
     else if (prompt==3) menu_bar(t,NULL,NULL,"PLAY","PANIC","CANCEL");
     else menu_bar(t,"GLO","BACK","SAVE",prompt?"CONFIRM":"STORE","EXIT");
@@ -1341,7 +1226,7 @@ void recipe_draw(uint16_t *pixels,int index,bool discard)
     Tile t={pixels,0,0,240,240};
     rect(t,0,0,240,240,COAL); rect(t,0,0,240,26,BLACK);
     label(t,9,9,"PATCH RECIPES",1,HONEY); midi_num(t,105,9,index+1,MINT);
-    label(t,125,9,"/ 10",1,SILVER); label(t,164,9,"K1 BROWSE",1,BONE);
+    label(t,125,9,"/ 10",1,SILVER);
     center(t,120,37,r->name,2,BONE); center(t,120,60,factory_name(r->program),1,MINT);
     const char *titles[]={"PATH","TRY","LISTEN"}, *lines[]={r->path,r->try_it,r->listen};
     for (int i=0;i<3;++i) {
@@ -1363,18 +1248,18 @@ void analog_draw(uint16_t *pixels,Analog a,bool enabled,bool travel,PanelModel m
     label(t,90,10,model==PANEL_LOADED?"EARLY VCF":"LATE VCF",1,BONE);
     label(t,189,10,enabled?"ACTIVE":"BYPASS",1,enabled?MINT:SILVER);
     const int v[]={a.character,a.drive,a.drift};
-    const char *names[]={"K1  OSC SHAPE / PWM","K2  FILTER DRIVE","K3  PITCH DRIFT"};
+    const char *keys[]={"K1","K2","K3"};
+    const char *names[]={"OSC SHAPE / PWM","FILTER DRIVE","PITCH DRIFT"};
     for (int i=0;i<3;i++) {
         int y=39+i*42;
-        label(t,12,y,names[i],1,BONE);
+        hint(t,72,y-3,keys[i],names[i],SILVER);
         midi_num(t,200,y,v[i],HONEY);
         rect(t,12,y+15,216,9,BLACK);
         for (int j=0;j<20;++j)
             rect(t,14+j*11,y+17,4,5,j*5<v[i]?(enabled?MINT:HONEY):STEEL);
     }
-    label(t,12,168,"K4  KNOB MODE",1,BONE);
+    hint(t,72,165,"K4","KNOB MODE",SILVER);
     label(t,129,168,travel?"POT TRAVEL":"STANDARD",1,HONEY);
-    label(t,12,192,"SEL  A/B     FX  RETURN",1,MINT);
     menu_bar(t,"FX","BACK","SEL",enabled?"BYPASS":"ENABLE","FILTER");
 }
 
@@ -1387,23 +1272,25 @@ void midi_draw(uint16_t *pixels,const PanelMidi *m,const char *group,const char 
     label(t,8,9,"MIDI / CLOCK",1,HONEY);
     label(t,126,9,m->lost?"LOST":m->running?"RUN":"STOP",1,m->lost?HONEY:MINT);
     label(t,176,9,!m->source?"MASTER":m->locked?"LOCKED":"WAIT",1,SILVER);
-    label(t,10,35,"K1  RX CHANNEL",1,SILVER);
+    hint(t,64,32,"K1","RX CHANNEL",SILVER);
     if (m->channel) midi_num(t,135,35,m->channel,BONE); else label(t,135,35,"OMNI",1,BONE);
-    label(t,10,50,"K2  CLOCK SOURCE",1,SILVER); label(t,135,50,source[m->source],1,BONE);
-    label(t,10,65,m->source?"    INPUT BPM":"K3  TEMPO BPM",1,SILVER);
+    hint(t,64,47,"K2","CLOCK SOURCE",SILVER); label(t,135,50,source[m->source],1,BONE);
+    if (m->source) center(t,64,65,"INPUT BPM",1,SILVER);
+    else hint(t,64,62,"K3","TEMPO BPM",SILVER);
     if (m->source && !m->tempo) label(t,135,65,"---",1,BONE);
     else midi_num(t,135,65,m->source?m->tempo:m->bpm,BONE);
-    label(t,10,80,"K4  MG SYNC",1,SILVER); label(t,135,80,division[m->division],1,MINT);
+    hint(t,64,77,"K4","MG SYNC",SILVER); label(t,135,80,division[m->division],1,MINT);
     rect(t,8,95,224,1,STEEL);
-    label(t,10,104,"SELECT",1,HONEY); label(t,60,104,group,1,BONE);
+    hint(t,120,100,"SELECT",group,HONEY);
     label(t,10,119,name,1,MINT); label(t,135,119,"CC",1,SILVER);
     if (m->learning || !m->cc) label(t,158,119,m->learning?"LISTEN":"---",1,HONEY);
     else midi_num(t,158,119,m->cc,MINT);
-    label(t,10,134,"EDIT LEARN    LFO UNMAP",1,SILVER);
+    hint(t,60,131,"EDIT","LEARN",SILVER); hint(t,180,131,"LFO","UNMAP",SILVER);
     rect(t,8,150,224,1,STEEL);
-    label(t,10,159,"FX PROGRAM CHANGE",1,BONE); label(t,135,159,m->programs?"ON":"OFF",1,HONEY);
-    label(t,10,174,"ENV USB CLOCK OUT",1,BONE); label(t,135,174,m->transmit?"ON":"OFF",1,HONEY);
-    label(t,10,193,m->source?"TRANSPORT FROM INPUT":"SEL START / STOP   REC CONTINUE",1,MINT);
+    hint(t,64,156,"FX","PROGRAM CHANGE",SILVER); label(t,135,159,m->programs?"ON":"OFF",1,HONEY);
+    hint(t,64,172,"ENV","USB CLOCK OUT",SILVER); label(t,135,175,m->transmit?"ON":"OFF",1,HONEY);
+    if (m->source) center(t,120,197,"TRANSPORT FROM INPUT",1,MINT);
+    else { hint(t,60,194,"SEL","START / STOP",MINT); hint(t,180,194,"REC","CONTINUE",MINT); }
     menu_bar(t,"GLO","PORTS","PLAY","PANIC","EXIT");
 }
 
@@ -1717,7 +1604,7 @@ static bool program_preview(Tile t,const Library *l)
         const char *name=program_name(l,l->index);
         for (int i=0;name && i<BANK_NAME_MAX && name[i];++i)
             library_glyph(t,62+6*i,5,(unsigned char)name[i],1,BONE);
-        label(t,177,5,"SEQ LIST",1,MINT);
+        hint(t,202,2,"SEQ","LIST",HONEY);
         bay_strip(t);
         if (in) bay_hint(t,BAY_LEFT,"LFO",l->isolate?"SHOW ALL":"ISOLATE",SILVER);
         else bay_hint(t,BAY_LEFT,"PRESET","NEXT",SILVER);
@@ -1726,7 +1613,7 @@ static bool program_preview(Tile t,const Library *l)
         if (in) {
             bay_info(t,BAY_LEFT,position,NULL,NULL,BAY_WHITE);
             bay_info(t,BAY_MID,rack_tag(rack,src),">",rack_tag(rack,in),HONEY);
-            bay_info(t,BAY_RIGHT,"SELECT",NULL,NULL,BAY_WHITE);
+            hint(t,BAY_RIGHT,206,"SELECT","ROUTE",SILVER);
         } else bay_info(t,BAY_MID,"NO CABLES   NORMAL ROUTING",NULL,NULL,BAY_WHITE);
         return true;
     }
@@ -1769,53 +1656,61 @@ static void inventory_draw(Tile t,const Library *l)
         label(t,9,29,"PLAYING",1,SILVER); label(t,58,29,racks[l->rack].name,1,MINT);
         label(t,139,29,"KEEP MY PATCH",1,HONEY);
     } else {
-        label(t,9,29,"TYPE",1,SILVER); label(t,40,29,group_names[l->group],1,colors[l->group]);
-        label(t,82,29,"SYNTH",1,SILVER);
-        label(t,120,29,l->synth_filter?racks[l->synth_filter-1].name:"ALL",1,MINT);
-        label(t,179,29,"ARP RESET",1,HONEY);
+        hint(t,40,26,"ALGO",l->group?group_names[l->group]:"TYPE",colors[l->group]);
+        hint(t,120,26,"K1",l->synth_filter?racks[l->synth_filter-1].name:"SYNTH",MINT);
+        hint(t,200,26,"ARP","ALL",SILVER);
     }
     rect(t,5,42,230,106,STEEL); rect(t,6,43,228,104,COAL);
     if (!count) {
         center(t,120,75,"NO SAVED SOUNDS",2,BONE);
         center(t,120,104,"SAVE STORES YOUR CURRENT PATCH",1,SILVER);
     }
-    int first=at-2;
-    if (first>count-5) first=count-5;
-    if (first<0) first=0;
+    int first=count>=5?at-2:0;
+    int y=45+(5-(count<5?count:5))*8;
     for (int row=0;row<5 && row<count;++row) {
-        int rank=first+row,y=45+row*20;
+        int rank=(first+row+count)%count;
         unsigned id=synth?(unsigned)rank:l->rows[rank];
         unsigned rack=synth?id:library_rack(l,id);
         if (rack>=RACK_COUNT) continue;
         unsigned group=synth?0:library_category(id);
         Ink color=synth?rack_color(rack):colors[group];
         bool selected=rank==at;
-        rect(t,7,y,219,19,selected?color:row&1?RGB(0x172125):RGB(0x10191d));
+        rect(t,7,y,219,selected?35:15,selected?color:row&1?RGB(0x172125):RGB(0x10191d));
         Ink fg=selected?BLACK:BONE,mark=selected?BLACK:color;
-        if (selected) label(t,9,y+6,">",1,BLACK);
-        if (synth) {
+        if (selected && synth) {
+            rack_emblem(t,rack,15,y+7,2,BLACK);
+            label(t,59,y+4,racks[rack].name,2,BLACK);
+            label(t,59,y+23,racks[rack].circuit,1,BLACK);
+        } else if (synth) {
             rack_emblem(t,rack,19,y+5,1,mark);
             label(t,42,y+6,racks[rack].name,1,fg);
             label(t,98,y+6,racks[rack].circuit,1,mark);
         } else {
-            inventory_icon(t,19,y+5,group,mark);
             int num=(id<FACTORY_COUNT?id:id-FACTORY_COUNT)+1;
             char code[]={id<FACTORY_COUNT?'F':'U','0'+num/10,'0'+num%10,0};
-            label(t,35,y+6,code,1,mark);
+            if (selected) {
+                label(t,10,y+8,id<FACTORY_COUNT?"F":"U",1,BLACK);
+                label(t,17,y+4,code+1,2,BLACK);
+                inventory_icon(t,13,y+22,group,BLACK);
+                label(t,29,y+23,group_names[group],1,BLACK);
+                label(t,174,y+23,racks[rack].name,1,BLACK);
+            } else {
+                inventory_icon(t,19,y+3,group,mark);
+                label(t,35,y+4,code,1,mark);
+                center(t,192,y+4,racks[rack].name,1,rack_color(rack));
+            }
             const char *name=program_name(l,id);
+            int scale=selected?2:1;
             for (int j=0;name && j<BANK_NAME_MAX && name[j];++j)
-                library_glyph(t,60+j*6,y+6,(unsigned char)name[j],1,fg);
-            rect(t,158,y+3,1,13,selected?BLACK:STEEL);
-            center(t,192,y+6,racks[rack].name,1,selected?BLACK:rack_color(rack));
+                library_glyph(t,(selected?46:60)+j*6*scale,y+4,(unsigned char)name[j],scale,fg);
         }
+        y+=selected?36:16;
     }
     if (count==1) {
         unsigned rack=library_rack(l,l->index);
         if (rack<RACK_COUNT) {
-            rack_emblem(t,rack,16,85,4,rack_color(rack));
-            label(t,89,85,racks[rack].name,2,rack_color(rack));
-            label(t,89,108,racks[rack].circuit,1,BONE);
-            center(t,120,133,rack_family[rack],1,SILVER);
+            center(t,120,57,racks[rack].circuit,1,BONE);
+            center(t,120,126,rack_family[rack],1,SILVER);
         }
     } else if (count>1) {
         rect(t,229,45,3,100,BLACK);
@@ -1828,25 +1723,24 @@ static void inventory_draw(Tile t,const Library *l)
         center(t,120,156,rack_family[at],1,rack_color(at));
         center(t,120,173,r->tip,1,BONE);
         center(t,120,191,"PARAMETERS AND CABLES STAY",1,SILVER);
-        center(t,120,209,"PRESET OR SELECT   BROWSE SYNTHS",1,BONE);
+        hint(t,60,206,"PRESET","SCROLL",SILVER);
+        hint(t,180,206,"SELECT","SCROLL",SILVER);
         menu_bar(t,"EDIT","SOUNDS","SEL","SWITCH","BACK");
         return;
     }
     if (count) {
-        unsigned g=library_category(l->index);
-        inventory_icon(t,9,155,g,colors[g]); label(t,25,156,group_names[g],1,colors[g]);
         const char *help=factory_help(l->index);
-        center(t,120,190,help?help:"USER PATCH",1,BONE);
+        center(t,120,156,help?help:"USER PATCH",1,BONE);
         static Sound preview;
         if (library_preview(l,&preview)) {
             int in=library_input(l,&preview.cables);
             if (in) {
                 unsigned rack=library_rack(l,l->index);
-                label(t,78,156,"SELECT",1,SILVER);
-                label(t,131,156,rack_tag(rack,preview.cables.from[in]),1,MINT);
-                label(t,169,156,">",1,SILVER);
-                label(t,185,156,rack_tag(rack,in),1,HONEY);
-            } else label(t,90,156,"NORMAL ROUTING",1,SILVER);
+                hint(t,61,173,"SELECT","ROUTE",SILVER);
+                center(t,134,176,rack_tag(rack,preview.cables.from[in]),1,MINT);
+                label(t,160,176,">",1,SILVER);
+                center(t,191,176,rack_tag(rack,in),1,HONEY);
+            } else center(t,120,176,"NORMAL ROUTING",1,SILVER);
         }
     }
     if (l->status==LIB_READ_FAILED) {
@@ -1857,8 +1751,11 @@ static void inventory_draw(Tile t,const Library *l)
         center(t,120,186,"LOAD THE HIGHLIGHTED PRESET",1,BONE);
         menu_bar(t,NULL,NULL,"SEL","DISCARD","CANCEL");
     } else {
-        if (count) center(t,120,174,"SEQ MAP   LFO ISOLATE   ENV BOOK",1,SILVER);
-        center(t,120,209,count?"PRESET SCROLL   ALGO TYPE   K1 SYNTH":"ALGO TYPE   K1 SYNTH",1,SILVER);
+        if (count) {
+            hint(t,44,202,"PRESET","SCROLL",SILVER);
+            hint(t,120,202,"SEQ","MAP",HONEY);
+            hint(t,200,202,"ENV","BOOK",SILVER);
+        }
         menu_bar(t,"EDIT","SYNTHS",count?"SEL":"ARP",count?"LOAD":"ALL","EXIT");
     }
 }
@@ -1905,8 +1802,8 @@ void library_draw(uint16_t *pixels,const Library *l)
         }
         center(t,120,189,warning,2,BLACK);
     } else {
-        key(t,48,192,0,true,HONEY,BLACK); label(t,61,192,"CURSOR",1,BONE);
-        key(t,126,192,1,true,HONEY,BLACK); label(t,139,192,"CHARACTER",1,BONE);
+        hint(t,60,190,"K1","CURSOR",HONEY);
+        hint(t,180,190,"K2","CHARACTER",HONEY);
     }
     menu_bar(t,"PRESET","SLOT","SEL",l->status==LIB_OVERWRITE?"CONFIRM":"SAVE","CANCEL");
 }

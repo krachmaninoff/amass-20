@@ -17,10 +17,16 @@ Start at low volume: a patch can play without a held key.
 | EDIT | Open Synths at the highlighted sound's instrument | Return to Sounds |
 | SEL | Load the preset and rack; confirm if discarding edits | Switch only the synth, keeping edits, cables and history |
 | SELECT | Inspect a cable | Scroll instruments |
-| SEQ / LFO | Preview wiring / isolate a route | — |
+| SEQ / LFO | MAP opens the wiring preview, LIST returns to Sounds / isolate a route | — |
 | HOME | Close preview or exit | Return to filtered list |
 
 The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, minus/equals for synth filtering, F1 for All and Enter to confirm.
+
+## Reading the editors
+
+![SEQ LIST in the map and five rack editor examples](editors.png)
+
+Turn **ALGO** through the eight editors. **Oscillator 1/2** show the mixed output and the selected oscillator's phase. **Pitch** and **Filter modulation** meter the labeled signals. **EG1/EG2** show a schematic contour: widths represent knob travel, not elapsed seconds. The stage name and level bar follow the actual envelope. **MG** shows shape and phase. **ESP** meters the input, amplifier, band and follower. The filter page shows the rack's filter order or parallel path.
 
 ## Patch field
 

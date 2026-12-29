@@ -18,7 +18,7 @@ function updateMap(){
   for(let k=0;k<4;k++)knobs['k'+k]=assignments[k];
   const buttons={home:mode?(w.web_wiring()?'Back to list':'Cancel'):(w.web_pending()?'Cancel wiring':'Return to filters'),
     sel:saving?'Confirm save':mode?'Load selected sound':patch?(w.web_confirm()?'Confirm change':'Choose cable end'):'Open patch field',
-    patch:saving?null:mode?(w.web_wiring()?'Show list':'Preview wiring'):patch?'Request clear all':'Open patch field',
+    patch:saving?null:mode?(w.web_wiring()?'LIST · return to sounds':'MAP · preview wiring'):patch?'Request clear all':'Open patch field',
     undo:mode?null:patch?(w.web_mode(0)===2?'Redo wiring':'Undo wiring'):'Hold for fine steps',osc:mode?null:patch?'Request cable removal':'Oscillator pages',
     env:saving?null:mode?'Patch recipes':'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
   if(lesson){knobs.select=knobs.algorithm=buttons.patch=buttons.mg=null;knobs.presets='Browse recipes';buttons.env=buttons.home='Back to library'}

@@ -15,7 +15,9 @@ In the offline **Web Player**, click **Synth** at the top, choose a rack and cli
 
 [View all 16 patchbays at native resolution](patchbays.png) · [Print the illustrated guide (page 2)](AMASS-20-cheat-sheet.pdf#page=2)
 
-The MS-20 keeps SIG, CTRL and VCA in row five. The other racks group their modules differently: **SELECT** moves horizontally, **K1** vertically, skipping decorative cells. The three sockets with colored rails are the rack module. Light text on dark plates marks inputs; reversed labels mark outputs. Cables and focus follow their jack when the layout changes.
+Every rack puts its module in row five, columns four through six: **SIG, CTRL → VCA** on MS-20. Turn **SELECT** horizontally and **K1** vertically. Both skip blank cells. Light text marks inputs; reversed labels mark outputs. On switching synths, the panel colors and three module labels change while the cables and jacks stay in place.
+
+The [editing pages](editors.png) show the rack's circuit and live signals. Try comparing the same sound on PRISM and RELAY with **EDIT**. The first draws a continuous output trace; the second shows sampled bars. **ENV** highlights the active stage and meters its level. **LFO** shows the modulation cycle with a moving phase marker.
 
 The references below describe the synthesis technique or instrument family that inspired each original rack. They do not imply a circuit-accurate reproduction. The first two jack names are inputs; the third is an output. Patch the output to EXT to mix it back in, INPUT to analyze it with ESP, or a modulation input to run that destination at audio rate.
 

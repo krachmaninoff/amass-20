@@ -106,12 +106,23 @@ static void check_cable_layers(void)
     }
 }
 
+static double channel(unsigned u,unsigned max)
+{
+    double v=(double)u/max;
+    return v<=.04045?v/12.92:pow((v+.055)/1.055,2.4);
+}
+
+static double light(unsigned p)
+{
+    return .05+.2126*channel(p>>11,31)+.7152*channel((p>>5)&63,63)+.0722*channel(p&31,31);
+}
+
 static void check_rack_navigation(void)
 {
-    for (unsigned rack=1;rack<RACK_COUNT;++rack) {
+    for (unsigned rack=0;rack<RACK_COUNT;++rack) {
         int x[JACK_COUNT]={0},y[JACK_COUNT]={0},hits[JACK_COUNT]={0};
         for (int r=0;r<N;++r) for (int k=0;k<N;++k) {
-            int j=rack_hit(rack,k,r);
+            int j=bay_hit(k,r);
             if (!j) continue;
             assert(j>0 && j<JACK_COUNT && r>=18 && r<204);
             x[j]+=k; y[j]+=r; ++hits[j];
@@ -121,12 +132,12 @@ static void check_rack_navigation(void)
         for (int j=1;j<JACK_COUNT;++j) {
             assert(hits[j]>700);
             x[j]/=hits[j]; y[j]/=hits[j];
-            assert(rack_hit(rack,x[j],y[j])==j);
+            assert(bay_hit(x[j],y[j])==j);
         }
         for (int step=0;step<JACK_COUNT;++step) for (int j=1;j<JACK_COUNT;++j) if (seen[j]) {
-            int h=rack_move(rack,j,1,0),v=rack_move(rack,j,0,1);
+            int h=bay_move(j,1,0),v=bay_move(j,0,1);
             assert(h!=j && v!=j && y[h]==y[j] && x[v]==x[j]);
-            assert(rack_move(rack,h,-1,0)==j && rack_move(rack,v,0,-1)==j);
+            assert(bay_move(h,-1,0)==j && bay_move(v,0,-1)==j);
             seen[h]=seen[v]=true;
         }
         for (int j=1;j<JACK_COUNT;++j) assert(seen[j]);
@@ -138,8 +149,21 @@ static void check_rack_navigation(void)
             assert(bay_draw(changed+r*N,0,r,N,8,&c,&p,true));
         }
         assert(!memcmp(screen,changed,sizeof screen));
+        for (int mode=0;mode<3;++mode) {
+            c.start=mode==1?PULSE:0; c.trace=mode==2;
+            assert(bay_draw(screen,0,0,N,N,&c,&p,true));
+            for (int j=1;j<JACK_COUNT;++j) {
+                double lo=2,hi=0;
+                for (int dy=-15;dy<-8;++dy) for (int dx=-5;dx<=5;++dx) {
+                    double v=light(screen[(y[j]+dy)*N+x[j]+dx]);
+                    if (v<lo) lo=v;
+                    if (v>hi) hi=v;
+                }
+                assert(hi/lo>=4.5);
+            }
+        }
     }
-    puts("15 rack panels: all 510 sockets reachable, reversible navigation and dense tile parity passed");
+    puts("16 panels: 544 sockets, reversible navigation, dense tile parity and legend contrast passed");
 }
 
 int main(int argc, char **argv)

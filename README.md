@@ -17,11 +17,12 @@ Press **ARP** or turn **PRESET**. The mixed list shows a category icon, the orig
 ![Mixed sounds, the Bass category and the Synths tab with Anchor selected](docs/inventory.png)
 
 - **SOUNDS → SEL LOAD** recalls the highlighted preset, including its synth and cables.
+- **SEQ MAP** previews its wiring without loading. Turn **SELECT** to step through routes, **LFO** to isolate one, then **SEQ LIST** to return.
 - **EDIT → SYNTHS → SEL SWITCH** applies only the synth. Turn PRESET or SELECT to choose one. HOME goes back to your filtered list. EDIT here switches tabs; it does not pull a cable.
 
 ## Save a sound on another rack
 
-**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** The library shows the highlighted sound's rack in the upper left before you load it.
+**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** Look below the large preset name for the category on the left and synth on the right.
 
 1. Load **F08 Glass Dice**. Press **ARP**, then **EDIT**. Turn **PRESET** one step to PRISM and press **SEL**. The four Glass Dice cables stay connected.
 2. Release the keys and wait for silence. Press **SAVE**, choose **U01** with **PRESET**, then press **SEL**. If occupied, confirm only if you want to replace it.
@@ -29,7 +30,11 @@ Press **ARP** or turn **PRESET**. The mixed list shows a category icon, the orig
 
 ![Selecting PRISM, browsing U01 Glass Dice with PRISM shown, and recalling its patch field with DRIVE, FOLDS and FOLD jacks](docs/rack-recall.png)
 
-**F01–F48** recall MS-20. **F49–F63** each recall one of the [15 alternate racks](docs/RACKS.md#module-guide). Each has its own [panel layout](docs/patchbays.png). The three highlighted sockets form the rack module. For example, on PRISM, patch **TRI → FOLDS** to sweep the harmonics.
+**F01–F48** recall MS-20. **F49–F63** each recall one of the [15 alternate racks](docs/RACKS.md#module-guide). [All 16 patchbays](docs/patchbays.png) use the MS-20 grid. The last three jacks in row five change function. On PRISM, patch **TRI → FOLDS** to sweep the harmonics.
+
+Hold a note and press **EDIT** to see the output waveform and oscillator phase. Press **ENV** for the envelope stage and level or **LFO** for the modulation cycle. Each synth has its own editor colors and instrument markings.
+
+![Wiring preview, Prism and Relay oscillators, Orbit envelope, Murmur modulation and Trestle filters](docs/editors.png)
 
 Legacy patches load on MS-20. **Back up before saving an alternate rack:** earlier firmware cannot read a bank containing an alternate-rack patch. See [format and MIDI compatibility](docs/RACKS.md#save-a-variation).
 

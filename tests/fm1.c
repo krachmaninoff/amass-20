@@ -225,10 +225,15 @@ static void startup_motion(void)
     clock_origin=ticks=0;
 }
 static void select_jack(int j) {
+    /* Step vertically in a complete column; column six skips two blanks. */
+    if (am_cursor.focus==TOTAL || am_cursor.focus==SWITCH ||
+        am_cursor.focus==MOD_OUT || am_cursor.focus==DETECT) rotate(EN_SELECT,1);
     for (int r=0;r<6;++r) {
+        int start=am_cursor.focus;
         for (int c=0;c<6;++c) {
             if (am_cursor.focus==j) { tap(B_SEL); return; }
             rotate(EN_SELECT,1);
+            if (am_cursor.focus==start) break;
         }
         rotate(EN_K1,1);
     }

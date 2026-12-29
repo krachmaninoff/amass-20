@@ -293,9 +293,12 @@ static void raster(void)
         for (int p=1;p<=PIXELS;++p) assert(frame[p]);
         library_browse(&l,1);
     }
-    /* A 15-character name must leave a gap before the synth separator. */
-    for (int y=131;y<138;++y) for (int x=150;x<158;++x)
-        assert(frame[1+y*240+x]==frame[1+126*240+52]);
+    /* The longest name fits at 2x with clear margins on both sides. */
+    for (int y=81;y<95;++y) {
+        unsigned paper=frame[1+77*240+52];
+        assert(frame[1+y*240+44]==paper && frame[1+y*240+225]==paper);
+        assert(frame[1+y*240+214]!=paper);
+    }
 }
 
 int main(void)
