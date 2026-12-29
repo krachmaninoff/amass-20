@@ -632,7 +632,8 @@ static void caption(Tile t,const Cursor *c,const Patch *p)
     unsigned rack=c->rack;
     bay_info(t,BAY_LEFT,inlet(j)?"IN":"OUT",rack_tag(rack,j),NULL,HONEY);
     bay_info(t,BAY_MID,rack && (j==MOD_IN || j==MOD_OUT)?"AUDIO":kind[jack[j].kind],NULL,NULL,BAY_WHITE);
-    if (c->confirm) bay_info(t,BAY_RIGHT,c->confirm<0?"CLEAR ALL?":"REPLACE?",NULL,NULL,HONEY);
+    if (c->confirm==CONFIRM_PULL) bay_info(t,BAY_RIGHT,"PULL?",NULL,NULL,HONEY);
+    else if (c->confirm) bay_info(t,BAY_RIGHT,c->confirm==CONFIRM_CLEAR?"CLEAR ALL?":"REPLACE?",NULL,NULL,HONEY);
     else if (c->start) {
         bay_info(t,BAY_RIGHT,rack_tag(rack,c->start),">",inlet(j)!=inlet(c->start)?rack_tag(rack,j):inlet(j)?"OUT?":"IN?",HONEY);
     } else if (inlet(j)) {
@@ -644,12 +645,17 @@ static void caption(Tile t,const Cursor *c,const Patch *p)
         bay_info(t,BAY_RIGHT,"PATCHED",number,NULL,n?MINT:BAY_WHITE);
     }
     if (c->confirm || c->start) {
-        bay_hint(t,60,"SEL",c->confirm?"CONFIRM":"CONNECT",c->confirm?HONEY:MINT);
+        bay_hint(t,60,"SEL",c->confirm==CONFIRM_PULL?"REMOVE":c->confirm?"CONFIRM":"CONNECT",c->confirm?HONEY:MINT);
         bay_hint(t,180,"HOME","CANCEL",SILVER);
     } else if (c->view==PATCH_ROUTES) {
         bay_hint(t,src?BAY_LEFT:60,"K2","NEXT",MINT);
         if (src) bay_hint(t,BAY_MID,"EDIT","PULL",SILVER);
         bay_hint(t,src?BAY_RIGHT:180,"FX","REDO",SILVER);
+    } else if (!src && c->past) {
+        bay_hint(t,BAY_LEFT,"SEL","PATCH",MINT);
+        if (c->trace) bay_hint(t,BAY_MID,"LFO","SHOW ALL",SILVER);
+        else bay_hint(t,BAY_MID,"K2","NEXT",SILVER);
+        bay_hint(t,BAY_RIGHT,"FX","UNDO",HONEY);
     } else if (src || c->trace) {
         bay_hint(t,src?BAY_LEFT:60,"SEL",src?"REWIRE":"PATCH",MINT);
         if (src) bay_hint(t,BAY_MID,"EDIT","PULL",SILVER);
@@ -1124,7 +1130,7 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
     else rect(t,0,0,240,240,COAL);
     rect(t,0,0,240,26,BLACK);
     rect(t,0,26,240,11,COAL);
-    label(t,8,9,"PATCHBAY SYNTH",1,HONEY);
+    label(t,8,9,"CHOOSE SYNTH",1,HONEY);
     label(t,125,9,"ON",1,SILVER); label(t,148,9,racks[active].name,1,MINT);
     for (unsigned i=0;i<RACK_COUNT;++i)
         rect(t,9+14*i,30,11,4,i==choice?ink:i==active?MINT:STEEL);
@@ -1132,7 +1138,7 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
     label(t,18,57,r->name,2,ink);
     rack_emblem(t,choice,158,57,4,ink);
     label(t,18,83,r->circuit,1,BONE);
-    label(t,18,103,"SELECT BROWSE",1,SILVER);
+    label(t,18,103,"TURN SELECT",1,SILVER);
     label(t,138,103,choice==active?"CURRENT":"SAVE WITH PATCH",1,ink);
     const char *names[]={r->signal,r->control,r->output};
     for (int i=0;i<3;++i) {
@@ -1147,7 +1153,7 @@ void rack_picker_draw(uint16_t *pixels,unsigned choice,unsigned active)
     rect(t,0,184,240,56,BLACK);
     center(t,120,190,rack_family[choice],1,BONE);
     center(t,120,205,r->tip,1,ink);
-    bay_hint(t,60,"SEL","APPLY",MINT); bay_hint(t,180,"HOME","CANCEL",SILVER);
+    bay_hint(t,60,"SEL","USE SYNTH",MINT); bay_hint(t,180,"HOME","CANCEL",SILVER);
 }
 
 void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
@@ -1156,7 +1162,9 @@ void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
     Tile t={pixels,0,0,240,240};
     rect(t,0,0,240,240,COAL);
     rect(t,0,0,240,26,BLACK);
-    label(t,8,9,"AMASS-20",1,HONEY); label(t,104,9,"PORTS AND AUDIO",1,BONE);
+    label(t,8,9,"SETUP",1,HONEY);
+    rect(t,53,4,181,17,MINT);
+    center(t,143,9,"TURN SELECT TO CHANGE SYNTH",1,BLACK);
     label(t,10,37,"USB MIDI",1,SILVER);
     label(t,103,37,host?(linked?"HOST CONNECTED":"HOST SEARCH"):"DEVICE",1,MINT);
     label(t,10,55,"TRS MIDI",1,SILVER); label(t,103,55,"INPUT",1,MINT);
@@ -1168,8 +1176,6 @@ void setup_draw(uint16_t *pixels,bool host,bool linked,bool esp,bool blocked,
     rect(t,10,135,220,8,BLACK); rect(t,10,135,(int)load,8,load>165?HONEY:MINT);
     rect(t,175,132,1,14,BONE);
     label(t,10,154,overruns?"BLOCK OVERRUN":"NO BLOCK OVERRUN",1,overruns?HONEY:SILVER);
-    rect(t,119,150,112,15,MINT);
-    center(t,175,154,"TURN SELECT  RACK",1,BLACK);
     label(t,10,177,host?"SEL  RETURN TO DEVICE":"SEL  HOST WITH EXTERNAL POWER",1,HONEY);
     label(t,10,192,host?"ENV SETTINGS   LFO ESP":"EDIT USB IN   ENV SETTINGS   LFO ESP",1,BONE);
     rect(t,0,211,240,29,BLACK);

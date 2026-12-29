@@ -33,6 +33,7 @@ typedef struct {
     unsigned rack; /* Display context only. Never encoded with Patch. */
 } Cursor;
 enum Action { SELECT_JACK, PULL, CANCEL, UNDO, CLEAR, REDO=12 };
+enum { CONFIRM_CLEAR=-1, CONFIRM_PULL=-2 }; /* positive: replace input ID */
 void patch_step(Cursor *c,const Patch *p,int delta);
 void focus_jack(Cursor *c, int j);
 bool operate(Cursor *c, Patch *p, enum Action action);

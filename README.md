@@ -6,7 +6,7 @@ AMASS-20 is an independent digital replica of the Korg MS-20 for the M-VAVE FM-1
 
 **Rack preview:** This development build adds 15 optional patchbay synths alongside the default MS-20, for **63 factory sounds and 16 user slots**. Use the [offline player](#play-on-a-computer) to try the racks. The hosted player and published v1.2.1 firmware predate this feature.
 
-Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noise into sample-and-hold. Each new value changes both pitch and brightness. Remove the cable from **FREQ** and the pitch settles while the filter keeps stepping. Press **FX** to undo.
+Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noise into sample-and-hold. Each new value changes both pitch and brightness. Select **FREQ**, press **EDIT**, then **SEL** to remove its cable. The pitch settles while the filter keeps stepping. Press **FX** to undo.
 
 ![Native display captures: Glass Dice patch field, filters, oscillator, envelope, modulation and F50 Lunar Dust in the Orbit library](docs/pages.png)
 
@@ -33,9 +33,9 @@ uv run --no-project --with ziglang==0.14.1 python -m ziglang version
 python -B tools/companion.py
 ```
 
-Open `build/AMASS-20.html` in a desktop browser at low volume. The player starts automatically. Hold **A** or press an on-screen key to play. Click a page thumbnail to open it. **Display** enlarges the screen. Under **Settings → Patchbay synth**, choose a rack and click **Apply rack**. The separate sound menu shows each preset's rack.
+Open `build/AMASS-20.html` in a desktop browser at low volume. The player starts automatically. Hold **A** or press an on-screen key to play. Click a page thumbnail to open it. **Display** enlarges the screen. Click **Synth**, choose a rack and click **Apply rack**. The separate sound menu shows each preset's rack.
 
-In the patch field, turn **SELECT** for the column and **K1** for the row. Press **SEL** at each end of a cable, or drag between jacks. Right-click an input to disconnect. Press **LFO** to isolate a route. **Settings** includes MIDI input, sound controls and bank files. Store captures a sound in tab memory. **Export bank** before closing the tab.
+In the patch field, turn **SELECT** for the column and **K1** for the row. Press **SEL** at each end of a cable, or drag between jacks. Right-click a connected input, then press **SEL** to disconnect or **HOME** to cancel. Press **LFO** to isolate a route. **Settings** includes MIDI input, sound controls and bank files. Store captures a sound in tab memory. **Export bank** before closing the tab.
 
 For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 python tools/play.py`. Use **F11** or **Shift+F11** to change racks, **F6** to browse presets, **Tab** for the map, **F2** to isolate, **Enter** to load and **F12** to mute. Back up `presets/user.am20bank` and its `.bak` copy. Neither program writes to an FM-1.
 
@@ -52,7 +52,8 @@ See [patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Ba
 | EDIT / ENV / LFO from filters | Open oscillators, envelopes or modulation and external signal processor pages. ALGO cycles all eight edit pages. |
 | SEQ from filters | Open the patch field. SELECT and K1 move between jacks. SEL picks either end, then confirms the other. K2 steps through connected inputs. |
 | K3 in the patch field | Cycle Patch, Probe and Routes. FX undoes on Patch and Probe; FX redoes on Routes. |
-| EDIT / LFO in the patch field | Pull the selected input / isolate. SEQ in this view requests a full clear; HOME cancels. |
+| EDIT in the patch field | Request cable removal. SEL removes it, HOME cancels, FX undoes the removal. |
+| LFO / SEQ in the patch field | Isolate a route / request a full clear. HOME cancels. |
 | ARP → ENV | Browse ten patch recipes with K1. SEL loads the example and selects the relevant jack. |
 | GLO → LFO | ESP monitor. Turn SELECT for fast or smoothed tracking. |
 | GLO → ENV | Preferences, optional MIDI feedback and USB patch transfer. SAVE twice when quiet to persist settings. |

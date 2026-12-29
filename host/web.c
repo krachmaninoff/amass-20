@@ -162,7 +162,7 @@ const uint16_t *web_rack_card(unsigned id)
 }
 const char *web_rack_tip(void) { return racks[programs.rack].tip; }
 unsigned web_from(int id) { return inlet(id)?voice.sound.cables.from[id]:0; }
-int web_confirm(void) { return cursor.confirm!=0; }
+int web_confirm(void) { return cursor.confirm; }
 int web_pending(void) { return cursor.start || cursor.confirm; }
 int web_index(void) { return programs.index; }
 int web_wiring(void) { return programs.wiring; }

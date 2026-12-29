@@ -30,7 +30,7 @@ p,summary,#message {font-size:13px;color:#b8c5c6;margin:9px 0}
 </style>
 <body>
 <header><h1 class="identity" aria-label="AMASS-20">AMASS-20</h1><select id="preset" aria-label="Sound"></select><button id="load">Load</button>
-<button id="zoom">Display</button><button id="settings">Settings</button></header>
+<button id="synth">Synth: MS-20</button><button id="zoom">Display</button><button id="settings">Settings</button></header>
 <main><section class="stage">
 <div class="instrument" id="instrument" aria-label="FM-1 instrument panel">
 <svg class="case" viewBox="0 0 1060 640" aria-hidden="true">
@@ -108,7 +108,7 @@ function refresh(){
   for(let i=1;i<=15;i++){
     const from=w.web_from(i);if(!from)continue;
     const b=document.createElement('button');b.textContent=text(w.web_tag(from))+' → '+text(w.web_tag(i))+' ×';
-    b.title='Pull this cable';b.onclick=()=>{show(0);w.web_pull(i);refresh()};$('routes').append(b);
+    b.title='Request cable removal';b.onclick=()=>{show(0);w.web_pull(i);refresh();face.scrollIntoView({block:'center'})};$('routes').append(b);
   }
 }
 function show(n){closeLibrary();$('learn').value=-1;$('page').value=n;w.web_page(+n);refresh()}
@@ -222,12 +222,12 @@ function connect(){
     };
   };
   face.oncontextmenu=e=>e.preventDefault();
-  face.onpointerdown=e=>{if(!e.isPrimary||w.web_mode(0))return;drag=hit(e);if(!drag)return;
+  face.onpointerdown=e=>{if(!e.isPrimary||w.web_mode(0)||w.web_confirm()<0)return;drag=hit(e);if(!drag)return;
     if(e.button===2){w.action(1);drag=0;refresh();return}face.setPointerCapture(e.pointerId);screen()};
   face.onpointercancel=()=>{drag=0;w.action(2);screen()};
   face.onpointerup=e=>{if(!drag||!e.isPrimary)return;const end=hit(e);
     if(end===drag)w.action(0);else if(!end)w.action(2);else w.web_pair(drag,end);
-    drag=0;if(w.web_confirm())w.action(confirm('Replace the existing cable?')?0:2);refresh()};
+    drag=0;if(w.web_confirm()>0)w.action(confirm('Replace the existing cable?')?0:2);refresh()};
   $('solo').onclick=()=>{show(0);w.action(6);refresh()};
   $('page').onchange=e=>show(e.target.value);panel();
   $('panic').onclick=()=>{stop();msg('Muted. Play a note to resume.')};

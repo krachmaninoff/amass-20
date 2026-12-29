@@ -58,6 +58,20 @@ expect focus 6
 expect preset 7
 expect patches 4
 shot glass.png
+tap EDIT
+wait 250
+expect patches 4
+shot pull-confirm.png
+tap HOME
+expect patches 4
+tap EDIT
+tap SEL
+wait 250
+expect patches 3
+shot pull-undo.png
+tap FX
+wait 250
+expect patches 4
 turn K2 1
 expect focus 11
 turn K2 -1

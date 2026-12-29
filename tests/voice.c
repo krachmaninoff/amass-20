@@ -166,7 +166,13 @@ static void check_field(void)
     operate(&c,&p,CANCEL);
     assert(p.from[SAMPLE_IN]==PINK && !c.start);
     focus_jack(&c,SAMPLE_IN);
-    assert(operate(&c,&p,PULL) && !p.from[SAMPLE_IN]);
+    assert(!operate(&c,&p,PULL) && p.from[SAMPLE_IN]==PINK && c.confirm==CONFIRM_PULL);
+    assert(!operate(&c,&p,PULL) && p.from[SAMPLE_IN]==PINK);
+    assert(!operate(&c,&p,CANCEL) && !c.confirm && p.from[SAMPLE_IN]==PINK);
+    assert(!operate(&c,&p,PULL));
+    focus_jack(&c,CLOCK_IN); assert(!c.confirm && p.from[SAMPLE_IN]==PINK);
+    focus_jack(&c,SAMPLE_IN); assert(!operate(&c,&p,PULL));
+    assert(operate(&c,&p,SELECT_JACK) && !p.from[SAMPLE_IN]);
     assert(operate(&c,&p,UNDO) && p.from[SAMPLE_IN]==PINK);
     patch_set(&p,CLOCK_IN,PULSE,false);
     patch_set(&p,LP_CV,HOLD,false);
@@ -186,7 +192,7 @@ static void check_field(void)
     for (int i=0;i<20;++i) {
         focus_jack(&c,WHEEL); assert(!operate(&c,&p,SELECT_JACK));
         focus_jack(&c,FREQ); assert(operate(&c,&p,SELECT_JACK));
-        assert(operate(&c,&p,PULL));
+        assert(!operate(&c,&p,PULL) && operate(&c,&p,SELECT_JACK));
     }
     for (int i=0;i<PATCH_DEPTH;++i) assert(operate(&c,&p,UNDO));
     assert(!operate(&c,&p,UNDO));

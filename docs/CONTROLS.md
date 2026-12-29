@@ -16,9 +16,11 @@ Turn **K3** to switch views. **K2** visits connected inputs, and **K4** moves th
 
 | View | What it shows | FX |
 |---|---|---|
-| Patch | Cable grid. EDIT pulls a cable; LFO isolates a route visually. | Undo |
+| Patch | Cable grid. EDIT requests removal; LFO isolates a route visually. | Undo |
 | Probe | Selected jack's signed virtual voltage, normal source and override, or all destinations. Values are point samples, not RMS or physical voltages. | Undo |
 | Routes | One line per cable, with the original normal beside it. | Redo |
+
+To remove one cable, use **K2** to select a connected input and press **EDIT**. At **PULL?**, press **SEL** to remove or **HOME** to keep it. Press **FX** immediately after removal to restore it. Confirmed removals in Routes return to Patch so FX undoes the change. On the Python desktop use Delete, Enter to confirm, Escape to cancel and Backspace to undo.
 
 History keeps twelve wiring changes, including confirmed clear-all. Editing after undo drops later steps. Loading a new sound starts fresh. **SEQ** while already in the field requests clear-all; **SEL** confirms.
 
@@ -26,7 +28,7 @@ History keeps twelve wiring changes, including confirmed clear-all. Editing afte
 
 **ARP → ENV** opens the recipe book. **K1** or **PRESET** selects a lesson. Read PATH, TRY and LISTEN, then **SEL** loads the example with the relevant jack focused. A second press is required to discard unsaved edits. **HOME** backs out. Recipes use the original factory sounds and leave all 16 user slots available.
 
-Try **Random Steps**: hold a note and press EDIT to remove HOLD from FREQ. The pitch settles while the filter continues stepping. Press FX to undo. Try **Wind Machine** to monitor the internal noise source, or **External Follower** with a single pitched USB signal. After panic, play a note to resume processing.
+Try **Random Steps**: hold a note and press EDIT then SEL to remove HOLD from FREQ. The pitch settles while the filter continues stepping. Press FX to undo. Try **Wind Machine** to monitor the internal noise source, or **External Follower** with a single pitched USB signal. After panic, play a note to resume processing.
 
 The Web Player supports the patch views and recipe book. Its settings and sound bank live in the tab. Hardware I/O and saved global preferences below are FM-1 functions.
 

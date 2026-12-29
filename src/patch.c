@@ -82,13 +82,19 @@ bool operate(Cursor *c, Patch *p, enum Action action)
         c->start=c->confirm=0;
         return false;
     }
-    if (action==CLEAR || (action==SELECT_JACK && c->confirm==-1)) {
-        if (c->confirm!=-1) {
+    if (c->confirm==CONFIRM_PULL) {
+        if (action!=SELECT_JACK) return false;
+        c->confirm=0;
+        if (!patch_set(p,j,NORMAL,true)) return false;
+        if (c->view==PATCH_ROUTES) c->view=PATCH_GRID; /* FX now undoes the pull. */
+    } else if (action==CLEAR || (action==SELECT_JACK && c->confirm==CONFIRM_CLEAR)) {
+        if (c->confirm!=CONFIRM_CLEAR) {
             c->start=0;
-            c->confirm=-1;
+            c->confirm=CONFIRM_CLEAR;
             return false;
         }
         *p=(Patch){0};
+        if (c->view==PATCH_ROUTES) c->view=PATCH_GRID;
     } else if (action==UNDO || action==REDO) {
         if (action==UNDO) {
             if (!c->past) return false;
@@ -99,8 +105,9 @@ bool operate(Cursor *c, Patch *p, enum Action action)
         if (action==REDO) { ++c->past; --c->future; }
         c->start=c->confirm=0;
         return true;
-    } else if (action==PULL && inlet(j)) {
-        if (!patch_set(p,j,NORMAL,true)) return false;
+    } else if (action==PULL && inlet(j) && !c->start && !c->confirm && p->from[j]) {
+        c->confirm=CONFIRM_PULL;
+        return false;
     } else if (action==SELECT_JACK && (inlet(j) || outlet(j))) {
         if (!c->start) {
             c->start=j;

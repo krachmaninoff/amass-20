@@ -9,7 +9,7 @@ The MS-20 is the startup rack unless you enable startup preset recall. The other
 3. Try **Prism**. Connect TRI to FOLDS. Turn K3 to Probe to watch the control voltage, then return to Patch. Switch to **Orbit** and the same cable now drives INDEX. Turn the MG rate up from HOME → LFO → K1.
 4. Choose **MS-20** to return to the original circuit. The cable is now connected to CTRL. You can still undo it. Switching racks alone never changes a program, its edited flag or its history.
 
-In the offline **Web Player**, open Settings → Patchbay synth, select a rack and click **Apply rack**. The preview changes before the sound does. Finish any pending cable or preset confirmation first. In the Python desktop instrument use **F11** to advance or **Shift+F11** to go back.
+In the offline **Web Player**, click **Synth** at the top, choose a rack and click **Apply rack**. The preview changes before the sound does. Finish any pending cable or preset confirmation first. In the Python desktop instrument use **F11** to advance or **Shift+F11** to go back.
 
 ## Module guide
 

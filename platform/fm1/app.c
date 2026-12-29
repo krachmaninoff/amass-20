@@ -1011,7 +1011,7 @@ void app_input_only(void)
         }
         else if (AM_TAP(B_EDIT)) edit=operate(&am_cursor,&am_edit.cables,PULL);
         else if (AM_TAP(B_FX)) edit=operate(&am_cursor,&am_edit.cables,am_cursor.view==PATCH_ROUTES?REDO:UNDO);
-        else if (AM_TAP(B_SEQ) && was_patch && am_cursor.confirm!=-1)
+        else if (AM_TAP(B_SEQ) && was_patch && !am_cursor.confirm)
             edit=operate(&am_cursor,&am_edit.cables,CLEAR);
     } else {
         for (int k=0;k<4;++k) if (d[EN_K1+k]) {

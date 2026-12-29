@@ -9,6 +9,7 @@ function updateMap(){
   const view=saving?'Save':mode?(w.web_wiring()?'Wiring preview':'Preset browser'):text(w.web_page_name(page));
   const lesson=w.web_recipe(0)>=0;
   const rack=w.current_rack();
+  $('synth').textContent='Synth: '+text(w.rack_name(rack));
   $('mode').textContent=(rack?text(w.rack_name(rack))+' · ':'')+(lesson?'Patch recipes':patch?['Patch field','Probe','Routes'][w.web_mode(0)]:view);
   const knobs={master:'Output volume',select:saving?null:mode?'Inspect a route':patch?'Move across columns':null,
     presets:saving?'Choose a user slot':'Browse sounds',algorithm:saving?null:mode?'Jump sound groups':'Cycle sound pages'};
@@ -18,10 +19,13 @@ function updateMap(){
   const buttons={home:mode?(w.web_wiring()?'Back to list':'Cancel'):(w.web_pending()?'Cancel wiring':'Return to filters'),
     sel:saving?'Confirm save':mode?'Load selected sound':patch?(w.web_confirm()?'Confirm change':'Choose cable end'):'Open patch field',
     patch:saving?null:mode?(w.web_wiring()?'Show list':'Preview wiring'):patch?'Request clear all':'Open patch field',
-    undo:mode?null:patch?(w.web_mode(0)===2?'Redo wiring':'Undo wiring'):'Hold for fine steps',osc:mode?null:patch?'Pull selected cable':'Oscillator pages',
+    undo:mode?null:patch?(w.web_mode(0)===2?'Redo wiring':'Undo wiring'):'Hold for fine steps',osc:mode?null:patch?'Request cable removal':'Oscillator pages',
     env:saving?null:mode?'Patch recipes':'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
   if(lesson){knobs.select=knobs.algorithm=buttons.patch=buttons.mg=null;knobs.presets='Browse recipes';buttons.env=buttons.home='Back to library'}
   const play={arp:'Open preset browser',store:'Save in this tab',glo:'Open browser settings',panic:'Panic · silence',sw:'Hold switch · Space',lower:'Octave down',higher:'Octave up'};
+  if(patch && w.web_confirm()===-2){
+    buttons.sel='Remove cable';buttons.home='Keep cable';buttons.osc=buttons.undo=buttons.patch=null;
+  }
   for(const [list,entries] of [['dial-map',knobs],['button-map',buttons],['play-map',play]]){
     const dl=$(list);dl.replaceChildren();
     for(const [id,action] of Object.entries(entries)){
@@ -87,7 +91,7 @@ function rackSettings(){
       status.textContent='Finish the cable or close the preset browser first.';return;
     }
     refresh();preview();msg(status.textContent);
-    $('apply-rack').focus();
+    $('synth').focus({preventScroll:true});$('instrument').scrollIntoView({block:'nearest'});
   };
   preview();
 }
@@ -144,7 +148,7 @@ function panel(){
     if(w.desk_mode())w.desk_trace(0);else if(page())show(0);else if(!w.web_confirm())w.action(4);refresh();
   };
   rackSettings();
-  $('glo').onclick=()=>{$('desk').open=true;$('rack').scrollIntoView({block:'center'});msg('Browser settings · USB roles and clock require hardware.')};
+  $('synth').onclick=$('glo').onclick=()=>{$('desk').open=true;$('rack').scrollIntoView({block:'center'});$('rack').focus({preventScroll:true})};
   button($('undo'),held=>{fine=held});
   $('undo').onclick=()=>{if(!page())w.action(w.web_mode(0)===2?12:3);refresh()};
   for(const [id,base] of [['osc',2],['env',6],['mg',8]])$(id).onclick=()=>{

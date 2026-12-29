@@ -185,7 +185,7 @@ def build():
         ('K4', 'Set the manual wheel position.'),
         ('SEL', 'Press at each jack to connect the two ends.'),
         ('LFO', 'Isolate the selected route.'),
-        ('EDIT', 'Pull the cable from the selected input.'),
+        ('EDIT', 'Pull cable? SEL removes, HOME cancels.'),
         ('FX', 'Undo wiring. In Routes, redo (12 steps).'),
         ('SEQ', 'Request clear-all. Confirm with SEL.'),
         ('HOME', 'Cancel the pending operation.'),
@@ -289,7 +289,7 @@ def build():
         for n,line in enumerate(lines):
             text(x+86, y+43+n*10.4, line, 8.7, end=x+266)
         page.draw_line((x+80,y+80),(x+266,y+80),color=PALE,width=1)
-    text(28, 797, 'Patch field: K4 moves WHEEL. TRI and PULS are the modulation generator outputs. EDIT pulls a cable. FX undoes the change.', 8.5, 'hebo', TEAL)
+    text(28, 797, 'K4 moves WHEEL. TRI and PULS are modulation outputs. EDIT then SEL pulls a cable. HOME cancels. FX undoes.', 8.5, 'hebo', TEAL)
     footer(2)
     doc.save(DEST, garbage=4, deflate=True, no_new_id=True)
     doc.close()

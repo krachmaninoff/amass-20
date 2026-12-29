@@ -50,6 +50,7 @@ def bank_fixture(path):
     first=path.read_bytes()
     assert len(first)==lib.desk_bytes()
     lib.action(PULL)
+    lib.action(PATCH)
     changed=records.encode(lib)
     assert edited!=changed and lib.desk_dirty()
     lib.desk_open(0)
@@ -124,6 +125,7 @@ def fixture(directory):
                 patched=records.encode(lib)
             if i == 300:
                 lib.action(PULL)
+                lib.action(PATCH)
             if i == 380:
                 lib.note(0,-1)
             out.writeframesraw(block())

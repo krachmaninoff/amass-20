@@ -428,14 +428,16 @@ static void living_patchbay(void)
     }
     tap(B_ARP); tap(B_ENV); rotate(EN_K1,1-am_ui.lesson); tap(B_SEL); block();
     assert(am_cursor.focus==FREQ && am_edit.cables.from[FREQ]==HOLD);
-    tap(B_EDIT); rotate(EN_K2,1); int other=am_cursor.focus;
+    tap(B_EDIT); block(); assert(am_cursor.confirm==CONFIRM_PULL && am_audio.target.cables.from[FREQ]==HOLD && !am_lib.dirty);
+    tap(B_HOME); assert(!am_cursor.confirm && am_edit.cables.from[FREQ]==HOLD);
+    tap(B_EDIT); tap(B_SEL); rotate(EN_K2,1); int other=am_cursor.focus;
     assert(other!=FREQ && am_edit.cables.from[other]);
-    tap(B_EDIT); tap(B_FX); tap(B_FX);
+    tap(B_EDIT); tap(B_SEL); tap(B_FX); tap(B_FX);
     assert(am_edit.cables.from[other] && am_edit.cables.from[FREQ]==HOLD);
     rotate(EN_K3,1); assert(am_cursor.view==PATCH_PROBE); am_draw();
     rotate(EN_K3,1); assert(am_cursor.view==PATCH_ROUTES); am_draw();
     tap(B_FX); assert(!am_edit.cables.from[FREQ]);
-    tap(B_EDIT); assert(!am_cursor.future);
+    tap(B_EDIT); tap(B_SEL); assert(!am_cursor.future && am_cursor.view==PATCH_GRID);
     tap(B_ARP); tap(B_ENV); rotate(EN_K1,1); tap(B_SEL);
     assert(am_lib.status==LIB_DISCARD && am_ui.recipes);
     tap(B_HOME); tap(B_HOME); assert(am_lib.dirty && !am_edit.cables.from[FREQ]);
@@ -502,7 +504,7 @@ static void rack_switches(void)
     memset(flash,255,sizeof flash); boot();
     assert(!am_lib.rack && !am_audio.rack);
     rotate(EN_PRESET,7); tap(B_SEL); block();
-    tap(B_EDIT); block();
+    tap(B_EDIT); tap(B_SEL); block();
     Sound edited=am_edit;
     unsigned history=am_cursor.past, before=writes;
     assert(history && am_lib.dirty);
