@@ -24,10 +24,10 @@ def build(name, sources, shared=False):
 
 
 CORE = [f'src/{module}.c' for module in ('midi','filter','esp','panel','patch','voice','controls',
-                                       'factory','bank','engine','library')]
+                                       'factory','bank','engine','library','rack')]
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ['midi', 'filter', 'esp', 'panel', 'voice','factory','bank','engine','library','reference','ring','calibration','analog']:
+    for name in sys.argv[1:] or ['midi', 'filter', 'esp', 'panel', 'voice','factory','bank','engine','library','reference','ring','calibration','analog','racks']:
         sources = [f'src/{name}.c'] if name in ('midi','filter','esp') else CORE
         if name=='fm1':
             sources = ['-DPLAT_HOST', '-Ibuild/fm1-base/include', *CORE]

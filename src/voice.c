@@ -1,5 +1,6 @@
 #include "voice.h"
 #include <math.h>
+#include <string.h>
 
 /* Use the entire 0..8 V tap without clipping the last three keys. The service
    manual specifies octave ratios; 1 V on the lowest C is our normalization. */
@@ -28,6 +29,15 @@ void voice_init(Voice *v,float rate,uint32_t seed)
     v->volts[PULSE]=5; /* Phase zero is high, including the first cable read. */
     v->volts[KEY_CV]=220/hz_per_volt;
     v->color.seed=(seed^0x45d9f3bu)|1u;
+}
+
+void voice_rack(Voice *v,unsigned id)
+{
+    if (id>=RACK_COUNT || id==v->rack.id) return;
+    memset(&v->rack,0,sizeof v->rack);
+    v->rack.id=id;
+    v->volts[MOD_OUT]=0;
+    v->fade[MOD_IN]=v->fade[MOD_GAIN]=0;
 }
 
 bool voice_patch(Voice *v,Patch p)
@@ -257,7 +267,16 @@ float voice_sample(Voice *v,float wheel,bool pressed,float external)
     float gain=limit(b+.2f*read_in(v,INITIAL,0),0,1);
     bool clock=read_in(v,CLOCK_IN,5)<=.1f;
     float sample=read_in(v,SAMPLE_IN,0);
-    float mod=read_in(v,MOD_IN,0)*(.2f*read_in(v,MOD_GAIN,5*a));
+    unsigned rack=v->rack.id;
+    float mod=0,signal=0,control=0;
+    if (rack) {
+        const RackSpec *spec=&racks[rack];
+        /* Patch inputs sample old outputs before this tick publishes new ones.
+           The internal oscillator feed is filled in below, after synthesis. */
+        if (spec->normal_signal || s->cables.from[MOD_IN])
+            signal=read_in(v,MOD_IN,o[spec->normal_signal]);
+        control=read_in(v,MOD_GAIN,o[spec->normal_control]);
+    } else mod=read_in(v,MOD_IN,0)*(.2f*read_in(v,MOD_GAIN,5*a));
     float ext=read_in(v,AUDIO_IN,0);
     float esp=read_in(v,ESP_IN,external);
     /* No further cable reads below this point. */
@@ -319,10 +338,32 @@ float voice_sample(Voice *v,float wheel,bool pressed,float external)
     if (s->wave2==2) two+=color*.75f;
     v->phase1=advance(v->phase1,d1); v->phase2=advance(v->phase2,d2);
     float mixed=.5f*(one*s->mix1+two*s->mix2)+ext/1.5f;
+    if (rack) {
+        if (!racks[rack].normal_signal && !s->cables.from[MOD_IN])
+            signal=read_in(v,MOD_IN,2.5f*two);
+        RackFrame frame={p,d1,one,limit(signal*.4f,-1,1),control*.2f,width,r};
+        float tap=rack_sample(&v->rack,&frame);
+        o[MOD_OUT]=2.5f*tap;
+        /* The expansion replaces the first oscillator bus, leaving a separate
+           dry second oscillator and the external return available for mixing. */
+        mixed=.5f*(tap*s->mix1+two*s->mix2)+ext/1.5f;
+    }
     float high=f->hp_hz*exp2f(2*(total*s->hp_mg+hp*s->hp_eg));
     float low=f->lp_hz*exp2f(2*(total*s->lp_mg+lp*s->lp_eg));
-    float x=am_filter_driven(&v->hp,mixed,high,f->hp_peak,r,1,f->model,v->color.drive);
-    x=am_filter_driven(&v->lp,x,low,f->lp_peak,r,0,f->model,v->color.drive)*gain;
+    float x;
+    if (rack==RACK_CHOIR || rack==RACK_VOWEL || rack==RACK_SWARM) {
+        /* Parallel high and low bands retain the middle when cutoffs cross. */
+        float upper=am_filter_driven(&v->hp,mixed,high,f->hp_peak,r,1,f->model,v->color.drive);
+        float lower=am_filter_driven(&v->lp,mixed,low,f->lp_peak,r,0,f->model,v->color.drive);
+        x=.55f*(upper+lower)*gain;
+    } else if (rack==RACK_PLUCK || rack==RACK_REED || rack==RACK_BELL || rack==RACK_GONG) {
+        /* Damping before the high-pass resonator. */
+        x=am_filter_driven(&v->lp,mixed,low,f->lp_peak,r,0,f->model,v->color.drive);
+        x=am_filter_driven(&v->hp,x,high,f->hp_peak,r,1,f->model,v->color.drive)*gain;
+    } else {
+        x=am_filter_driven(&v->hp,mixed,high,f->hp_peak,r,1,f->model,v->color.drive);
+        x=am_filter_driven(&v->lp,x,low,f->lp_peak,r,0,f->model,v->color.drive)*gain;
+    }
     v->dc=x-v->last+.9993f*v->dc;
     v->last=x;
     if (fabsf(v->dc)<1e-20f) v->dc=0;

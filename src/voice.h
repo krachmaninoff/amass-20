@@ -4,6 +4,7 @@
 #include "filter.h"
 #include "esp.h"
 #include "panel.h"
+#include "rack.h"
 
 typedef struct {
     Patch cables;
@@ -38,6 +39,7 @@ typedef struct {
     AnalogState color;
     bool stable_pitch;
     float tracked_hz;
+    RackState rack;
 } Voice;
 static inline void voice_signals(const Voice *v,PanelSignals *s)
 {
@@ -51,6 +53,7 @@ static inline void voice_signals(const Voice *v,PanelSignals *s)
 }
 Sound initial_sound(void);
 void voice_init(Voice *v, float rate, uint32_t seed);
+void voice_rack(Voice *v,unsigned id);
 /* Single owner: call between render blocks with UI-validated parameter ranges. */
 bool voice_patch(Voice *v, Patch cables);
 void voice_note(Voice *v, int note);

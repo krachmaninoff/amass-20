@@ -39,6 +39,13 @@ void engine_sound(Engine *e, const Sound *s)
     ++e->invalid_sounds;
 }
 
+void engine_rack(Engine *e,unsigned id)
+{
+    if (id>=RACK_COUNT || id==e->rack) return;
+    e->rack=id;
+    e->pending=true;
+}
+
 /* Blend complete outputs instead of changing the meaning of cable values
  * mid-graph. Finish each transition before adopting the latest pending edit. */
 static void adopt(Engine *e)
@@ -46,7 +53,7 @@ static void adopt(Engine *e)
     Sound *s = &e->voice.sound;
     e->pending = false;
     if (e->started && !e->muted) {
-        bool changed = memcmp(&s->cables, &e->target.cables, sizeof(Patch)) != 0;
+        bool changed = e->voice.rack.id!=e->rack || memcmp(&s->cables, &e->target.cables, sizeof(Patch)) != 0;
         for (int i = 0; i < PARAMS && !changed; ++i)
             changed = control_get(s, i) != control_get(&e->target, i);
         if (changed) {
@@ -55,6 +62,7 @@ static void adopt(Engine *e)
         }
     }
     *s = e->target;
+    voice_rack(&e->voice,e->rack);
 }
 
 static void silence(Engine *e)
@@ -63,6 +71,7 @@ static void silence(Engine *e)
         Analog analog=e->voice.analog;
         bool stable=e->voice.stable_pitch;
         voice_init(&e->voice, e->voice.rate, 1978);
+        voice_rack(&e->voice,e->rack);
         e->voice.stable_pitch=stable;
         e->voice.analog=analog;
         e->voice.sound = e->target;
