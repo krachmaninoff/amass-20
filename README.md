@@ -1,12 +1,28 @@
 # <img src="docs/boot-logo.png" alt="AMASS-20" width="368"> for M-VAVE FM-1
 
-**[Play in your browser](https://krachmaninoff.github.io/amass-20/) · [Printable cheat sheet](docs/AMASS-20-cheat-sheet.pdf) · [Play offline](#play-on-a-computer) · [Controls](#controls) · [Installation](#installation) · [Build from source](#build-from-source)**
+**[Play v1.2.1 online](https://krachmaninoff.github.io/amass-20/) · [Printable cheat sheet](docs/AMASS-20-cheat-sheet.pdf) · [Rack guide](docs/RACKS.md) · [Play offline](#play-on-a-computer) · [Installation](#installation) · [Build from source](#build-from-source)**
 
 AMASS-20 is an independent digital replica of the Korg MS-20 for the M-VAVE FM-1. Mix two oscillators, push a resonant high-pass filter into a low-pass filter, and change the signal path with virtual patch cables.
 
-Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noise into sample-and-hold. Each new value changes both pitch and brightness. Remove the cable from **FREQ** and the pitch settles while the filter keeps stepping. Undo to bring the melody back.
+**Rack preview:** This development build adds 15 optional patchbay synths alongside the default MS-20, for **63 factory sounds and 16 user slots**. Use the [offline player](#play-on-a-computer) to try the racks. The hosted player and published v1.2.1 firmware predate this feature.
 
-![AMASS-20 firmware pages: patch field, filters, oscillator, envelope, modulation and preset library](docs/pages.png)
+Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noise into sample-and-hold. Each new value changes both pitch and brightness. Remove the cable from **FREQ** and the pitch settles while the filter keeps stepping. Press **FX** to undo.
+
+![Native display captures: Glass Dice patch field, filters, oscillator, envelope, modulation and F50 Lunar Dust in the Orbit library](docs/pages.png)
+
+## Save a sound on another rack
+
+**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** The library shows the highlighted sound's rack in the upper left before you load it.
+
+1. Load **F08 Glass Dice**. Press **GLO**, **turn SELECT** to PRISM, then press **SEL** to apply. HOME cancels. In setup, pressing SEL before turning SELECT switches USB roles instead.
+2. Release the keys and wait for silence. Press **SAVE**, choose **U01** with **PRESET**, then press **SEL**. If occupied, confirm only if you want to replace it.
+3. Load **F08** to hear the MS-20 original, then **U01** to hear your PRISM variation. To change U01 again, switch to another rack and save over U01.
+
+![Selecting PRISM, browsing U01 Glass Dice with PRISM shown, and recalling its patch field with DRIVE, FOLDS and FOLD jacks](docs/rack-recall.png)
+
+**F01–F48** recall MS-20. **F49–F63** each recall one of the [15 alternate racks](docs/RACKS.md#module-guide). Each rack gives the last three sockets in row five a different role. For example, on PRISM, patch **TRI → FOLDS** to sweep the harmonics.
+
+Legacy patches load on MS-20. **Back up before saving an alternate rack:** earlier firmware cannot read a bank containing an alternate-rack patch. See [format and MIDI compatibility](docs/RACKS.md#save-a-variation).
 
 ## Play on a computer
 
@@ -17,20 +33,19 @@ uv run --no-project --with ziglang==0.14.1 python -m ziglang version
 python -B tools/companion.py
 ```
 
-Open `build/AMASS-20.html` in a desktop browser at low volume. The player starts automatically. Hold **A** or press an on-screen key to play. Click a page thumbnail to open it. **Display** enlarges the screen.
+Open `build/AMASS-20.html` in a desktop browser at low volume. The player starts automatically. Hold **A** or press an on-screen key to play. Click a page thumbnail to open it. **Display** enlarges the screen. Under **Settings → Patchbay synth**, choose a rack and click **Apply rack**. The separate sound menu shows each preset's rack.
 
 In the patch field, turn **SELECT** for the column and **K1** for the row. Press **SEL** at each end of a cable, or drag between jacks. Right-click an input to disconnect. Press **LFO** to isolate a route. **Settings** includes MIDI input, sound controls and bank files. Store captures a sound in tab memory. **Export bank** before closing the tab.
 
-For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 python tools/play.py`. Use **F6** to browse, **Tab** for the map, **F2** to isolate, **Enter** to load and **F12** to mute. Back up `presets/user.am20bank` and its `.bak` copy. Neither program writes to an FM-1.
+For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 python tools/play.py`. Use **F11** or **Shift+F11** to change racks, **F6** to browse presets, **Tab** for the map, **F2** to isolate, **Enter** to load and **F12** to mute. Back up `presets/user.am20bank` and its `.bak` copy. Neither program writes to an FM-1.
 
 ## Controls
 
-**Local development feature · [Patchbay synths](docs/RACKS.md).** The MS-20 remains the default. From a sound page, press **GLO**, turn **SELECT** to browse the 15 optional racks and press **SEL** to apply. **HOME** cancels. Rack selection keeps the current program, cable history and edits. The offline player has the same instruments under **Settings → Patchbay synth**. This feature is newer than the v1.2.1 download and hosted player.
-
-**New in v1.2.1:** Mirrored jack brackets and a two-row patchbay footer separate signal information from control hints. See [patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Back up the device before saving preferences: firmware before v1.2 cannot read the extended device bank.
+See [patch views, ESP monitor, recipes and saved settings](docs/CONTROLS.md). Back up the device before saving preferences: firmware before v1.2 cannot read the extended device bank.
 
 | FM-1 control | Action |
 | --- | --- |
+| GLO → turn SELECT → SEL | Change rack while keeping the current patch. HOME cancels. |
 | PRESET / ALGO | Browse 63 factory sounds and 16 user slots / jump between groups. Each preset loads its own rack. |
 | SELECT / SEQ / LFO while browsing | Inspect routes / show wiring / isolate one cable. SEL loads the sound with that input selected. |
 | HOME | Cancel a pending operation or return to filters. K1–4 control HP cutoff, HP peak, LP cutoff and LP peak. Hold FX for fine adjustment. |
@@ -42,7 +57,7 @@ For the desktop instrument, run `uv run --no-project --with pygame-ce==2.5.6 pyt
 | GLO → LFO | ESP monitor. Turn SELECT for fast or smoothed tracking. |
 | GLO → ENV | Preferences, optional MIDI feedback and USB patch transfer. SAVE twice when quiet to persist settings. |
 | K4 / REC in the patch field | Manual wheel / momentary trigger. |
-| SAVE | Choose a user slot with PRESET. Name it with K1 and K2. SEL saves; confirm again before overwriting. Stop playing and wait for silence first. |
+| SAVE | When quiet, choose a user slot with PRESET. Name it with K1 and K2. SEL stores the active rack and patch; confirm again to overwrite. |
 | GLO → FX | Analog response: SEL toggles it. K1 adjusts waveform shape, K2 drive, K3 drift and K4 knob travel. |
 | GLO twice | MIDI channel, clock source, tempo and modulation sync. SELECT chooses a learn target, EDIT arms it and LFO clears it. |
 | PLAY | Panic. Play a new note to resume. |

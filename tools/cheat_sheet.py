@@ -45,7 +45,9 @@ def build():
     for x, key, action in [(245, 'SELECT', 'Column'), (362, 'K1', 'Row'), (447, 'SEL', 'Pick jack')]:
         text(x, 51, key, 11, 'cobo', AMBER)
         text(x+7*len(key)+5, 51, action, 10, 'hebo', WHITE)
-    a = section(24, 71, '01   Performance', [
+    bar(24, 62, 547, 15, PALE)
+    text(29, 72.5, 'GLO then turn SELECT: browse racks. SEL applies and keeps edits. HOME cancels. Loading a preset recalls its rack.', 8.5, 'hebo', TEAL)
+    a = section(24, 81, '01   Performance', [
         ('Keys', 'Play F3 to G5. Any control skips the intro.'),
         ('MASTER', 'Set the output level.'),
         ('OCT -', 'Lower the next notes by one octave (min -4).'),
@@ -62,9 +64,9 @@ def build():
         ('FX held', 'Turn a parameter knob in fine steps.'),
         ('SEL', 'Enter the patch field from a sound page.'),
     ])
-    b = section(305, 71, '03   Browse sounds    ·    ARP opens the library', [
-        ('PRESET', 'Browse 63 factory sounds and 16 user slots.'),
-        ('ALGO', 'Jump to the next sound group.'),
+    b = section(305, 81, '03   Browse sounds    ·    ARP opens the library', [
+        ('PRESET', 'F01-48: MS-20. F49-63: racks. U01-16: user.'),
+        ('ALGO', 'Jump groups. Rack name appears at top left.'),
         ('SEQ', 'Toggle the wiring preview.'),
         ('SELECT', 'Inspect a connected input.'),
         ('LFO', 'Isolate the selected route.'),
@@ -77,7 +79,7 @@ def build():
         ('PRESET', 'Choose a destination from U01 to U16.'),
         ('K1', 'Move the name cursor.'),
         ('K2', 'Change the selected character.'),
-        ('SEL', 'Store with rack. Confirm to overwrite.'),
+        ('SEL', 'Save current rack and patch. Confirm to replace.'),
         ('HOME', 'Cancel without saving.'),
     ])
     text(29, a+4, 'Amber: jack. Teal: source. Filled key, outlined action.', 8.5, 'hebo', TEAL, 290)
@@ -128,7 +130,6 @@ def build():
         ('EDIT', 'Feed USB audio to ESP in device mode.'),
         ('LFO', 'ESP: K1 gain, K2 low, K3 high, K4 threshold.'),
         ('ESP SELECT', 'Left: fast tracking. Right: smooth tracking.'),
-        ('GLO SELECT', 'Turn to browse racks. SEL applies, HOME exits.'),
     ])
     a = section(24, a, '08   Analog response    ·    FX from setup', [
         ('SEL', 'Toggle analog response.'),
@@ -176,7 +177,7 @@ def build():
         ('Modulation and noise', 'TOTAL', 'TRI, PULS, WHITE, PINK'),
         ('Manual controls', '-', 'WHEEL, SW'),
         ('Sample and hold', 'SAMP, CLOCK', 'HOLD'),
-        ('Rack module', 'SIG, CTRL on MS-20; varies by rack', 'VCA on MS-20; varies by rack'),
+        ('Row 5, last three jacks', 'SIG, CTRL on MS-20; varies by rack', 'VCA on MS-20; varies by rack'),
         ('External signal processor', 'INPUT', 'AMP, BAND, CV, ENV, TRIG (detector)'),
     ], 10.7)
     if y > 804:
