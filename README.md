@@ -22,7 +22,7 @@ Press **ARP** to resume browsing. **PRESET** chooses a sound, **ALGO** filters b
 
 ## Save a sound on another rack
 
-**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** Look below the large preset name for the category on the left and synth on the right.
+**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** Below the large preset name, read the bank (FACTORY or USER), category symbol and synth from left to right.
 
 1. Load **F08 Glass Dice**. Press **ARP**, then **EDIT**. Turn **PRESET** one step to PRISM and press **SEL**. The four Glass Dice cables stay connected.
 2. Release the keys and wait for silence. Press **SAVE**, choose **U01** with **PRESET**, then press **SEL**. If occupied, confirm only if you want to replace it.

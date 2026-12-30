@@ -4,7 +4,7 @@ Start at low volume: a patch can play without a held key.
 
 ## Patchbay synths
 
-**ARP** opens Sounds. Turn **PRESET** to highlight a sound. The list mixes 63 factory sounds and includes occupied user slots. The counter shows your position in the current list; F and U numbers stay fixed. Browsing never changes what you hear.
+**ARP** opens Sounds. Turn **PRESET** to highlight a sound. The list mixes 63 factory sounds and occupied user slots. The header counts your position in the list. The large number is the fixed slot in the bank printed below the name: **FACTORY** (F in the guide) or **USER** (U). Browsing never changes what you hear.
 
 ![All sounds, Bass filter, and synth-only selection](inventory.png)
 

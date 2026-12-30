@@ -17,7 +17,7 @@ In the offline **Web Player**, click **Synth** at the top, choose a rack and cli
 
 Every rack puts its module in row five, columns four through six: **SIG, CTRL → VCA** on MS-20. Turn **SELECT** horizontally and **K1** vertically. Both skip blank cells. Light text marks inputs; reversed labels mark outputs. On switching synths, the panel colors and three module labels change while the cables and jacks stay in place.
 
-Compare the [eight ALGO editors](algo.png) on different synths. **EDIT** opens the oscillators. PRISM mirrors the output magnitude, ORBIT plots the output against itself 24 samples later, and MURMUR draws strands from overlapping windows of the output. The alternate scopes scale to the signal peak. **ENV** shows stage and level. **LFO** shows the modulation cycle. [Page 3 of the guide](AMASS-20-cheat-sheet.pdf#page=3) covers every control.
+Compare the [eight ALGO editors](algo.png) on different synths. **EDIT** opens the oscillators. PRISM fans six time-shifted traces through glass. ORBIT plots the output against itself 24 samples later; OUT A and OUT B sample the first and second halves of that same block. MURMUR weaves delayed strands, CHANCEL draws pipes, and GONG plots samples around a ring. The displays use the mixed waveform, not a frequency analysis. **ENV** shows stage and level. **LFO** shows the modulation cycle. [Page 3 of the guide](AMASS-20-cheat-sheet.pdf#page=3) covers every control.
 
 For a live comparison, patch **WHITE → INPUT**, then open **8/8**. PRISM uses needle meters, ORBIT shows signed voltages, MURMUR spreads the strands with signal level and CHANCEL uses four columns. The inputs are the same in each case.
 

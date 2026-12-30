@@ -84,6 +84,11 @@ with sync_playwright() as pw:
     page.click('#patch')
     routes.append(page.evaluate('face.toDataURL()'))
     sheet('routes.png', routes)
+    # Full key outline and rightmost digit share the same margin.
+    for data, top in zip(routes, (173, 173, 206)):
+        row = capture(data).crop((0, top, 240, top+13))
+        xs = [x for x in range(240) if any(max(row.getpixel((x,y)))>100 for y in range(13))]
+        assert xs[0] == 239-xs[-1] and xs[0] >= 16
     page.click('#patch')
     page.locator('#select').press('ArrowDown')
     assert page.evaluate('face.toDataURL()') == routes[0]
@@ -140,7 +145,8 @@ with sync_playwright() as pw:
     }))''')
     for view, frames in enumerate(all_views, 1):
         sheet(root / f'build/rack-view-{view}.png', frames, columns=4)
-    scenes = [(48, 2), (49, 3), (62, 2), (49, 9), (52, 7), (62, 8)]
+    scenes = [(48, 2), (49, 3), (62, 2), (57, 2), (52, 2), (53, 2),
+              (49, 9), (52, 7), (62, 8)]
     stills = []
     movie = '--video' in sys.argv
     if movie:
@@ -149,7 +155,7 @@ with sync_playwright() as pw:
             '-s', '240x240', '-r', '25', '-i', '-', '-vf', 'scale=720:720:flags=neighbor',
             '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
             str(root / 'build/AMASS-20-tour.mp4')], stdin=subprocess.PIPE)
-        for data in (mixed, bass, sorted_bass, numbered, wiring, synths, bays[4], *comparison[:4]):
+        for data in (*routes, mixed, bass, sorted_bass, numbered, wiring, synths, bays[4], *comparison[:4]):
             encoder.stdin.write(capture(data).tobytes()*50)
     for slot, view in scenes:
         assert demo.evaluate('([slot,view])=>{w.panic();if(!w.web_load(slot))return false;'
