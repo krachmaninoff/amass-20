@@ -4,7 +4,7 @@ Start at low volume: a patch can play without a held key.
 
 ## Patchbay synths
 
-**ARP** opens Sounds. **PRESET** starts in Mixed order, interleaving engines across the 63 factory sounds, followed by occupied user slots. The header counts your position in the list. The large number is the fixed slot, with **ROM** (factory) or **USER** below it. The category appears above the synth name. Browsing never changes what you hear.
+**ARP** opens Sounds. **PRESET** starts in Mixed order, interleaving engines across the 63 factory sounds, followed by occupied user slots. The header counts your position in the list. The large number is the fixed slot, with **ROM** (factory) or **USER** centered below it. Under the large preset name, the category is on the left and the synth stays in the right column. Browsing never changes what you hear.
 
 ![All sounds, Bass filter, and synth-only selection](inventory.png)
 

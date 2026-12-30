@@ -2515,6 +2515,17 @@ static void inventory_icon(Tile t,int cx,int cy,unsigned group,Ink ink)
         if (marks[group][r]&(1u<<(8-k))) dot(t,cx-4+k,cy-4+r,ink);
 }
 
+/* Three equal bays, four pixels between outlines. Center the two legends
+   separately so switching category or engine never shifts a button. */
+static void inventory_hint(Tile t,int column,int y,const char *keyname,const char *action,Ink ink)
+{
+    int x=8+76*column,w=width(keyname,1)+7;
+    rect(t,x,y,72,13,ink);
+    rect(t,x+w,y+1,71-w,11,BLACK);
+    center(t,x+w/2,y+3,keyname,1,BLACK);
+    center(t,x+(72+w)/2,y+3,action,1,BONE);
+}
+
 static void inventory_draw(Tile t,const Library *l)
 {
     static const Ink colors[GROUP_COUNT]={BONE,RGB(0xff9372),HONEY,RGB(0x87ceff),
@@ -2536,9 +2547,9 @@ static void inventory_draw(Tile t,const Library *l)
     } else {
         static const char *const orders[]={[ORDER_NUMBER]="NUMBER",[ORDER_MIX]="MIXED",
                                           [ORDER_SYNTH]="SYNTH",[ORDER_NAME]="A-Z"};
-        hint(t,40,26,"ALGO",group_names[l->group],colors[l->group]);
-        hint(t,120,26,"K1",orders[l->order],SILVER);
-        hint(t,200,26,"K2",l->engine?racks[l->engine-1].name:"SYNTH",l->engine?rack_color(l->engine-1):SILVER);
+        inventory_hint(t,0,26,"ALGO",group_names[l->group],colors[l->group]);
+        inventory_hint(t,1,26,"K1",orders[l->order],SILVER);
+        inventory_hint(t,2,26,"K2",l->engine?racks[l->engine-1].name:"SYNTH",l->engine?rack_color(l->engine-1):SILVER);
     }
     rect(t,6,43,228,103,COAL);
     if (!count) {
@@ -2573,27 +2584,19 @@ static void inventory_draw(Tile t,const Library *l)
             if (selected) {
                 center(t,25,y+4,code,2,BLACK);
                 center(t,25,y+23,id<FACTORY_COUNT?"ROM":"USER",1,BLACK);
-                rect(t,174,y+3,55,13,BLACK);
-                inventory_icon(t,184,y+9,group,category);
-                center(t,209,y+6,group_names[group],1,category);
-                center(t,201,y+22,racks[rack].name,1,BLACK);
+                rect(t,46,y+20,55,13,BLACK);
+                inventory_icon(t,56,y+26,group,category);
+                center(t,81,y+23,group_names[group],1,category);
+                label(t,right,y+23,racks[rack].name,1,BLACK);
             } else {
                 center(t,25,y+4,code,1,accent);
                 inventory_icon(t,158,y+7,group,category);
                 label(t,right,y+4,racks[rack].name,1,accent);
             }
             const char *name=program_name(l,id);
-            int len=0,split=10;
-            while (name && len<BANK_NAME_MAX && name[len]) {
-                if (len>=5 && len<=10 && name[len]==' ') split=len;
-                ++len;
-            }
-            for (int j=0;j<len;++j) {
-                bool wrap=selected && len>10,lower=wrap && j>=split;
-                int col=lower?j-split-(name[split]==' '):j;
-                if (col>=0) library_glyph(t,46+col*(selected?12:6),y+(wrap?(lower?19:2):selected?10:4),
-                                          (unsigned char)name[j],selected?2:1,fg);
-            }
+            int scale=selected?2:1;
+            for (int j=0;name && j<BANK_NAME_MAX && name[j];++j)
+                library_glyph(t,46+j*6*scale,y+4,(unsigned char)name[j],scale,fg);
         }
         y+=selected?36:16;
     }
@@ -2611,7 +2614,9 @@ static void inventory_draw(Tile t,const Library *l)
         center(t,120,173,r->tip,1,BONE);
         hint(t,60,203,"PRESET","SCROLL",SILVER);
         hint(t,180,203,"SELECT","SCROLL",SILVER);
-        menu_bar(t,"EDIT","SOUNDS","SEL","SWITCH","BACK");
+        inventory_hint(t,0,224,"EDIT","SOUNDS",SILVER);
+        inventory_hint(t,1,224,"SEL","SWITCH",MINT);
+        inventory_hint(t,2,224,"HOME","BACK",SILVER);
         return;
     }
     if (count) {
@@ -2639,11 +2644,13 @@ static void inventory_draw(Tile t,const Library *l)
         menu_bar(t,NULL,NULL,"SEL","DISCARD","CANCEL");
     } else {
         if (count) {
-            hint(t,46,203,"PRESET","SCROLL",SILVER);
-            hint(t,120,203,"SEQ","MAP",HONEY);
-            hint(t,200,203,"ARP","ALL",SILVER);
+            inventory_hint(t,0,203,"PRESET","MOVE",SILVER);
+            inventory_hint(t,1,203,"SEQ","MAP",HONEY);
+            inventory_hint(t,2,203,"ARP","ALL",SILVER);
         }
-        menu_bar(t,"EDIT","SYNTHS",count?"SEL":"ARP",count?"LOAD":"ALL","EXIT");
+        inventory_hint(t,0,224,"EDIT","SYNTHS",SILVER);
+        inventory_hint(t,1,224,count?"SEL":"ARP",count?"LOAD":"ALL",MINT);
+        inventory_hint(t,2,224,"HOME","EXIT",SILVER);
     }
 }
 

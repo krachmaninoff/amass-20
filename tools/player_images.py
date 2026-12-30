@@ -158,7 +158,7 @@ with sync_playwright() as pw:
         w.desk_cancel();return shots;
     }''')
     # Selected name, selected category pictogram, previous row engine and icon.
-    boxes = [(46,79,167,110),(180,82,189,91),(178,65,224,72),(154,64,163,73)]
+    boxes = [(46,81,224,95),(52,99,61,108),(178,100,224,107),(178,65,224,72),(154,64,163,73)]
     ratios = [contrast(frame,box) for frame in map(capture,slots) for box in boxes]
     print(f'{len(slots)} numbered presets: minimum contrast {min(ratios):.2f}:1')
     assert min(ratios)>=4.5

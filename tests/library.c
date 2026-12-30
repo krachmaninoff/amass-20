@@ -293,12 +293,11 @@ static void raster(void)
         for (int p=1;p<=PIXELS;++p) assert(frame[p]);
         library_browse(&l,1);
     }
-    /* A 15-character name wraps after ten glyphs, clear of the badge. */
-    for (int y=79;y<110;++y) {
+    /* A 15-character name fits at 2x on one line, clear of both margins. */
+    for (int y=81;y<95;++y) {
         unsigned paper=frame[1+77*240+52];
-        assert(frame[1+y*240+44]==paper && frame[1+y*240+170]==paper);
-        if (y<93) assert(frame[1+y*240+154]!=paper);
-        if (y>=96) assert(frame[1+y*240+94]!=paper);
+        assert(frame[1+y*240+44]==paper && frame[1+y*240+225]==paper);
+        for (int j=0;j<BANK_NAME_MAX;++j) assert(frame[1+y*240+46+12*j]!=paper);
     }
 }
 
