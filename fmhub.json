@@ -1,5 +1,5 @@
 {
-  "what": "AMASS-20 is an independent digital replica of the Korg MS-20 for the FM-1 with 15 optional patchbay synths. Browse 63 sounds and preview their wiring. Trace cables and probe virtual voltages. Each preset recalls its rack, parameters and wiring.",
+  "what": "AMASS-20 brings an MS-20 inspired patchbay and 15 alternate synth engines to the FM-1. Browse 63 factory sounds by category or engine, preview the wiring and switch engines without losing your edits. Save up to 16 patches with their synth and cables.",
   "author": "krachmaninoff",
   "verify": "hub-64db1180",
   "kinds": ["synth"],

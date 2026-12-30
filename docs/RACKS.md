@@ -1,4 +1,4 @@
-# Patchbay synths · local development build
+# Patchbay synths · AMASS-20 v1.3
 
 The MS-20 is the startup rack unless you enable startup preset recall. The other fifteen are original modular instruments built around the same keyboard, envelopes, patch field, filters and storage. The selectable circuit replaces the modulation VCA in row five and feeds the first oscillator channel. Each has a separate output before the mixer, a signal input, a control input and an illustrated patch suggestion.
 

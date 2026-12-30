@@ -173,6 +173,8 @@ with sync_playwright() as pw:
         w.web_page(view); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();
     }))''')
     sheet('instruments.png', comparison, columns=4)
+    # Release notes: Sounds, read-only route preview and a live PRISM editor.
+    sheet('v1.3.png', [routes[1], routes[2], comparison[4]])
     all_views = demo.evaluate('''() => [1,2,3,4,5,6,7,8,9].map(view=>[7,...Array.from({length:15},(_,i)=>48+i)].map(slot=>{
         w.panic(); if(!w.web_load(slot)) throw Error('Preset '+slot);
         w.web_page(view); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();

@@ -1,4 +1,4 @@
-# AMASS-20 · Development controls
+# AMASS-20 · v1.3 controls
 
 Start at low volume: a patch can play without a held key.
 

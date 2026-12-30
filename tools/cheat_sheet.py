@@ -79,7 +79,7 @@ def rack_data():
 def build():
     doc = pdf.open()
     page = doc.new_page(width=595, height=842)
-    doc.set_metadata({'title': 'AMASS-20 | FM-1 controls and patchbay synths', 'author': 'krachmaninoff'})
+    doc.set_metadata({'title': 'AMASS-20 v1.3 | FM-1 controls and patchbay synths', 'author': 'krachmaninoff'})
 
     def bar(x, y, width, height, color):
         page.draw_rect((x, y, x+width, y+height), color=None, fill=color)
@@ -249,7 +249,7 @@ def build():
         raise ValueError(f'Controls overflow the page: {y:.1f}')
     def footer(number):
         page.draw_line((24, 808), (571, 808), color=TEAL, width=.6)
-        text(24, 822, 'AMASS-20   /   RACKS PREVIEW', 9, 'cobo', TEAL)
+        text(24, 822, 'AMASS-20   /   v1.3', 9, 'cobo', TEAL)
         text(284, 822, f'{number} / 3', 9, 'cobo', TEAL)
         text(375, 822, 'github.com/krachmaninoff/amass-20', 9, 'hebo', TEAL)
         page.insert_link({'kind':pdf.LINK_URI, 'from':pdf.Rect(371,810,571,828),
