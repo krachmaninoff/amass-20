@@ -1,10 +1,10 @@
 # <img src="docs/boot-logo.png" alt="AMASS-20" width="368"> for M-VAVE FM-1
 
-**[Play v1.2.1 online](https://krachmaninoff.github.io/amass-20/) · [Controls, synths and editors (3-page PDF)](docs/AMASS-20-cheat-sheet.pdf) · [Rack guide](docs/RACKS.md) · [Play offline](#play-on-a-computer) · [Installation](#installation) · [Build from source](#build-from-source)**
+**[Play v1.3 online](https://krachmaninoff.github.io/amass-20/) · [Controls, synths and editors (3-page PDF)](docs/AMASS-20-cheat-sheet.pdf) · [Rack guide](docs/RACKS.md) · [Play offline](#play-on-a-computer) · [Installation](#installation) · [Build from source](#build-from-source)**
 
 AMASS-20 is an independent digital replica of the Korg MS-20 for the M-VAVE FM-1. Mix two oscillators, push a resonant high-pass filter into a low-pass filter, and change the signal path with virtual patch cables.
 
-**[v1.3 prerelease](docs/RELEASE_NOTES.md)** adds 15 optional patchbay synths alongside the default MS-20, for **63 factory sounds and 16 user slots**. Use the [offline player](#play-on-a-computer) to try the racks. The hosted v1.2.1 player predates this feature.
+**[v1.3 prerelease](https://github.com/krachmaninoff/amass-20/releases/tag/v1.3)** adds 15 optional patchbay synths alongside the default MS-20, for **63 factory sounds and 16 user slots**. Try the racks in the [Web Player](https://krachmaninoff.github.io/amass-20/) or [play offline](#play-on-a-computer).
 
 Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noise into sample-and-hold. Each new value changes both pitch and brightness. Select **FREQ**, press **EDIT**, then **SEL** to remove its cable. The pitch settles while the filter keeps stepping. Press **FX** to undo.
 
