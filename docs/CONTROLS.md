@@ -8,6 +8,8 @@ Start at low volume: a patch can play without a held key.
 
 ![All sounds, Bass filter, and synth-only selection](inventory.png)
 
+Numbers and category icons share a color with the selected row. The name on the right uses the synth's own color. For example, bass sounds have coral numbers whether the instrument is MS-20, ANCHOR or another rack.
+
 | Control | Sounds | Synths |
 |---|---|---|
 | PRESET | Scroll sounds | Scroll instruments |

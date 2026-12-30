@@ -22,7 +22,7 @@ Press **ARP** to resume browsing. **PRESET** chooses a sound, **ALGO** filters b
 
 ## Save a sound on another rack
 
-**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** Below the large preset name, read the bank (FACTORY or USER), category symbol and synth from left to right.
+**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** Slot numbers, symbols and the selection bar use the sound category's color. Synth names use each instrument's own color. The selected row shows FACTORY or USER below the name.
 
 1. Load **F08 Glass Dice**. Press **ARP**, then **EDIT**. Turn **PRESET** one step to PRISM and press **SEL**. The four Glass Dice cables stay connected.
 2. Release the keys and wait for silence. Press **SAVE**, choose **U01** with **PRESET**, then press **SEL**. If occupied, confirm only if you want to replace it.
@@ -32,7 +32,9 @@ Press **ARP** to resume browsing. **PRESET** chooses a sound, **ALGO** filters b
 
 **F01–F48** recall MS-20. **F49–F63** each recall one of the [15 alternate racks](docs/RACKS.md#module-guide). [All 16 patchbays](docs/patchbays.png) use the MS-20 grid. The last three jacks in row five change function. On PRISM, patch **TRI → FOLDS** to sweep the harmonics.
 
-Hold a note and press **EDIT** to see the output waveform and oscillator phase. Press **ENV** for the envelope stage and level or **LFO** for the modulation cycle. Each synth has its own editor colors and instrument markings.
+Hold a note and press **EDIT**. Watch the waveform split into six beams in PRISM, ripple across the water in ANCHOR or form an aurora in MURMUR. Press **ENV** for the envelope stage and level or **LFO** for the modulation cycle.
+
+![Live pixel-art displays from the alternate instruments](docs/editors.png)
 
 Turn **ALGO** outside the library to cycle through [eight numbered editors](docs/algo.png). [Page 3 of the guide](docs/AMASS-20-cheat-sheet.pdf#page=3) explains the knobs on each screen.
 

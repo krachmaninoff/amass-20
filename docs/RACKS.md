@@ -19,6 +19,8 @@ Every rack puts its module in row five, columns four through six: **SIG, CTRL â†
 
 Compare the [eight ALGO editors](algo.png) on different synths. **EDIT** opens the oscillators. PRISM fans six time-shifted traces through glass. ORBIT plots the output against itself 24 samples later; OUT A and OUT B sample the first and second halves of that same block. MURMUR weaves delayed strands, CHANCEL draws pipes, and GONG plots samples around a ring. The displays use the mixed waveform, not a frequency analysis. **ENV** shows stage and level. **LFO** shows the modulation cycle. [Page 3 of the guide](AMASS-20-cheat-sheet.pdf#page=3) covers every control.
 
+The oscillator landscapes react to the same signals. In ANCHOR, the waveform moves across the water and MG phase steers the lighthouse beam. In MURMUR the waveform bends the aurora. In the city scenes, sample magnitude lights the windows. The moving details are visual cues; use the meters to check levels.
+
 For a live comparison, patch **WHITE â†’ INPUT**, then open **8/8**. PRISM uses needle meters, ORBIT shows signed voltages, MURMUR spreads the strands with signal level and CHANCEL uses four columns. The inputs are the same in each case.
 
 **HOME** uses the same controls as the instrument's ALGO pages. Read the rows below as filters, oscillator 1 and ESP. The header on HOME shows the filter revision and path: HP>LP, LP>HP or HP+LP (parallel).

@@ -145,7 +145,7 @@ with sync_playwright() as pw:
     }))''')
     for view, frames in enumerate(all_views, 1):
         sheet(root / f'build/rack-view-{view}.png', frames, columns=4)
-    scenes = [(48, 2), (49, 3), (62, 2), (57, 2), (52, 2), (53, 2),
+    scenes = [(48, 2), (49, 3), (62, 2), (51, 2), (52, 2), (61, 2),
               (49, 9), (52, 7), (62, 8)]
     stills = []
     movie = '--video' in sys.argv
@@ -155,7 +155,7 @@ with sync_playwright() as pw:
             '-s', '240x240', '-r', '25', '-i', '-', '-vf', 'scale=720:720:flags=neighbor',
             '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
             str(root / 'build/AMASS-20-tour.mp4')], stdin=subprocess.PIPE)
-        for data in (*routes, mixed, bass, sorted_bass, numbered, wiring, synths, bays[4], *comparison[:4]):
+        for data in (mixed, *routes, bass, sorted_bass, numbered, wiring, synths, bays[4], *comparison[:4]):
             encoder.stdin.write(capture(data).tobytes()*50)
     for slot, view in scenes:
         assert demo.evaluate('([slot,view])=>{w.panic();if(!w.web_load(slot))return false;'
@@ -169,6 +169,8 @@ with sync_playwright() as pw:
         })''')
         if view != 1:
             assert len(set(frames)) > 2, (slot, view)
+        if slot == 62 and view == 2:
+            sheet(root / 'build/aurora-motion.png', [frames[i] for i in (0, 3, 6, 12, 24, 31)])
         stills.append(frames[3])
         if movie:
             for data in frames:
