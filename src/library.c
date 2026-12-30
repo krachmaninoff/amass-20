@@ -6,6 +6,10 @@ static const char alphabet[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ-+./_"
     "abcdefghijklmnopqrstuvwxyz!\"#$%&'()*,;:<=>?@[\\]^`{|}~0123456789";
 _Static_assert(sizeof alphabet == 96, "printable ASCII");
 
+/* Keep reciprocal arithmetic away from table loads on pi32v2. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
 static unsigned turn(unsigned at, int delta, int count)
 {
     return ((int)at + count + delta % count) % count;
@@ -53,8 +57,8 @@ unsigned library_category(unsigned index)
 /* Deterministic listening order: alternate circuits and sound families
    interspersed with classic programs. Rotate back one step for user slots. */
 static const uint8_t mixed[]={
-    0,48,1,49,2,50,3,7,8,51,4,52,5,53,6,54,9,55,10,56,11,57,12,58,13,59,14,60,15,61,16,62,
-    17,29,37,44,18,30,38,46,19,31,39,45,20,32,40,47,21,33,41,22,34,42,23,35,43,24,36,25,26,27,28
+    0,48,1,2,3,49,4,7,8,51,5,6,9,50,10,11,12,52,13,14,15,53,16,17,29,54,37,44,18,55,30,38,
+    46,56,19,31,39,57,45,20,32,58,40,47,21,59,33,41,22,60,34,42,23,61,35,43,24,62,36,25,26,27,28
 };
 _Static_assert(sizeof mixed==FACTORY_COUNT,"Review mixed program order");
 
@@ -81,7 +85,7 @@ static void inventory(Library *l)
         unsigned id=l->order==ORDER_MIX?library_order(i):i;
         if (l->group && library_category(id)!=l->group) continue;
         unsigned rack=library_rack(l,id);
-        if (rack>=RACK_COUNT) continue;
+        if (rack>=RACK_COUNT || (l->engine && l->engine!=rack+1)) continue;
         unsigned at=l->count++;
         if (l->order==ORDER_NAME || (l->order==ORDER_SYNTH && id>=FACTORY_COUNT))
             while (at && after(l,l->rows[at-1],id)) {
@@ -101,15 +105,27 @@ void library_filter(Library *l,int category,int sort)
 {
     if (!l || !l->open || l->saving || l->synths) return;
     unsigned previous=l->index;
-    if (l->count) l->bookmark[l->group]=1+l->index;
+    if (l->count && !l->engine) l->bookmark[l->group]=1+l->index;
     if (sort) l->order=turn(l->order,sort,ORDER_COUNT);
     if (category) {
+        l->engine=0;
         l->group=turn(l->group,category,GROUP_COUNT);
         if (l->bookmark[l->group]) l->index=l->bookmark[l->group]-1;
-    } else if (!sort) l->group=GROUP_ALL;
+    } else if (!sort) l->group=l->engine=0;
     inventory(l);
     if (previous!=l->index) l->route=0;
     if (!l->count) l->wiring=l->isolate=false;
+}
+
+void library_engine(Library *l,int delta)
+{
+    if (!l || !delta || !l->open || l->saving || l->synths) return;
+    if (l->group && l->count) l->bookmark[l->group]=1+l->index;
+    l->group=GROUP_ALL;
+    l->engine=turn(l->engine,delta,RACK_COUNT+1);
+    unsigned previous=l->index;
+    inventory(l);
+    if (previous!=l->index) { l->route=0; l->isolate=false; }
 }
 
 void library_tab(Library *l)
@@ -139,6 +155,7 @@ void library_seek(Library *l,unsigned index)
     if (!l || !l->open || l->saving || index>=LIBRARY_COUNT) return;
     l->index=index;
     l->synths=false;
+    l->engine=0;
     l->group=GROUP_ALL;
     l->route=0;
     l->wiring=l->isolate=false;
@@ -164,6 +181,7 @@ void library_open(Library *l, bool save)
     l->synths=false;
     if (!save) {
         l->saving=false;
+        if (l->engine && library_rack(l,l->index)+1!=l->engine) l->engine=0;
         inventory(l);
         return;
     }

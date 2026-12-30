@@ -56,10 +56,6 @@ with sync_playwright() as pw:
     sheet('pages.png', frames)
     page.click('#arp')
     page.locator('#presets').press('ArrowUp')
-    assert page.evaluate('w.web_index()===8')
-    page.locator('#presets').press('ArrowDown')
-    page.locator('#k0').press('ArrowUp')
-    page.locator('#presets').press('ArrowUp')
     page.locator('#presets').press('ArrowUp')
     assert page.evaluate('w.web_index()===51 && w.current_rack()===0')
     mixed = page.evaluate('face.toDataURL()')
@@ -80,14 +76,14 @@ with sync_playwright() as pw:
     page.click('#home')
     page.click('#arp')
     assert page.evaluate('face.toDataURL()') == bass
-    page.locator('#k0').press('ArrowDown')
+    page.locator('#k0').press('ArrowUp')
     assert page.evaluate('w.web_index()===51')
     sorted_bass = page.evaluate('face.toDataURL()')
     page.click('#arp')
     assert page.evaluate('w.web_index()===51')
     numbered = page.evaluate('face.toDataURL()')
     sheet('sorting.png', [sorted_bass, numbered, wiring])
-    page.locator('#k0').press('ArrowUp')
+    page.locator('#k0').press('ArrowDown')
     assert page.evaluate('face.toDataURL()') == mixed
     for _ in range(2):
         page.locator('#presets').press('ArrowDown')
@@ -124,6 +120,15 @@ with sync_playwright() as pw:
     page.click('#load')
     assert page.evaluate('w.current_rack()===0')
     page.click('#arp')
+    for engine in range(2):
+        page.locator('#k1').press('ArrowUp')
+    assert page.evaluate('w.web_index()===48 && w.current_rack()===0')
+    prism = page.evaluate('face.toDataURL()')
+    page.locator('#presets').press('ArrowUp')
+    assert page.evaluate('w.web_index()===63 && w.current_rack()===0')
+    saved = page.evaluate('face.toDataURL()')
+    page.click('#arp')
+    sheet('engine-filter.png', [prism,saved,page.evaluate('face.toDataURL()')])
     page.evaluate('() => {w.desk_group(-1); refresh()}')
     library = page.evaluate('face.toDataURL()')
     page.click('#sel')
@@ -145,14 +150,15 @@ with sync_playwright() as pw:
     demo.evaluate('w.web_init(44100)')
     slots = demo.evaluate('''() => {
         w.desk_open(0);
+        w.desk_filter(1);
         const shots=Array.from({length:w.web_factories()},(_,i)=>{
-            if(w.web_index()!==i)throw Error('Default order at '+i);
+            if(w.web_index()!==i)throw Error('Numeric order at '+i);
             screen();const frame=face.toDataURL();w.desk_browse(1);return frame;
         });
         w.desk_cancel();return shots;
     }''')
     # Selected name, selected category pictogram, previous row engine and icon.
-    boxes = [(46,81,224,95),(154,99,163,108),(178,65,224,72),(154,64,163,73)]
+    boxes = [(46,79,167,110),(180,82,189,91),(178,65,224,72),(154,64,163,73)]
     ratios = [contrast(frame,box) for frame in map(capture,slots) for box in boxes]
     print(f'{len(slots)} numbered presets: minimum contrast {min(ratios):.2f}:1')
     assert min(ratios)>=4.5

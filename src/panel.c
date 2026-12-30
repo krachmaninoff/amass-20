@@ -1071,6 +1071,54 @@ static void silk_key(Tile t,unsigned id,int k,const PanelKnob *knob,bool active)
     rect(t,x,201,1,8,ink);
 }
 
+/* A common 52px footprint for the four filter encoders. The mechanical
+   parts and illuminated position scales are shared with the edit decks. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static void hardware_knob(Tile t,unsigned id,int x,int y,float p,Ink ink,bool active)
+{
+    int kind=decks[id].control;
+    bool led=kind==LADDER || kind==SILK || kind==MATRIX || kind==RING_DIAL;
+    bool brass=id==RACK_GONG || id==RACK_PLUCK;
+    Ink metal=brass?RGB(0xe4aa5e):kind==CAP?RGB(0x958477):kind==SILK?ink:SILVER;
+    Ink low=shade(BLACK,ink,10);
+    disc(t,x+1,y+2,20,BLACK);
+    disc(t,x,y,20,active?HONEY:low);
+    spindle(t,x,y,18,metal);
+    for (int j=0;j<=20;++j) {
+        float a=(j-10)*.255f,dx=sinf(a),dy=-cosf(a);
+        int u=x+(int)roundf(24*dx),v=y+(int)roundf(24*dy);
+        Ink tick=j<=20*p?ink:shade(BLACK,ink,14);
+        if (led) {
+            if (kind==MATRIX || kind==LADDER) rect(t,u-1,v-1,3,3,tick);
+            else disc(t,u,v,j%5?1:2,tick);
+        } else {
+            int r=j%5?23:21;
+            stroke(t,u,v,x+(int)roundf(dx*r),y+(int)roundf(dy*r),tick);
+        }
+        if (kind==CAP || kind==FADER) dot(t,x+(int)roundf(16*dx),y+(int)roundf(16*dy),BLACK);
+    }
+    float angle=(p-.5f)*5.1f,dx=sinf(angle),dy=-cosf(angle);
+    if (kind==CAP) {
+        for (int j=-6;j<=16;++j)
+            disc(t,x+(int)roundf(j*dx),y+(int)roundf(j*dy),j<9?3:2,BONE);
+        disc(t,x,y,6,rack_color(id)); disc(t,x,y,2,BLACK);
+    } else if (kind==MATRIX || kind==LADDER) {
+        disc(t,x,y,14,BLACK);
+        spindle(t,x,y,12,kind==MATRIX?RGB(0x86a8c9):ink);
+        for (int j=4;j<=15;++j) disc(t,x+(int)roundf(j*dx),y+(int)roundf(j*dy),1,BONE);
+        disc(t,x,y,3,BLACK);
+    } else if (led || brass) {
+        disc(t,x,y,11,BLACK); spindle(t,x,y,9,metal);
+        disc(t,x+(int)roundf(14*dx),y+(int)roundf(14*dy),3,ink);
+        dot(t,x+(int)roundf(14*dx),y+(int)roundf(14*dy),BONE);
+    } else {
+        for (int j=4;j<=16;++j) disc(t,x+(int)roundf(j*dx),y+(int)roundf(j*dy),1,BONE);
+        disc(t,x,y,3,BLACK);
+    }
+}
+
 static void deck_control(Tile t,unsigned id,int k,const PanelKnob *knob,bool active)
 {
     int kind=decks[id].control,x=30+60*k;
@@ -1191,19 +1239,8 @@ static void deck_control(Tile t,unsigned id,int k,const PanelKnob *knob,bool act
         }
         rect(t,x-19,210,39,3,RGB(0x946854));
     } else {
-        disc(t,x+1,189,19,RGB(0x967c61));
-        spindle(t,x,187,18,RGB(0x958477));
-        for (int j=0;j<=20;++j) {
-            float a=(j-10)*.255f;
-            int dx=(int)roundf(23*sinf(a)),dy=(int)roundf(23*cosf(a));
-            disc(t,x+dx,187-dy,!(j%5),BLACK);
-        }
-        float a=(p-.5f)*5.1f;
-        float dx=sinf(a),dy=cosf(a);
-        for (int j=0;j<=15;++j)
-            disc(t,x+(int)roundf(j*dx),187-(int)roundf(j*dy),j<9?3:2,BONE);
-        disc(t,x,187,6,rack_color(id));
-        disc(t,x,187,2,BLACK);
+        disc(t,x,187,26,fascias[id].patch);
+        hardware_knob(t,id,x,187,p,color,active);
     }
 }
 
@@ -1224,6 +1261,26 @@ static void glass(Tile t,Ink ink,int top,int bottom)
     }
     for (int y=top+3;y<bottom;y+=4) {
         rect(t,9,y,3,1,grid); rect(t,228,y,3,1,grid);
+    }
+    bevel(t,8,top-1,224,bottom-top+3,shade(BLACK,ink,10),shade(BLACK,ink,6));
+}
+
+/* Draw a luminous cross-section mesh. In each column the front and back
+   edges come from separate taps; the mesh is interpolated between them. */
+static void fold_mesh(Tile t,const float *s,float peak,int phase,Ink ink)
+{
+    for (int layer=0;layer<=8;++layer) {
+        int prev=0;
+        Ink c=shade(RGB(0x33416f),ink,4*layer);
+        for (int i=0;i<176;++i) {
+            int x=13+i+5*layer;
+            float v=(s[i]*(8-layer)+s[i+39]*layer)/peak;
+            int y=53+4*layer-(int)(1.75f*v);
+            if (i) stroke(t,x-1,prev,x,y,c);
+            if (!layer && !(i&7)) stroke(t,x,y,x+40,85-(int)(14*s[i+39]/peak),shade(BLACK,ink,9));
+            if (i==(phase*176>>8)) disc(t,x,y,1,BONE);
+            prev=y;
+        }
     }
 }
 
@@ -1306,13 +1363,16 @@ static void prism_scope(Tile t,const float *s,float peak,int phase)
 #if defined(__GNUC__)
 __attribute__((noinline))
 #endif
-static void deck_scope(Tile t,unsigned id,const float *samples,Ink ink,int phase)
+static void deck_scope(Tile t,unsigned id,const float *samples,Ink ink,int phase,unsigned page)
 {
     int mode=decks[id].scope;
     static const char *const titles[]={"MIRROR","XY  +24","STEPS","3 SWEEPS","LEVELS"};
     float peak=.08f;
     for (int i=0;i<216;++i) if (fabsf(samples[i])>peak) peak=fabsf(samples[i]);
     glass(t,ink,37,99);
+    if (id==RACK_STEPS || (id==RACK_SYNC && page==1)) {
+        fold_mesh(t,samples,peak,phase,ink); return;
+    }
     if (id==RACK_FOLD) { prism_scope(t,samples,peak,phase); return; }
     if (id==RACK_GONG) { resonance(t,samples,peak,ink,phase); return; }
     if (id==RACK_CHOIR || id==RACK_BELL || id==RACK_GATE) {
@@ -1336,7 +1396,7 @@ static void deck_scope(Tile t,unsigned id,const float *samples,Ink ink,int phase
         rect(t,13+phase*208/256,id==RACK_BELL?39:96,6,4,BONE);
         return;
     }
-    if (id==RACK_LOGIC || id==RACK_SYNC || id==RACK_CLOCK || id==RACK_STEPS) {
+    if (id==RACK_LOGIC || id==RACK_SYNC || id==RACK_CLOCK) {
         int lanes=id==RACK_LOGIC?3:2;
         for (int row=0;row<lanes;++row) {
             int cy=lanes==3?49+20*row:54+29*row,prev=cy;
@@ -1549,6 +1609,35 @@ static void stations(Tile t,unsigned id,const PanelKnob *knobs,int focus)
     }
 }
 
+/* Side cheeks and recessed instrument glass. Keep reflections out of the
+   readouts and the moving region inside the existing display strips. */
+static void chassis(Tile t,unsigned id)
+{
+    int kind=decks[id].control;
+    Ink metal=kind==CAP?fascias[id].print:kind==FADER?RGB(0xbd8757):rack_color(id);
+    Ink body=fascias[id].patch;
+    for (int side=0;side<2;++side) {
+        int x=side?236:0;
+        rect(t,x,32,4,205,shade(BLACK,metal,8));
+        rect(t,x+1,32,1,205,shade(body,metal,14));
+        rect(t,x+3,32,1,205,BLACK);
+    }
+    Tile display=display_window(t,id);
+    bevel(display,4,33,232,89,shade(body,metal,16),BLACK);
+    rect(display,9,36,222,1,shade(BLACK,metal,9));
+    if (kind!=MATRIX) {
+        for (int i=0;i<4;++i) {
+            int x=(i&1)?231:8,y=i<2?37:117;
+            disc(display,x,y,2,BLACK);disc(display,x,y,1,STEEL);dot(display,x,y-1,SILVER);
+        }
+    }
+    for (int i=0;i<4;++i) {
+        int x=33+58*i;
+        rect(t,x-26,237,53,1,shade(body,metal,12));
+        rect(t,x-26,238,53,1,BLACK);
+    }
+}
+
 static void nameplate(Tile t,unsigned id,const char *title,const char *counter,bool gate)
 {
     int kind=decks[id].control;
@@ -1679,7 +1768,7 @@ static void alternate_display(Tile t,unsigned id,unsigned page,const PanelKnob *
             disc(t,px,py,2,ink);
         }
     } else {
-        if (!mg) { deck_scope(t,id,samples,ink,(int)phase); return; }
+        if (!mg) { deck_scope(t,id,samples,ink,(int)phase,page); return; }
         /* Two synchronized MG outputs: skewed ramp and pulse. Show the
            actual polarity change and mark the sampled phase on both. */
         label(t,17,50,"TRI",1,text); label(t,17,84,"PULS",1,text);
@@ -1718,6 +1807,7 @@ void module_draw(uint16_t *pixels,unsigned id,unsigned page,const PanelKnob cont
         nameplate(t,id,pages[page],counter,m->gate);
         alternate_display(display_window(t,id),id,page,controls,scope,m,s,signals);
         stations(t,id,controls,focus);
+        chassis(t,id);
         return;
     }
     rect(t,0,0,240,27,BLACK);
@@ -2050,27 +2140,35 @@ static int trace(int d, float peak)
 #if defined(__GNUC__)
 __attribute__((noinline))
 #endif
-static void sketch(Tile t, const Readout *r,bool parallel,unsigned id)
+static void sketch(Tile t, const Readout *r,unsigned id)
 {
     if (t.y>=119 || t.y+t.h<=32) return;
-    bool lcd=id && decks[id].control==MATRIX;
-    Ink hpInk=lcd?RGB(0x132817):id?rack_color(id):MINT;
-    Ink lpInk=lcd?RGB(0x433434):id?fascias[id].print:HONEY;
+    bool parallel=rack_path(id)==PARALLEL_BANDS;
+    bool lcd=id==RACK_PHASE;
+    Ink hpInk=lcd?RGB(0x102619):id?rack_color(id):MINT;
+    Ink lpInk=lcd?RGB(0x40303a):id?fascias[id].print:HONEY;
     Ink type=lcd?hpInk:SILVER;
+    Ink glassColor=lcd?RGB(0xc0df94):id?shade(BLACK,hpInk,3):RGB(0x0b201f);
+    Ink grid=lcd?RGB(0x94b176):id?shade(BLACK,hpInk,8):RGB(0x234141);
+    Ink hatch=lcd?RGB(0x789565):id?shade(BLACK,hpInk,13):RGB(0x426658);
     rect(t,6,32,228,87,STEEL);
     rect(t,6,32,228,86,BLACK);
-    rect(t,9,35,222,80,lcd?RGB(0xc0df94):id?fascias[id].patch:RGB(0x0b201f));
-    label(t,15,40,id?"HIGH PASS":"HP",1,hpInk);
-    rect(t,id?73:31,43,15,2,hpInk);
-    center(t,120,40,"SKETCH",1,type);
-    for (int j=0; j<4; ++j) rect(t,(id?151:193)+j*4,43,3,2,lpInk);
-    label(t,id?177:214,40,id?"LOW PASS":"LP",1,lpInk);
+    rect(t,9,35,222,80,glassColor);
+    label(t,15,40,"HP",1,hpInk);
+    rect(t,31,43,15,2,hpInk);
+    if (id) {
+        const char *path=parallel?"HP+LP":rack_path(id)==LP_TO_HP?"LP>HP":"HP>LP";
+        center(t,95,40,racks[id].name,1,hpInk);
+        center(t,149,40,path,1,type);
+    } else center(t,120,40,"SKETCH",1,type);
+    for (int j=0; j<4; ++j) rect(t,193+j*4,43,3,2,lpInk);
+    label(t,214,40,"LP",1,lpInk);
     int hp=16+mark(r[0],207), lp=16+mark(r[2],207);
     for (int x=16; x<=223; ++x) {
         int a=trace(x-hp,r[1].pos), b=trace(lp-x,r[3].pos);
         for (int y=52; y<=99; ++y) {
-            if ((x-16)%23==0 || (y-52)%12==0) dot(t,x,y,lcd?RGB(0x97be80):id?STEEL:RGB(0x234141));
-            if ((parallel?(y>a || y>b):(y>a && y>b)) && ((x+y)&3)==0) dot(t,x,y,lcd?RGB(0x789565):id?RGB(0x586474):RGB(0x426658));
+            if ((x-16)%23==0 || (y-52)%12==0) dot(t,x,y,grid);
+            if ((parallel?(y>a || y>b):(y>a && y>b)) && ((x+y)&3)==0) dot(t,x,y,hatch);
             if ((x==hp || x==lp) && y%3==0) dot(t,x,y,type);
         }
         if (a<99) rect(t,x,a,1,2,hpInk);
@@ -2088,44 +2186,26 @@ static void sketch(Tile t, const Readout *r,bool parallel,unsigned id)
     label(t,210,104,"15K",1,type);
 }
 
-void rack_filter_draw(uint16_t *pixels,unsigned id,const PanelFilter *s)
+static void bench(Tile t, PanelModel model, const Readout *r,unsigned id)
 {
-    if (!pixels || id>=RACK_COUNT || !valid(s)) return;
-    if (!id) { panel_draw(pixels,0,0,240,240,PANEL_BENCH,s); return; }
-    Tile t={pixels,0,0,240,240};
-    Readout r[4];
-    const float values[]={s->hp_hz,s->hp_peak,s->lp_hz,s->lp_peak};
-    const char *names[]={"HP HZ","HP PEAK","LP HZ","LP PEAK"};
-    const char *path=rack_path(id)==PARALLEL_BANDS?"HP+LP":rack_path(id)==LP_TO_HP?"LP>HP":"HP>LP";
-    rect(t,0,0,240,240,decks[id].control==SILK?BLACK:fascias[id].patch);
-    nameplate(t,id,s->model?"LATE FILTER":"EARLY FILTER",path,false);
-    PanelKnob knobs[4]={0};
-    for (int i=0;i<4;++i) {
-        r[i]=readout(values[i],s->model,HP_FREQ+i,s->focus==i+1);
-        knobs[i].name=names[i]; knobs[i].position=r[i].pos;
-        for (int j=0;j<6;++j) knobs[i].value[j]=r[i].number[j];
-    }
-    stations(t,id,knobs,s->focus);
-    sketch(display_window(t,id),r,rack_path(id)==PARALLEL_BANDS,id);
-}
-
-static void bench(Tile t, PanelModel model, const Readout *r,bool parallel)
-{
-    rect(t,0,0,240,240,COAL);
-    header(t,model,COAL,BONE,HONEY);
-    sketch(t,r,parallel,0);
+    Ink body=fascias[id].patch;
+    rect(t,0,0,240,240,body);
+    header(t,model,body,fascias[id].print,rack_color(id));
+    sketch(t,r,id);
     rect(t,119,145,1,88,STEEL);
     for (int k=0; k<2; ++k) {
         int x=7+116*k;
-        Ink c=k?HONEY:MINT;
-        rect(t,x,124,110,16,c);
+        Ink c=id?(k?fascias[id].print:rack_color(id)):(k?HONEY:MINT);
+        if (id) enamel(t,x,124,110,16,c);
+        else rect(t,x,124,110,16,c);
         slope(t,x+12,127,k,BLACK);
         center(t,x+66,129,k?"LOW PASS":"HIGH PASS",1,BLACK);
         for (int i=k*2; i<k*2+2; ++i) {
             int cx=x+27+(i%2)*56;
             key(t,cx-16,149,i,r[i].active,c,BLACK);
             center(t,cx+10,149,i%2?"PEAK":"CUT Hz",1,BONE);
-            dial(t,cx,188,r[i],c);
+            if (id) hardware_knob(t,id,cx,188,r[i].pos,c,r[i].active);
+            else dial(t,cx,188,r[i],c);
             figures(t,cx,218,r[i].number,r[i].active?c:BONE);
         }
     }
@@ -2222,7 +2302,7 @@ static void locus(Tile t, PanelModel model, const Readout *r)
 }
 
 static bool filter_screen(uint16_t *pixels, int x, int y, int w, int h,
-                          PanelView view, const PanelFilter *s,bool parallel)
+                          PanelView view, const PanelFilter *s,unsigned id)
 {
     if (!pixels || !valid(s) || (unsigned)view>PANEL_LOCUS ||
         x<0 || y<0 || w<=0 || h<=0 || x>PANEL_SIZE-w || y>PANEL_SIZE-h) return false;
@@ -2232,7 +2312,7 @@ static bool filter_screen(uint16_t *pixels, int x, int y, int w, int h,
         readout(s->lp_hz,s->model,LP_FREQ,s->focus==3), readout(s->lp_peak,s->model,LP_PEAK,s->focus==4)
     };
     switch (view) {
-    case PANEL_BENCH: bench(t,s->model,r,parallel); break;
+    case PANEL_BENCH: bench(t,s->model,r,id); break;
     case PANEL_VERNIER: vernier(t,s->model,r); break;
     case PANEL_LOCUS: locus(t,s->model,r); break;
     }
@@ -2241,7 +2321,12 @@ static bool filter_screen(uint16_t *pixels, int x, int y, int w, int h,
 
 bool panel_draw(uint16_t *pixels,int x,int y,int w,int h,PanelView view,const PanelFilter *s)
 {
-    return filter_screen(pixels,x,y,w,h,view,s,false);
+    return filter_screen(pixels,x,y,w,h,view,s,RACK_CLASSIC);
+}
+
+void rack_filter_draw(uint16_t *pixels,unsigned id,const PanelFilter *s)
+{
+    if (id<RACK_COUNT) filter_screen(pixels,0,0,240,240,PANEL_BENCH,s,id);
 }
 
 /* Fixed-pitch program strip. Complete the legend face here only: bank names
@@ -2453,7 +2538,7 @@ static void inventory_draw(Tile t,const Library *l)
                                           [ORDER_SYNTH]="SYNTH",[ORDER_NAME]="A-Z"};
         hint(t,40,26,"ALGO",group_names[l->group],colors[l->group]);
         hint(t,120,26,"K1",orders[l->order],SILVER);
-        hint(t,200,26,"ARP","ALL",SILVER);
+        hint(t,200,26,"K2",l->engine?racks[l->engine-1].name:"SYNTH",l->engine?rack_color(l->engine-1):SILVER);
     }
     rect(t,6,43,228,103,COAL);
     if (!count) {
@@ -2487,20 +2572,28 @@ static void inventory_draw(Tile t,const Library *l)
             int right=224-width(racks[rack].name,1);
             if (selected) {
                 center(t,25,y+4,code,2,BLACK);
-                label(t,46,y+23,id<FACTORY_COUNT?"FACTORY":"SAVED",1,BLACK);
-                rect(t,111,y+20,55,13,BLACK);
-                center(t,131,y+23,group_names[group],1,category);
-                inventory_icon(t,158,y+26,group,category);
-                label(t,right,y+23,racks[rack].name,1,BLACK);
+                center(t,25,y+23,id<FACTORY_COUNT?"ROM":"USER",1,BLACK);
+                rect(t,174,y+3,55,13,BLACK);
+                inventory_icon(t,184,y+9,group,category);
+                center(t,209,y+6,group_names[group],1,category);
+                center(t,201,y+22,racks[rack].name,1,BLACK);
             } else {
                 center(t,25,y+4,code,1,accent);
                 inventory_icon(t,158,y+7,group,category);
                 label(t,right,y+4,racks[rack].name,1,accent);
             }
             const char *name=program_name(l,id);
-            int scale=selected?2:1;
-            for (int j=0;name && j<BANK_NAME_MAX && name[j];++j)
-                library_glyph(t,46+j*6*scale,y+4,(unsigned char)name[j],scale,fg);
+            int len=0,split=10;
+            while (name && len<BANK_NAME_MAX && name[len]) {
+                if (len>=5 && len<=10 && name[len]==' ') split=len;
+                ++len;
+            }
+            for (int j=0;j<len;++j) {
+                bool wrap=selected && len>10,lower=wrap && j>=split;
+                int col=lower?j-split-(name[split]==' '):j;
+                if (col>=0) library_glyph(t,46+col*(selected?12:6),y+(wrap?(lower?19:2):selected?10:4),
+                                          (unsigned char)name[j],selected?2:1,fg);
+            }
         }
         y+=selected?36:16;
     }
@@ -2546,8 +2639,9 @@ static void inventory_draw(Tile t,const Library *l)
         menu_bar(t,NULL,NULL,"SEL","DISCARD","CANCEL");
     } else {
         if (count) {
-            hint(t,60,203,"PRESET","SCROLL",SILVER);
-            hint(t,180,203,"SEQ","MAP",HONEY);
+            hint(t,46,203,"PRESET","SCROLL",SILVER);
+            hint(t,120,203,"SEQ","MAP",HONEY);
+            hint(t,200,203,"ARP","ALL",SILVER);
         }
         menu_bar(t,"EDIT","SYNTHS",count?"SEL":"ARP",count?"LOAD":"ALL","EXIT");
     }
@@ -2556,7 +2650,7 @@ static void inventory_draw(Tile t,const Library *l)
 void library_draw(uint16_t *pixels,const Library *l)
 {
     if (!pixels || !l || !l->open || l->index>=LIBRARY_COUNT || l->rack>=RACK_COUNT ||
-        l->group>=GROUP_COUNT || l->order>=ORDER_COUNT || l->choice>=RACK_COUNT ||
+        l->group>=GROUP_COUNT || l->order>=ORDER_COUNT || l->engine>RACK_COUNT || l->choice>=RACK_COUNT ||
         l->count>LIBRARY_COUNT || (l->count && l->position>=l->count) ||
         (l->saving && l->index<FACTORY_COUNT)) return;
     Tile t={pixels,0,0,240,240};

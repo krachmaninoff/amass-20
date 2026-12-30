@@ -4,7 +4,7 @@ Start at low volume: a patch can play without a held key.
 
 ## Patchbay synths
 
-**ARP** opens Sounds. **PRESET** starts in numeric order: F01–F63, then occupied user slots. The header counts your position in the list. The large number is the fixed slot in the bank printed below the name: **FACTORY** (F in the guide) or **SAVED** (U). Browsing never changes what you hear.
+**ARP** opens Sounds. **PRESET** starts in Mixed order, interleaving engines across the 63 factory sounds, followed by occupied user slots. The header counts your position in the list. The large number is the fixed slot, with **ROM** (factory) or **USER** below it. The category appears above the synth name. Browsing never changes what you hear.
 
 ![All sounds, Bass filter, and synth-only selection](inventory.png)
 
@@ -14,8 +14,9 @@ Slot numbers, synth names and the highlight identify the engine by color. Catego
 |---|---|---|
 | PRESET | Scroll sounds | Scroll instruments |
 | ALGO | All, Bass, Lead, Keys, Pad, Perc, FX, Demo, User | — |
-| K1 | Sort the current category: number (default), mixed, synth or A–Z. Keep the selected sound. | — |
-| ARP | Show all categories, keeping the sound and sort order | — |
+| K1 | Sort: Mixed (default), Number, Synth or A–Z. Keep the selected sound. | — |
+| K2 | Filter by synth instead of category. Includes user saves for the chosen synth. | — |
+| ARP | Clear the filter, keeping the sound and sort order | — |
 | EDIT | Open Synths at the highlighted sound's instrument | Return to Sounds |
 | SEL | Load the preset and rack; confirm if discarding edits | Switch only the synth, keeping edits, cables and history |
 | SELECT | Step through numbered routes when there are two or more cables | Scroll instruments |
@@ -28,7 +29,11 @@ Slot numbers, synth names and the highlight identify the engine by color. Catego
 
 ![Glass Dice: SELECT changes HOLD to FREQ into HOLD to LPF in the route readout; MAP shows the second route](routes.png)
 
-The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, minus/equals to sort, F1 for All and Enter to confirm.
+**K1 Synth** groups all sounds. **K2** narrows the list to one engine. Each alternate engine has one factory sound, so you will see one result until you save more for that engine. Turn K2 to the next engine or press ARP for all sounds.
+
+![PRISM filter showing the factory sound and a saved variation, then all sounds](engine-filter.png)
+
+The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. Pressing SEL directly in setup switches USB roles. In the Python desktop library use F11 for tabs, Page Up/Down for categories, F3/F4 for engines, minus/equals to sort, F1 for All and Enter to confirm.
 
 ## Reading the editors
 
@@ -36,7 +41,7 @@ The [rack picker](RACKS.md) is also available through **GLO → turn SELECT**. P
 
 The header shows your position from **1/8** to **8/8**. Turn past either end to wrap around. [Print the editor guide](AMASS-20-cheat-sheet.pdf#page=3) for all 32 knob assignments.
 
-**HOME** opens the selected instrument's filters. K1/K2 set high-pass cutoff and peak; K3/K4 set low-pass cutoff and peak. The solid line is high pass, the broken line low pass. On split panels like ORBIT, K1/K2 sit above the display and K3/K4 below it. On CHANCEL the display sits below all four drawbars.
+**HOME** always opens the MS-20 filter layout with the current instrument's panel and knobs. K1/K2 set high-pass cutoff and peak; K3/K4 set low-pass cutoff and peak. The solid line is high pass, the broken line low pass. The graph is a qualitative sketch.
 
 Turn **ALGO** through the eight editors. **Oscillator 1/2** show the mixed output and the selected oscillator's phase. **Pitch** and **Filter modulation** meter the labeled signals. **EG1/EG2** show a schematic contour: widths represent knob travel, not elapsed seconds. The stage name and level bar follow the actual envelope. **MG** shows shape and phase. **ESP** meters the input, amplifier, band and follower. The filter page shows the rack's filter order or parallel path.
 

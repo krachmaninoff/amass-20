@@ -12,7 +12,7 @@ Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noi
 
 ## Find a sound or change just the synth
 
-Press **ARP** to resume browsing. **PRESET** scrolls by number by default, from F01 through F63 and then occupied user slots. **ALGO** filters by category. Turn **K1** to choose Number, Mixed, Synth or A–Z. Sorting keeps the highlighted sound. Press **ARP** inside Sounds to show all categories while keeping the sort and selection.
+Press **ARP** to resume browsing. **PRESET** starts in Mixed order, with alternate engines spread through the factory sounds. **K1** sorts by Mixed, Number, Synth or A–Z. **K2** shows just one synth's sounds, including user saves. **ALGO** filters by category instead. Press **ARP** to clear either filter and keep your sort and selection.
 
 ![Mixed sounds, the Bass category and the Synths tab with Anchor selected](docs/inventory.png)
 
@@ -64,7 +64,7 @@ See [patch views, ESP monitor and saved settings](docs/CONTROLS.md). Back up the
 | FM-1 control | Action |
 | --- | --- |
 | GLO → turn SELECT → SEL | Change rack while keeping the current patch. HOME cancels. |
-| PRESET / ALGO / K1 in Sounds | Browse / filter by category / sort. ARP shows all categories. Empty slots appear only when saving. |
+| PRESET / ALGO / K1 / K2 in Sounds | Browse / filter by category / sort / filter by synth. ARP clears the filter. Empty slots appear only when saving. |
 | EDIT in Sounds | Switch to Synths. SEL changes the synth and keeps your patch. |
 | SELECT / SEQ / LFO while browsing | Inspect routes / show wiring / isolate one cable. SEL loads the sound with that input selected. |
 | HOME | Cancel a pending operation or return to filters. K1–4 control HP cutoff, HP peak, LP cutoff and LP peak. Hold FX for fine adjustment. |

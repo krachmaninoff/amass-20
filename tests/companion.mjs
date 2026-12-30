@@ -98,7 +98,7 @@ w.web_pull(3);w.action(0);w.web_pull(6);w.action(0);
 w.action(3);w.action(3);
 assert.equal(w.web_from(3),25);assert.equal(w.web_from(6),25);
 w.action(12);assert.equal(w.web_from(3),0);
-w.desk_open(0);w.desk_browse(29);
+w.desk_open(0);w.desk_filter(1);w.desk_browse(29);
 assert.equal(w.web_accept(),0);
 assert.equal(w.web_accept(),1);
 assert.equal(w.web_index(),36);

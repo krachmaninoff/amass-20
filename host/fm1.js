@@ -21,13 +21,13 @@ function updateMap(){
     undo:mode?null:patch?(w.web_mode(0)===2?'Redo wiring':'Undo wiring'):'Hold for fine steps',osc:mode?null:patch?'Request cable removal':'Oscillator pages',
     env:mode?null:'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
   const play={arp:'Open preset browser',store:'Save in this tab',glo:'Open browser settings',panic:'Panic · silence',sw:'Hold switch · Space',lower:'Octave down',higher:'Octave up'};
-  if(mode===1){buttons.osc=w.web_wiring()?null:'Choose synth only';play.arp='All categories';knobs.k0='Sort: Number / Mixed / Synth / A–Z'}
+  if(mode===1){buttons.osc=w.web_wiring()?null:'Choose synth only';play.arp='Clear filter';knobs.k0='Sort: Mixed / Number / Synth / A–Z';knobs.k1='Filter by synth'}
   if(mode===1&&!w.desk_synths()&&w.web_routes()<2){knobs.select=null;buttons.mg=null}
   if(saving||w.desk_synths())play.arp=null;
   if(w.web_discard()){buttons.home='Keep edits';buttons.sel='Discard edits and load'}
   if(w.desk_synths()){
     $('mode').textContent='Synths · keep current patch';
-    knobs.select=knobs.presets='Browse synths';knobs.k0=knobs.algorithm=null;
+    knobs.select=knobs.presets='Browse synths';knobs.k0=knobs.k1=knobs.algorithm=null;
     buttons.home=buttons.osc='Return to sounds';buttons.sel='Use synth only';buttons.env=buttons.mg=buttons.patch=null;
   }
   if(patch && w.web_confirm()===-2){
@@ -113,7 +113,7 @@ function panel(){
     b.innerHTML=svg(width,height,`<rect x="1" y="1" width="${width-2}" height="${height-2}" rx="7"/><circle class="led" cx="${width-8}" cy="8" r="1.9"/><text x="${width/2}" y="${height/2+5}">${b.dataset.label}</text>`);
   }
   const page=()=>+$('page').value;
-  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESET: slot · K1/K2: name · SEL: store in tab':'PRESET: browse · ALGO: category · K1: sort · SEQ: wiring preview')}
+  function library(save){closeLibrary();w.desk_open(+save);refresh();msg(save?'PRESET: slot · K1/K2: name · SEL: store in tab':'PRESET: browse · ALGO: category · K1: sort · K2: synth · SEQ: map')}
   function select(){
     if(w.desk_mode()){
       const result=w.web_accept();
@@ -135,7 +135,7 @@ function panel(){
   });
   let fine=false;
   for(let k=0;k<4;k++)dial('physical-knobs','k'+k,'K'+(k+1),(d,e)=>{
-    if(w.desk_mode()===1){if(!k)w.desk_filter(d)}
+    if(w.desk_mode()===1){if(!k)w.desk_filter(d);else if(k===1)w.desk_engine(d)}
     else if(w.desk_mode()){if(k<2)w.desk_edit(k?0:d,k?d:0)}
     else if(page())w.turn(k+1,d,+(fine||e.shiftKey));
     else if(k===0)w.move_focus(0,d);
@@ -152,7 +152,7 @@ function panel(){
   };
   $('store').onclick=()=>library(true);$('arp').onclick=()=>{
     if(!w.desk_mode())library(false);
-    else if(w.desk_mode()===1 && !w.desk_synths()){w.desk_all();refresh();msg('All categories · Sort and selection kept.')}
+    else if(w.desk_mode()===1 && !w.desk_synths()){w.desk_all();refresh();msg('All sounds · Sort and selection kept.')}
   };
   $('patch').onclick=()=>{
     if(w.desk_mode())w.desk_trace(0);else if(page())show(0);else if(!w.web_confirm())w.action(4);refresh();

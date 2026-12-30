@@ -264,6 +264,7 @@ API void desk_browse(int delta) { library_scroll(&programs,delta); }
 API void desk_tab(void) { library_tab(&programs); }
 API int desk_synths(void) { return programs.open && programs.synths; }
 API void desk_filter(int delta) { library_filter(&programs,0,delta); }
+API void desk_engine(int delta) { library_engine(&programs,delta); }
 API void desk_all(void) { library_filter(&programs,0,0); }
 API void desk_group(int delta) { library_group(&programs,delta); }
 API void desk_trace(int delta) { library_trace(&programs,delta,delta==0); }

@@ -255,6 +255,8 @@ def play(directory,smoke=False):
                         lib.desk_tab()
                     elif key==pg.K_F1:
                         lib.desk_all()
+                    elif key in (pg.K_F3,pg.K_F4) and lib.desk_mode()==1:
+                        lib.desk_engine(1 if key==pg.K_F4 else -1)
                     elif key in (pg.K_ESCAPE,pg.K_HOME):
                         lib.desk_cancel()
                     elif key==pg.K_TAB:

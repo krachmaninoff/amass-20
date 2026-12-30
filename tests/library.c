@@ -293,11 +293,12 @@ static void raster(void)
         for (int p=1;p<=PIXELS;++p) assert(frame[p]);
         library_browse(&l,1);
     }
-    /* The longest name fits at 2x with clear margins on both sides. */
-    for (int y=81;y<95;++y) {
+    /* A 15-character name wraps after ten glyphs, clear of the badge. */
+    for (int y=79;y<110;++y) {
         unsigned paper=frame[1+77*240+52];
-        assert(frame[1+y*240+44]==paper && frame[1+y*240+225]==paper);
-        assert(frame[1+y*240+214]!=paper);
+        assert(frame[1+y*240+44]==paper && frame[1+y*240+170]==paper);
+        if (y<93) assert(frame[1+y*240+154]!=paper);
+        if (y>=96) assert(frame[1+y*240+94]!=paper);
     }
 }
 
@@ -311,12 +312,19 @@ int main(void)
     Sound full=dense(0);
     assert(bank_put(&l.bank,0,"FULL",&full));
     library_open(&l,false);
-    assert(l.count==FACTORY_COUNT+1 && l.order==ORDER_NUMBER);
+    assert(l.count==FACTORY_COUNT+1 && l.order==ORDER_MIX);
     bool seen[LIBRARY_COUNT]={0};
     for (unsigned i=0;i<l.count;++i) {
-        assert(l.index==i && !seen[l.index]); seen[l.index]=true;
+        assert(!seen[l.index]); seen[l.index]=true;
         library_scroll(&l,1);
     }
+    for (unsigned rack=0;rack<RACK_COUNT;++rack) {
+        library_engine(&l,1);
+        assert(l.count==(rack?1:CLASSIC_COUNT+1));
+        for (unsigned j=0;j<l.count;++j) assert(library_rack(&l,l.rows[j])==rack);
+    }
+    library_filter(&l,0,0);
+    assert(!l.engine && l.count==FACTORY_COUNT+1);
     for (unsigned i=1;i<GROUP_COUNT;++i) {
         library_group(&l,1);
         assert(l.group==i && l.count);

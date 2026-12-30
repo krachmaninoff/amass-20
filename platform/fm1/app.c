@@ -949,6 +949,7 @@ void app_input_only(void)
             return;
         }
         if (d[EN_ALGO] || d[EN_K1]) library_filter(&am_lib,d[EN_ALGO],d[EN_K1]);
+        if (d[EN_K2]) library_engine(&am_lib,d[EN_K2]);
         library_scroll(&am_lib,d[EN_PRESET]);
         library_trace(&am_lib,d[EN_SELECT],AM_TAP(B_SEQ));
         if (AM_TAP(B_LFO)) library_isolate(&am_lib);

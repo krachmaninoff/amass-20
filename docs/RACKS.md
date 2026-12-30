@@ -23,7 +23,7 @@ ANCHOR stacks seven delayed traces with a shared oscillator phase marker. MURMUR
 
 For a live comparison, patch **WHITE → INPUT**, then open **8/8**. PRISM uses needle meters, ORBIT shows signed voltages, MURMUR spreads the strands with signal level and CHANCEL uses four columns. The inputs are the same in each case.
 
-**HOME** uses the same controls as the instrument's ALGO pages. Read the rows below as filters, oscillator 1 and ESP. The header on HOME shows the filter revision and path: HP>LP, LP>HP or HP+LP (parallel).
+**HOME** keeps the AMASS-20 logo, filter graph, paired controls and large values in the MS-20 positions. The panel finish, dials and display colors follow the selected engine. Read the rows below as filters, oscillator 1 and ESP. The header shows the revision; the alternate engines show their signal path in the graph.
 
 ![Filters, oscillator and ESP comparison](instruments.png)
 

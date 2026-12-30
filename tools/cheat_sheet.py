@@ -130,13 +130,13 @@ def build():
         ('SEL', 'Enter the patch field from a sound page.'),
     ])
     b = section(305, 81, '03   Browse sounds    ·    ARP opens the library', [
-        ('PRESET', 'Scroll sounds. ARP shows all categories.'),
-        ('ALGO', 'Filter by type. Each type remembers its place.'),
+        ('PRESET', 'Scroll mixed sounds. ARP clears the filter.'),
+        ('ALGO / K2', 'Filter by category / by synth.'),
         ('SEQ', 'MAP previews wiring. LIST returns to Sounds.'),
         ('SELECT', 'Step through routes when two or more exist.'),
         ('LFO', 'Isolate the selected route.'),
         ('SEL', 'Load sound and rack. Confirm to discard edits.'),
-        ('K1', 'Sort: number (default), mixed, synth or A-Z.'),
+        ('K1', 'Sort: mixed (default), number, synth or A-Z.'),
         ('HOME', 'Back out one level.'),
     ])
     b = section(305, b, '04   Store a sound    ·    SAVE opens user slots', [
