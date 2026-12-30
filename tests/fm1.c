@@ -423,7 +423,7 @@ static void performance(void)
 static void living_patchbay(void)
 {
     memset(flash,255,sizeof flash); boot();
-    tap(B_ARP); rotate(EN_K1,1); rotate(EN_PRESET,36); tap(B_SEL); block();
+    tap(B_ARP); assert(am_lib.order==ORDER_NUMBER); rotate(EN_PRESET,36); tap(B_SEL); block();
     assert(am_edit.cables.from[TOTAL]==WHEEL && am_edit.hp_mg && am_edit.lp_mg);
     tap(B_ARP); rotate(EN_PRESET,-29); tap(B_SEQ); am_draw(); tap(B_SEL); block();
     assert(am_cursor.focus==FREQ && am_edit.cables.from[FREQ]==HOLD);

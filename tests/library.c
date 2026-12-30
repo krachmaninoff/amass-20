@@ -311,10 +311,10 @@ int main(void)
     Sound full=dense(0);
     assert(bank_put(&l.bank,0,"FULL",&full));
     library_open(&l,false);
-    assert(l.count==FACTORY_COUNT+1 && l.rows[1]==CLASSIC_COUNT);
+    assert(l.count==FACTORY_COUNT+1 && l.order==ORDER_NUMBER);
     bool seen[LIBRARY_COUNT]={0};
     for (unsigned i=0;i<l.count;++i) {
-        assert(!seen[l.index]); seen[l.index]=true;
+        assert(l.index==i && !seen[l.index]); seen[l.index]=true;
         library_scroll(&l,1);
     }
     for (unsigned i=1;i<GROUP_COUNT;++i) {
@@ -328,7 +328,8 @@ int main(void)
         library_filter(&l,0,1);
         assert(!l.group && l.count==FACTORY_COUNT+1 && l.index==FACTORY_COUNT);
         assert(l.order==id%ORDER_COUNT && l.rows[l.position]==l.index);
-        if (id==ORDER_NUMBER) for (unsigned j=0;j<l.count;++j) assert(l.rows[j]==j);
+        if (l.order==ORDER_MIX) assert(l.rows[1]==CLASSIC_COUNT);
+        if (l.order==ORDER_NUMBER) for (unsigned j=0;j<l.count;++j) assert(l.rows[j]==j);
         if (id==ORDER_SYNTH) for (unsigned j=1;j<l.count;++j)
             assert(library_rack(&l,l.rows[j-1])<=library_rack(&l,l.rows[j]));
     }

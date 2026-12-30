@@ -136,7 +136,7 @@ def build():
         ('SELECT', 'Step through routes when two or more exist.'),
         ('LFO', 'Isolate the selected route.'),
         ('SEL', 'Load sound and rack. Confirm to discard edits.'),
-        ('K1', 'Sort: mixed, number, synth or A-Z.'),
+        ('K1', 'Sort: number (default), mixed, synth or A-Z.'),
         ('HOME', 'Back out one level.'),
     ])
     b = section(305, b, '04   Store a sound    ·    SAVE opens user slots', [

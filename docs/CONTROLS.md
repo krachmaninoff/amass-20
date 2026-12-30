@@ -4,17 +4,17 @@ Start at low volume: a patch can play without a held key.
 
 ## Patchbay synths
 
-**ARP** opens Sounds. Turn **PRESET** to highlight a sound. The list mixes 63 factory sounds and occupied user slots. The header counts your position in the list. The large number is the fixed slot in the bank printed below the name: **FACTORY** (F in the guide) or **USER** (U). Browsing never changes what you hear.
+**ARP** opens Sounds. **PRESET** starts in numeric order: F01–F63, then occupied user slots. The header counts your position in the list. The large number is the fixed slot in the bank printed below the name: **FACTORY** (F in the guide) or **SAVED** (U). Browsing never changes what you hear.
 
 ![All sounds, Bass filter, and synth-only selection](inventory.png)
 
-Numbers and category icons share a color with the selected row. The name on the right uses the synth's own color. For example, bass sounds have coral numbers whether the instrument is MS-20, ANCHOR or another rack.
+Slot numbers, synth names and the highlight identify the engine by color. Category icons keep their own colors across engines. For example, bass icons stay coral on both MS-20 and ANCHOR. The selected row repeats the icon's meaning in text.
 
 | Control | Sounds | Synths |
 |---|---|---|
 | PRESET | Scroll sounds | Scroll instruments |
 | ALGO | All, Bass, Lead, Keys, Pad, Perc, FX, Demo, User | — |
-| K1 | Sort the current category: mixed, number, synth or A–Z. Keep the selected sound. | — |
+| K1 | Sort the current category: number (default), mixed, synth or A–Z. Keep the selected sound. | — |
 | ARP | Show all categories, keeping the sound and sort order | — |
 | EDIT | Open Synths at the highlighted sound's instrument | Return to Sounds |
 | SEL | Load the preset and rack; confirm if discarding edits | Switch only the synth, keeping edits, cables and history |

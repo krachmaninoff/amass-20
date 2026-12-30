@@ -17,6 +17,17 @@ def capture(data):
     return Image.open(BytesIO(b64decode(data.split(',')[1]))).convert('RGB')
 
 
+def contrast(image, box):
+    def luminance(rgb):
+        channels = [v/255 for v in rgb]
+        r,g,b = [v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4 for v in channels]
+        return .05+.2126*r+.7152*g+.0722*b
+    colors = image.crop(box).getcolors()
+    assert colors and len(colors)==2, (box,colors)
+    lo,hi = sorted(luminance(rgb) for _,rgb in colors)
+    return hi/lo
+
+
 def sheet(name, frames, columns=3):
     assert len(frames) % columns == 0 and len(set(frames)) == len(frames)
     image = Image.new('RGB', (248*columns-8, 248*(len(frames)//columns)-8), '#080f12')
@@ -45,6 +56,10 @@ with sync_playwright() as pw:
     sheet('pages.png', frames)
     page.click('#arp')
     page.locator('#presets').press('ArrowUp')
+    assert page.evaluate('w.web_index()===8')
+    page.locator('#presets').press('ArrowDown')
+    page.locator('#k0').press('ArrowUp')
+    page.locator('#presets').press('ArrowUp')
     page.locator('#presets').press('ArrowUp')
     assert page.evaluate('w.web_index()===51 && w.current_rack()===0')
     mixed = page.evaluate('face.toDataURL()')
@@ -65,14 +80,14 @@ with sync_playwright() as pw:
     page.click('#home')
     page.click('#arp')
     assert page.evaluate('face.toDataURL()') == bass
-    page.locator('#k0').press('ArrowUp')
+    page.locator('#k0').press('ArrowDown')
     assert page.evaluate('w.web_index()===51')
     sorted_bass = page.evaluate('face.toDataURL()')
     page.click('#arp')
     assert page.evaluate('w.web_index()===51')
     numbered = page.evaluate('face.toDataURL()')
     sheet('sorting.png', [sorted_bass, numbered, wiring])
-    page.locator('#k0').press('ArrowDown')
+    page.locator('#k0').press('ArrowUp')
     assert page.evaluate('face.toDataURL()') == mixed
     for _ in range(2):
         page.locator('#presets').press('ArrowDown')
@@ -128,6 +143,19 @@ with sync_playwright() as pw:
     demo.wait_for_selector('#pages button:nth-child(6)')
     demo.wait_for_timeout(2500)
     demo.evaluate('w.web_init(44100)')
+    slots = demo.evaluate('''() => {
+        w.desk_open(0);
+        const shots=Array.from({length:w.web_factories()},(_,i)=>{
+            if(w.web_index()!==i)throw Error('Default order at '+i);
+            screen();const frame=face.toDataURL();w.desk_browse(1);return frame;
+        });
+        w.desk_cancel();return shots;
+    }''')
+    # Selected name, selected category pictogram, previous row engine and icon.
+    boxes = [(46,81,224,95),(154,99,163,108),(178,65,224,72),(154,64,163,73)]
+    ratios = [contrast(frame,box) for frame in map(capture,slots) for box in boxes]
+    print(f'{len(slots)} numbered presets: minimum contrast {min(ratios):.2f}:1')
+    assert min(ratios)>=4.5
     algo = demo.evaluate('''() => [48,49,51,58,52,53,62,7].map((slot,i)=>{
         w.panic(); if(!w.web_load(slot)) throw Error('Preset '+slot);
         w.web_page(i+2); w.note(0,53); w.web_audio(1764); screen(); return face.toDataURL();
@@ -170,7 +198,7 @@ with sync_playwright() as pw:
         if view != 1:
             assert len(set(frames)) > 2, (slot, view)
         if slot == 62 and view == 2:
-            sheet(root / 'build/aurora-motion.png', [frames[i] for i in (0, 3, 6, 12, 24, 31)])
+            sheet(root / 'build/ribbon-motion.png', [frames[i] for i in (0, 3, 6, 12, 24, 31)])
         stills.append(frames[3])
         if movie:
             for data in frames:

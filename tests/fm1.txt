@@ -24,6 +24,7 @@ wait 250
 expect open 1
 expect patches 0
 shot library.png
+turn K1 1
 turn ALGO 1
 wait 200
 expect preset 1
@@ -156,11 +157,9 @@ shot midi-clock.png
 tap SEL
 tap HOME
 tap ARP
-turn K1 1
 turn PRESET 8
 wait 350
 shot numbered.png
-turn K1 -1
 tap SEL
 wait 350
 expect preset 7

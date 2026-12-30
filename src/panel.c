@@ -1207,138 +1207,43 @@ static void deck_control(Tile t,unsigned id,int k,const PanelKnob *knob,bool act
     }
 }
 
-/* Native pixel scenery. Coordinates are local to the instrument window.
-   Fixed silhouettes and palettes keep still areas stable on the LCD. */
-typedef struct { Ink night,sky,rim,ridge,near,light; } Vista;
-static const Vista dusk={RGB(0x151433),RGB(0x584373),RGB(0xff9764),RGB(0x543a61),RGB(0x211c38),RGB(0xffdda1)};
-static const Vista fjord={RGB(0x08162c),RGB(0x145276),RGB(0x67d9c8),RGB(0x215474),RGB(0x0d293e),RGB(0xc0fff0)};
-static const Vista kiln={RGB(0x201129),RGB(0x852f39),RGB(0xff9a42),RGB(0x6a2636),RGB(0x2d1423),RGB(0xffedac)};
-static const Vista marsh={RGB(0x122638),RGB(0x316568),RGB(0xffda87),RGB(0x516848),RGB(0x162e34),RGB(0xfdeca8)};
-
-static const Vista *weather(unsigned id)
+/* Fixed graticule under the live traces, recessed into the panel. */
+static void glass(Tile t,Ink ink,int top,int bottom)
 {
-    switch (id) {
-    case RACK_GATE: case RACK_SYNC: case RACK_STEPS: return &kiln;
-    case RACK_REED: case RACK_PLUCK: case RACK_LOGIC: return &marsh;
-    case RACK_SWARM: case RACK_GONG: case RACK_CLOCK: case RACK_PHASE: return &fjord;
-    default: return &dusk;
+    int mid=(top+bottom)/2;
+    for (int y=top;y<=bottom;++y) {
+        int d=y-mid;
+        rect(t,9,y,222,1,shade(BLACK,ink,1+((1024-d*d)>>8)));
+    }
+    Ink grid=shade(BLACK,ink,9);
+    for (int x=12;x<229;x+=12) {
+        for (int y=mid;y<bottom;y+=8) {
+            dot(t,x,y,grid); dot(t,x,2*mid-y,grid);
+        }
+        rect(t,x,mid-1,1,3,grid);
+    }
+    for (int y=top+3;y<bottom;y+=4) {
+        rect(t,9,y,3,1,grid); rect(t,228,y,3,1,grid);
     }
 }
 
-static void pine(Tile t,int x,int foot,int h,Ink c)
-{
-    rect(t,x,foot-h,1,h,c);
-    for (int j=2;j<h-1;++j) {
-        int w=(j+((j&3)<<1))>>2;
-        rect(t,x-w,foot-h+j,2*w+1,1,c);
-    }
-}
-
-static void glint(Tile t,int x,int y,int radius,Ink c)
-{
-    rect(t,x-radius,y,2*radius+1,1,c); rect(t,x,y-radius,1,2*radius+1,c);
-    dot(t,x,y,BONE);
-}
-
-static void horizon(Tile t,unsigned id,int top,int bottom,int light,unsigned sweep)
-{
-    const Vista *p=weather(id);
-    int h=bottom-top;
-    for (int j=0;j<h;++j) {
-        int f=j*48/h;
-        Ink c=f<32?shade(p->night,p->sky,f):shade(p->sky,p->rim,(f-32)*2);
-        rect(t,6,top+j,228,1,c);
-    }
-    for (int i=0;i<42;++i) {
-        int x=13+((i*73+19*i*i)&255)*13/16;
-        int y=top+3+(((i*43)&63)*h>>7);
-        dot(t,x,y,(i&3)?p->ridge:p->light);
-        if (light && ((i*11+(int)sweep)&31)==0) glint(t,x,y,1,p->light);
-    }
-    int sun=id==RACK_FOLD?53:id==RACK_SUB?171:184;
-    int r=h<24?4:11,sy=bottom-r-4;
-    disc(t,sun,sy,r+3,shade(p->sky,p->rim,19));
-    disc(t,sun,sy,r+1,p->rim); disc(t,sun,sy,r,p->light);
-    if (p==&fjord) disc(t,sun-3,sy-2,r-1,shade(p->sky,p->rim,13));
-    for (int j=0;j<7;++j) {
-        int x=15+((j*79+id*13)&255)*11/16,y=bottom-3-((int)(j*9)&15)*h/32;
-        rect(t,x,y,22+(j&3)*4,1,p->rim);
-        rect(t,x+6,y-1,12+(j&7),1,shade(p->sky,p->rim,23));
-    }
-}
-
-/* Broken slopes, snow caps, pine silhouettes and a reflected shaft of
-   light. The peaks are stationary; only the wavelets follow the signal. */
+/* Seven delayed slices of the same block, with a shared phase cursor. */
 #if defined(__GNUC__)
 __attribute__((noinline))
 #endif
-static void coast(Tile t,unsigned id,const float *s,float peak,int light,unsigned sweep)
+static void sub_scope(Tile t,const float *s,float peak,int phase,Ink ink)
 {
-    const Vista *p=weather(id);
-    static const int8_t ridge[]={12,16,10,5,14,25,11,8,2,6,4,15,23,11,15,8,19,3,7,12,16,10,5,14,25,11,8,2,6,4,15,23,11};
-    for (int x=6;x<234;++x) {
-        int k=(x>>4)+(id&15),u=x&15;
-        int a=ridge[k],b=ridge[k+1],h=((16-u)*a+u*b)>>4;
-        h+=((x*13^(x>>2))&3)>>1;
-        rect(t,x,83-h,1,h+1,p->ridge);
-        if (h>15) rect(t,x,83-h,1,1+((h-15)>>1),b>a?p->light:shade(p->ridge,p->rim,17));
-        int front=3+((x*11>>5)&3)+(ridge[29-(x>>4)]>>2);
-        rect(t,x,85-front,1,front,p->near);
-    }
-    rect(t,6,85,228,15,p->night);
-    for (int j=0;j<15;++j) {
-        int x=(id==RACK_SUB?171:184)+(int)(s[8*j]*6/peak);
-        rect(t,6,85+j,228,1,shade(p->near,p->sky,25-j));
-        rect(t,x-6-(j&3),85+j,12+2*(j&3),1,shade(p->sky,p->light,light+5));
-        for (int n=0;n<9;++n) {
-            int xx=9+(((n*67+j*11+(int)sweep)&255)*13>>4);
-            rect(t,xx,85+j,2+((n+j)&7),1,(n&1)?p->near:p->sky);
+    for (int band=0;band<7;++band) {
+        int prev=0;
+        Ink c=shade(BLACK,ink,7+4*band);
+        for (int i=0;i<176;++i) {
+            int x=32+i+(3-band)*5;
+            int y=50+6*band-(int)(s[i+6*band]*12/peak);
+            if (i) stroke(t,x-1,prev,x,y,c);
+            if (i==(phase*176>>8)) disc(t,x,y,1,BONE);
+            prev=y;
         }
     }
-    for (int i=0;i<6;++i) {
-        pine(t,16+6*i,88,10+((5*i+id)&15),p->night);
-        pine(t,224-5*i,88,9+((i*9)&15),p->night);
-    }
-    if (id==RACK_SUB) {
-        /* Lighthouse, lantern and rotating beam. */
-        for (int j=0;j<24;++j) rect(t,53-(j>>3),59+j,7+2*(j>>3),1,(j&8)?RGB(0xbe5041):PAPER);
-        rect(t,51,54,11,6,p->night); rect(t,53,55,7,3,p->light);
-        for (int j=0;j<5;++j) rect(t,56-j,49+j,1+2*j,1,p->near);
-        int end=90+((int)sweep>>1);
-        stroke(t,61,56,end,47,p->light); stroke(t,61,56,end,57,p->rim);
-        glint(t,56,56,1+light/8,p->light);
-    }
-}
-
-/* An industrial skyline with punched windows. Each group samples its own
-   part of the audio block. Lit windows and sparks track level and MG. */
-static void skyline(Tile t,unsigned id,const float *s,float peak,int light,unsigned sweep)
-{
-    const Vista *p=weather(id);
-    for (int i=0;i<28;++i) {
-        int h=7+((i*19+id*3)&15),x=7+i*8;
-        rect(t,x,89-h,7,h,p->ridge);
-        if (!(i&3)) rect(t,x+3,79-h,1,12,p->ridge);
-    }
-    for (int i=0;i<14;++i) {
-        int x=8+16*i,h=9+((i*23+id*11)&15);
-        int lit=(int)(fabsf(s[15*i])*h/peak);
-        rect(t,x,97-h,15,h,p->near);rect(t,x,96-h,12,1,p->rim);
-        rect(t,x+12,97-h,3,h,p->night);
-        for (int j=3;j<h;j+=4) for (int k=0;k<3;++k)
-            rect(t,x+2+3*k,96-j,2,2,j<=lit && ((j+i+k)&3)?p->light:p->sky);
-        if ((i&3)==1) {
-            rect(t,x+3,85-h,5,13,p->near);rect(t,x+3,85-h,1,13,p->rim);
-            rect(t,x+2,84-h,7,2,p->night);
-            if (light) glint(t,x+5,83-h,1,p->rim);
-            for (int j=0;j<5;++j) {
-                int f=((int)sweep+43*j)&255;
-                int y=81-h-(f>>4);
-                disc(t,x+5+(f>>5),y,1+(f>>6),shade(p->sky,p->night,f>>4));
-            }
-        }
-    }
-    rect(t,6,97,228,3,p->night);
 }
 
 /* Polar scope: one radius per sample. The concentric reference rings stay
@@ -1401,18 +1306,13 @@ static void prism_scope(Tile t,const float *s,float peak,int phase)
 #if defined(__GNUC__)
 __attribute__((noinline))
 #endif
-static void deck_scope(Tile t,unsigned id,const float *samples,Ink ink,int phase,const PanelMotion *m)
+static void deck_scope(Tile t,unsigned id,const float *samples,Ink ink,int phase)
 {
     int mode=decks[id].scope;
     static const char *const titles[]={"MIRROR","XY  +24","STEPS","3 SWEEPS","LEVELS"};
     float peak=.08f;
     for (int i=0;i<216;++i) if (fabsf(samples[i])>peak) peak=fabsf(samples[i]);
-    int light=(int)(m->level[1]*24);
-    unsigned sweep=m->phase[2]>>24;
-    horizon(t,id,36,98,light,sweep);
-    if (id==RACK_FOLD || id==RACK_SUB || id==RACK_REED || id==RACK_GONG)
-        coast(t,id,samples,peak,light,sweep);
-    else skyline(t,id,samples,peak,light,sweep);
+    glass(t,ink,37,99);
     if (id==RACK_FOLD) { prism_scope(t,samples,peak,phase); return; }
     if (id==RACK_GONG) { resonance(t,samples,peak,ink,phase); return; }
     if (id==RACK_CHOIR || id==RACK_BELL || id==RACK_GATE) {
@@ -1462,11 +1362,7 @@ static void deck_scope(Tile t,unsigned id,const float *samples,Ink ink,int phase
         return;
     }
     if (id==RACK_SUB) {
-        for (int i=0;i<216;++i) {
-            int y=89+(int)(samples[i]*7/peak);
-            rect(t,12+i,y,1,2,shade(ink,BONE,12));
-        }
-        glint(t,14+phase*210/256,89,2,BONE);
+        sub_scope(t,samples,peak,phase,ink);
         return;
     }
     rect(t,11,40,52,11,BLACK);label(t,15,42,titles[mode],1,SILVER);
@@ -1500,10 +1396,7 @@ static void threads(Tile t,unsigned id,const float *scope,const PanelMotion *m,b
     float peak=.08f;
     if (!mg) for (int i=0;i<216;++i) if (fabsf(scope[i])>peak) peak=fabsf(scope[i]);
     unsigned phase=m->phase[2]>>24;
-    if (!mg) {
-        horizon(t,id,36,95,(int)(24*m->level[1]),phase);
-        coast(t,id,scope,peak,(int)(24*m->level[1]),phase);
-    }
+    glass(t,ink,37,99);
     int last[13]={0};
     for (int x=0;x<216;++x) {
         int base=(x*175)>>8;
@@ -1511,13 +1404,15 @@ static void threads(Tile t,unsigned id,const float *scope,const PanelMotion *m,b
             int at=x+j*3;
             float p=(at>=216?at-216:at)/216.f;
             float v=mg?2*(p<skew?p/skew:(1-p)/(1-skew))-1:scope[base+5*j]/peak;
-            int y=(mg?70:58)+(int)(v*(mg?11+j:9+(j>>1)));
+            int y=70+(int)(v*(11+j));
             if (id==RACK_VOWEL) y+=(j-6)/2;
             if (id==RACK_PLUCK) y=70+((y-70)*(108*108-(x-108)*(x-108))>>14)+(j-6)*2;
             Ink color=shade(id==RACK_SWARM?RGB(0x8160ff):fascias[id].patch,ink,8+2*j);
             if (!mg && id==RACK_SWARM && j==6) {
-                for (int d=1;d<14;++d)
-                    dot(t,12+x,y+d,shade(ink,RGB(0x205076),d*2));
+                for (int d=1;d<10;++d) {
+                    Ink halo=shade(ink,RGB(0x142444),d*3);
+                    dot(t,12+x,y+d,halo); dot(t,12+x,y-d,halo);
+                }
             }
             if (j==6) color=BONE;
             if (x && (j==6 || id==RACK_PLUCK || ((x+3*j)&3)<2))
@@ -1732,18 +1627,7 @@ static void alternate_display(Tile t,unsigned id,unsigned page,const PanelKnob *
         return;
     }
     if (page==4 || page==5) {
-        if (!lcd) {
-            const Vista *p=weather(id);
-            horizon(t,id,54,99,(int)(24*m->level[page-4]),m->phase[2]>>24);
-            for (int x=7;x<233;++x) {
-                int height=3+((x*13>>5)&3)+((x<120?120-x:x-120)>>4);
-                rect(t,x,99-height,1,height,p->near);
-            }
-            for (int i=0;i<6;++i) {
-                pine(t,13+6*i,98,10+((i*7)&15),p->night);
-                pine(t,226-6*i,98,8+((i*5)&15),p->night);
-            }
-        }
+        if (!lcd) glass(t,ink,54,99);
         contour(t,page-4,k,m,ink,lcd?1:kind==SILK?2:kind==LADDER||kind==FADER?3:0,
                 lcd?RGB(0x86a678):COAL,text);
         return;
@@ -1752,7 +1636,6 @@ static void alternate_display(Tile t,unsigned id,unsigned page,const PanelKnob *
     unsigned phase=m->phase[mg?2:page]>>24;
     float skew=1-k[1].position;
     if (kind==SILK) {
-        if (mg) horizon(t,id,36,99,(int)(m->level[1]*24),phase);
         threads(t,id,samples,m,mg,skew);
         rect(t,12,39,216,1,STEEL); disc(t,14+(int)(phase*211/256),39,2,text);
     } else if (lcd) {
@@ -1778,22 +1661,11 @@ static void alternate_display(Tile t,unsigned id,unsigned page,const PanelKnob *
                     rect(t,x+5+4*b,90-h,2,h,text);
                 }
             }
-            /* The oscillator phase moves the terminator on a banded planet.
-               The two output windows flank the XY orbit. */
-            for (int y=-16;y<=16;++y) {
-                int w=(int)sqrtf((float)(256-y*y));
-                int split=(int)(phase<128?phase:255-phase)*w/64-w;
-                for (int x=-w;x<=w;++x) {
-                    int d=x*x+y*y;
-                    int tone=d>214?22:x>split?13:6;
-                    if (((y+((x*x)>>6))&7)<2) tone+=4;
-                    dot(t,120+x,74+y,shade(background,ink,tone));
-                }
-            }
-            for (int x=-29;x<=29;++x) {
-                int h=(int)sqrtf((float)(841-x*x))>>2;
-                if (x<-15 || x>15) dot(t,120+x,74-x/4-h,text);
-                dot(t,120+x,74-x/4+h,background);dot(t,120+x,75-x/4+h,ink);
+            /* Nested phase portraits, each from a different sample lag. */
+            for (int lag=6;lag<=18;lag+=6) {
+                Ink trace=shade(background,ink,8+lag/2);
+                for (int i=0;i<192;++i)
+                    dot(t,120+(int)(54*samples[i]/peak),74-(int)(19*samples[i+lag]/peak),trace);
             }
             int px=0,py=0;
             for (int i=0;i<192;++i) {
@@ -1807,7 +1679,7 @@ static void alternate_display(Tile t,unsigned id,unsigned page,const PanelKnob *
             disc(t,px,py,2,ink);
         }
     } else {
-        if (!mg) { deck_scope(t,id,samples,ink,(int)phase,m); return; }
+        if (!mg) { deck_scope(t,id,samples,ink,(int)phase); return; }
         /* Two synchronized MG outputs: skewed ramp and pulse. Show the
            actual polarity change and mark the sampled phase on both. */
         label(t,17,50,"TRI",1,text); label(t,17,84,"PULS",1,text);
@@ -2577,7 +2449,8 @@ static void inventory_draw(Tile t,const Library *l)
         center(t,40,29,"PLAYING",1,SILVER); center(t,120,29,racks[l->rack].name,1,MINT);
         center(t,200,29,"KEEP PATCH",1,HONEY);
     } else {
-        static const char *const orders[]={"MIXED","NUMBER","SYNTH","A-Z"};
+        static const char *const orders[]={[ORDER_NUMBER]="NUMBER",[ORDER_MIX]="MIXED",
+                                          [ORDER_SYNTH]="SYNTH",[ORDER_NAME]="A-Z"};
         hint(t,40,26,"ALGO",group_names[l->group],colors[l->group]);
         hint(t,120,26,"K1",orders[l->order],SILVER);
         hint(t,200,26,"ARP","ALL",SILVER);
@@ -2598,7 +2471,7 @@ static void inventory_draw(Tile t,const Library *l)
         unsigned group=synth?0:library_category(id);
         bool selected=rank==at;
         Ink category=colors[group],accent=rack_color(rack);
-        if (selected) rect(t,6,y,228,35,synth?accent:category);
+        if (selected) rect(t,6,y,228,35,accent);
         Ink fg=selected?BLACK:BONE;
         if (selected && synth) {
             rack_emblem(t,rack,17,y+12,1,BLACK);
@@ -2614,13 +2487,13 @@ static void inventory_draw(Tile t,const Library *l)
             int right=224-width(racks[rack].name,1);
             if (selected) {
                 center(t,25,y+4,code,2,BLACK);
-                label(t,46,y+23,id<FACTORY_COUNT?"FACTORY":"USER",1,BLACK);
-                if (id<FACTORY_COUNT) label(t,146-width(group_names[group],1),y+23,group_names[group],1,BLACK);
-                inventory_icon(t,158,y+26,group,BLACK);
-                rect(t,174,y+20,55,13,BLACK);
-                label(t,right,y+23,racks[rack].name,1,accent);
+                label(t,46,y+23,id<FACTORY_COUNT?"FACTORY":"SAVED",1,BLACK);
+                rect(t,111,y+20,55,13,BLACK);
+                center(t,131,y+23,group_names[group],1,category);
+                inventory_icon(t,158,y+26,group,category);
+                label(t,right,y+23,racks[rack].name,1,BLACK);
             } else {
-                center(t,25,y+4,code,1,category);
+                center(t,25,y+4,code,1,accent);
                 inventory_icon(t,158,y+7,group,category);
                 label(t,right,y+4,racks[rack].name,1,accent);
             }

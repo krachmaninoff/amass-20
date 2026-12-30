@@ -12,7 +12,7 @@ Start with **F08 Glass Dice**. Hold a note. The pulse generator clocks white noi
 
 ## Find a sound or change just the synth
 
-Press **ARP** to resume browsing. **PRESET** chooses a sound, **ALGO** filters by category, and **K1** sorts the list by mixed order, number, synth or name. Sorting keeps the highlighted sound. Press **ARP** inside Sounds to show all categories while keeping the sort and selection. Browsing leaves the playing sound alone.
+Press **ARP** to resume browsing. **PRESET** scrolls by number by default, from F01 through F63 and then occupied user slots. **ALGO** filters by category. Turn **K1** to choose Number, Mixed, Synth or A–Z. Sorting keeps the highlighted sound. Press **ARP** inside Sounds to show all categories while keeping the sort and selection.
 
 ![Mixed sounds, the Bass category and the Synths tab with Anchor selected](docs/inventory.png)
 
@@ -22,7 +22,7 @@ Press **ARP** to resume browsing. **PRESET** chooses a sound, **ALGO** filters b
 
 ## Save a sound on another rack
 
-**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** Slot numbers, symbols and the selection bar use the sound category's color. Synth names use each instrument's own color. The selected row shows FACTORY or USER below the name.
+**Switching racks keeps your edits and cables. Loading a preset recalls its rack, settings and wiring.** The slot number and highlight use the synth's color. The icon shows the category in its own color, with a matching text label on the selected row.
 
 1. Load **F08 Glass Dice**. Press **ARP**, then **EDIT**. Turn **PRESET** one step to PRISM and press **SEL**. The four Glass Dice cables stay connected.
 2. Release the keys and wait for silence. Press **SAVE**, choose **U01** with **PRESET**, then press **SEL**. If occupied, confirm only if you want to replace it.
@@ -32,7 +32,7 @@ Press **ARP** to resume browsing. **PRESET** chooses a sound, **ALGO** filters b
 
 **F01–F48** recall MS-20. **F49–F63** each recall one of the [15 alternate racks](docs/RACKS.md#module-guide). [All 16 patchbays](docs/patchbays.png) use the MS-20 grid. The last three jacks in row five change function. On PRISM, patch **TRI → FOLDS** to sweep the harmonics.
 
-Hold a note and press **EDIT**. Watch the waveform split into six beams in PRISM, ripple across the water in ANCHOR or form an aurora in MURMUR. Press **ENV** for the envelope stage and level or **LFO** for the modulation cycle.
+Hold a note and press **EDIT**. Watch the waveform split into six beams in PRISM, stack into offset traces in ANCHOR or weave into a luminous ribbon in MURMUR. Press **ENV** for the envelope stage and level or **LFO** for the modulation cycle.
 
 ![Live pixel-art displays from the alternate instruments](docs/editors.png)
 

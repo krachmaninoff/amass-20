@@ -21,7 +21,7 @@ function updateMap(){
     undo:mode?null:patch?(w.web_mode(0)===2?'Redo wiring':'Undo wiring'):'Hold for fine steps',osc:mode?null:patch?'Request cable removal':'Oscillator pages',
     env:mode?null:'Envelope pages',mg:saving?null:mode||patch?'Isolate route':'Modulation and ESP'};
   const play={arp:'Open preset browser',store:'Save in this tab',glo:'Open browser settings',panic:'Panic · silence',sw:'Hold switch · Space',lower:'Octave down',higher:'Octave up'};
-  if(mode===1){buttons.osc=w.web_wiring()?null:'Choose synth only';play.arp='All categories';knobs.k0='Sort: Mixed / Number / Synth / A–Z'}
+  if(mode===1){buttons.osc=w.web_wiring()?null:'Choose synth only';play.arp='All categories';knobs.k0='Sort: Number / Mixed / Synth / A–Z'}
   if(mode===1&&!w.desk_synths()&&w.web_routes()<2){knobs.select=null;buttons.mg=null}
   if(saving||w.desk_synths())play.arp=null;
   if(w.web_discard()){buttons.home='Keep edits';buttons.sel='Discard edits and load'}
